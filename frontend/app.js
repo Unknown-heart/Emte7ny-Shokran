@@ -817,6 +817,27 @@ function buildNav(){
   a+='<button data-v="developers" class="'+(S.view==='developers'?'active':'')+'">⌘ <span>'+(ar?'المطورون':'Developers')+'</span></button>';
   return a;
 }
+const DOCK_ITEMS={exams:{en:'Exams',ar:'امتحاناتي'},settings:{en:'Settings',ar:'الإعدادات'},more:{en:'More',ar:'المزيد'}};
+function updateMobileDock(){
+  const ar=S.lang==='ar';
+  const examViews=['exams','exam-run','exam-result','exam-answers','exam-review','exam-fullscreen','exam-locked','exam-unavailable'];
+  document.querySelectorAll('.mobile-dock [data-view]').forEach(btn=>{
+    const view=btn.dataset.view,item=DOCK_ITEMS[view];
+    const label=btn.querySelector('.dock-label');
+    if(label&&item)label.textContent=ar?item.ar:item.en;
+    const active=view==='exams'?examViews.includes(S.view):(view==='settings'?S.view==='settings':false);
+    btn.classList.toggle('is-active',active);
+    if(active)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
+    // Set the two state colours inline so no other dock stylesheet can win over them.
+    const light=document.documentElement.dataset.theme==='light';
+    btn.style.setProperty('color',active?(light?'#14161c':'#ffffff'):(light?'#6b7280':'rgba(255,255,255,.60)'),'important');
+    const bubble=btn.querySelector('.dock-bubble');
+    if(bubble){
+      bubble.setAttribute('fill',light?'#7c3aed':'#ffffff');
+      bubble.setAttribute('opacity',active?(light?'0.16':'0.18'):'0');
+    }
+  });
+}
 function s_viewAdmin(){return String(S.view||'').startsWith('admin:')||S.view==='admin'}
 
 function title(h,p,b=''){
@@ -2272,6 +2293,7 @@ function render(){
   if(v==='exam-answers')examAnswersLoop(S.examAnswers?.examId);
   if(S.lang==='ar')applyArabicUiTranslations($('#content')||document.body);
   if(S.view==='exam-run'){window.examTimerTick?.();window.pqTimerTick?.();}
+  updateMobileDock();
 }
 
 function adminPage(p){

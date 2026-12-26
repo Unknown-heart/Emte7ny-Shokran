@@ -29,7 +29,7 @@
     />
     <link rel="stylesheet" href="/style.css?v=exams-1" />
     <link rel="stylesheet" href="/liquid-glass.css?v=premium-glass-1" />
-    <link rel="stylesheet" href="/mobile-dock-glass.css?v=lens-follow-v8" />
+    <link rel="stylesheet" href="/mobile-dock-glass.css?v=pill-v9" />
   </head>
   <body translate="no" class="notranslate">
     <div id="glow"></div>
@@ -73,14 +73,14 @@
       </main>
     </div>
     <nav class="mobile-dock">
-      <button onclick="go('exams')">⌁<br />Exams</button
-      ><button onclick="go('settings')"><svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l1.9-1.4-2-3.5-2.2.9a7.7 7.7 0 0 0-2.6-1.5L14.1 2H9.9l-.4 2.1a7.7 7.7 0 0 0-2.6 1.5l-2.2-.9-2 3.5 1.9 1.4a7.7 7.7 0 0 0 0 3l-1.9 1.4 2 3.5 2.2-.9a7.7 7.7 0 0 0 2.6 1.5l.4 2.1h4.2l.4-2.1a7.7 7.7 0 0 0 2.6-1.5l2.2.9 2-3.5z"/><circle cx="12" cy="12" r="3.1"/></svg><br />Settings</button
-      ><button onclick="commandCenter()">⌕<br />More</button>
+      <button type="button" data-view="exams" data-icon="exams" onclick="go('exams')">Exams</button>
+      <button type="button" data-view="settings" data-icon="settings" onclick="go('settings')">Settings</button>
+      <button type="button" data-view="more" data-icon="more" onclick="commandCenter()">More</button>
     </nav>
     <div id="toast"></div>
     <div id="back"><div id="modal"></div></div>
     <script src="/config.js"></script>
-    <script src="/mobile-dock-glass.js?v=lens-follow-v8"></script>
+    <script src="/mobile-dock-glass.js?v=pill-v9"></script>
     <script src="/app.js?v=exams-1"></script>
     <script>
       if ("serviceWorker" in navigator) {
