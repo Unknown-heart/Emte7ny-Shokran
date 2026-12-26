@@ -103,18 +103,12 @@ function notificationUrl(type,id){
   return '/';
 }
 async function ensureNotificationSettings(userId){
-  const defaults={chat_messages:1,class_chat_messages:1,class_chat_reply:1,teacher_chat_messages:1,teacher_chat_reply:1,exam_notifications:1,exam_results:1,announcement_notifications:1,assignment_notifications:1,resource_notifications:1,system_notifications:1,push_enabled:0};
+  const defaults={exam_notifications:1,exam_results:1,system_notifications:1,push_enabled:0};
   if(!userId)return defaults;
   try{
-    await q("CREATE TABLE IF NOT EXISTS notification_settings(user_id BIGINT UNSIGNED PRIMARY KEY,chat_messages TINYINT(1) NOT NULL DEFAULT 1,class_chat_messages TINYINT(1) NOT NULL DEFAULT 1,class_chat_reply TINYINT(1) NOT NULL DEFAULT 1,teacher_chat_messages TINYINT(1) NOT NULL DEFAULT 1,teacher_chat_reply TINYINT(1) NOT NULL DEFAULT 1,exam_notifications TINYINT(1) NOT NULL DEFAULT 1,exam_results TINYINT(1) NOT NULL DEFAULT 1,announcement_notifications TINYINT(1) NOT NULL DEFAULT 1,assignment_notifications TINYINT(1) NOT NULL DEFAULT 1,resource_notifications TINYINT(1) NOT NULL DEFAULT 1,system_notifications TINYINT(1) NOT NULL DEFAULT 1,push_enabled TINYINT(1) NOT NULL DEFAULT 0,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    const [chatSettingCol]=await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='notification_settings' AND COLUMN_NAME='chat_messages' LIMIT 1");
-    if(!chatSettingCol.length) await q("ALTER TABLE notification_settings ADD COLUMN chat_messages TINYINT(1) NOT NULL DEFAULT 1 AFTER teacher_chat_reply");
+    await q("CREATE TABLE IF NOT EXISTS notification_settings(user_id BIGINT UNSIGNED PRIMARY KEY,exam_notifications TINYINT(1) NOT NULL DEFAULT 1,exam_results TINYINT(1) NOT NULL DEFAULT 1,system_notifications TINYINT(1) NOT NULL DEFAULT 1,push_enabled TINYINT(1) NOT NULL DEFAULT 0,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     await q('INSERT INTO notification_settings(user_id) VALUES(?) ON DUPLICATE KEY UPDATE user_id=user_id',[userId]);
-    for(const [name,def] of Object.entries({class_chat_messages:1,teacher_chat_messages:1,exam_results:1,resource_notifications:1})){
-      const [col]=await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='notification_settings' AND COLUMN_NAME=? LIMIT 1",[name]);
-      if(!col.length) await q("ALTER TABLE notification_settings ADD COLUMN "+name+" TINYINT(1) NOT NULL DEFAULT "+def);
-    }
-    const [rows]=await q('SELECT chat_messages,class_chat_messages,class_chat_reply,teacher_chat_messages,teacher_chat_reply,exam_notifications,exam_results,announcement_notifications,assignment_notifications,resource_notifications,system_notifications,push_enabled FROM notification_settings WHERE user_id=? LIMIT 1',[userId]);
+    const [rows]=await q('SELECT exam_notifications,exam_results,system_notifications,push_enabled FROM notification_settings WHERE user_id=? LIMIT 1',[userId]);
     return rows[0]||defaults;
   }catch(e){
     console.error('Notification settings bootstrap failed:',e.message);
@@ -244,23 +238,49 @@ async function audit(req, action, entityType = null, entityId = null, details = 
   try { await q('INSERT INTO activity_logs(actor_user_id,action,entity_type,entity_id,details) VALUES(?,?,?,?,?)',[req.session?.userId||null,action,entityType,entityId,details==null?null:(typeof details==='string'?details:JSON.stringify(details))]); }
   catch(e){ console.error('Audit log failed:',e.message); }
 }
-async function assertTeacherOwner(req, table, id) {
-  const [actor]=await q('SELECT role FROM users WHERE id=? LIMIT 1',[req.session.userId]);
-  if(actor[0]?.role!=='TEACHER') return;
+function normalizePhone(value){
+  let digits=String(value||'').replace(/[^0-9]/g,'');
+  if(!digits)return null;
+  if(digits.startsWith('00'))digits=digits.slice(2);
+  if(digits.length<8||digits.length>15)return null;
+  return '+'+digits;
+}
+const requireCreator=async(req,res,next)=>{
+  if(!req.session.userId)return res.status(401).json({error:'Login required'});
+  try{
+    const [rows]=await q('SELECT role,is_super_admin,status,session_version FROM users WHERE id=? LIMIT 1',[req.session.userId]);
+    const u=rows[0];
+    if(!u||u.status!=='ACTIVE'||Number(u.session_version)!==Number(req.session.sessionVersion||0)){req.session.destroy(()=>{});return res.status(401).json({error:'Session expired. Please log in again'});}
+    if(u.role!=='CREATOR'&&u.role!=='ADMIN')return res.status(403).json({error:'Only exam creators can do that'});
+    next();
+  }catch(e){res.status(500).json({error:'Authorization check failed'});}
+};
+async function newExamCode(){
+  const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for(let attempt=0;attempt<12;attempt++){
+    let code='';
+    const bytes=crypto.randomBytes(6);
+    for(const b of bytes)code+=alphabet[b%alphabet.length];
+    const [rows]=await q('SELECT id FROM exams WHERE code=? LIMIT 1',[code]);
+    if(!rows[0])return code;
+  }
+  return 'X'+crypto.randomBytes(5).toString('hex').toUpperCase();
+}
+async function assertOwner(req, table, id) {
+  const [actor]=await q('SELECT role,is_super_admin FROM users WHERE id=? LIMIT 1',[req.session.userId]);
+  if(!actor[0]) throw Object.assign(new Error('Login required'),{statusCode:401});
+  if(Number(actor[0].is_super_admin)===1||actor[0].role==='ADMIN') return;
   const [rows]=await q(`SELECT created_by FROM ${table} WHERE id=? LIMIT 1`,[id]);
-  if(!rows[0]||Number(rows[0].created_by)!==Number(req.session.userId)) throw Object.assign(new Error('Teachers can only manage their own content'),{statusCode:403});
+  if(!rows[0]||Number(rows[0].created_by)!==Number(req.session.userId)) throw Object.assign(new Error('You can only manage your own exams'),{statusCode:403});
 }
 
 const PERMISSION_DEFS = [
   ['MANAGE_ADMINS','Manage admins'],
   ['MANAGE_ACCOUNTS','Manage accounts'],
   ['MANAGE_KEYS','Manage activation keys'],
-  ['MANAGE_TEACHERS','Manage teachers'],
-  ['MANAGE_STUDENTS','Manage students'],
   ['MANAGE_ROLES','Manage roles'],
   ['MANAGE_PERMISSIONS','Manage permissions'],
   ['VIEW_ADMIN_CENTER','View Admin Center'],
-  ['MANAGE_SUBJECTS','Manage subjects'],
   ['MANAGE_SCHEDULE','Manage schedule'],
   ['MANAGE_ASSIGNMENTS','Manage assignments'],
   ['MANAGE_RESOURCES','Manage resources'],
@@ -270,11 +290,9 @@ const PERMISSION_DEFS = [
   ['MANAGE_CHAT','Moderate chat'],
   ['VIEW_LOGS','View security/activity logs'],
   ['USE_AI','Use B4 AI'],
-  ['VIEW_CLASS','View class'],
   ['MANAGE_BADGES','Manage badges'],
   ['MANAGE_DEVELOPERS','Manage developers'],
   ['MANAGE_REPORTS','Manage Bug Reports'],
-  ['MANAGE_TEACHER_CHAT','Teacher chat'],
   ['MANAGE_ANALYTICS','View attendance analytics'],
   ['MANAGE_SITE','Manage Site'],
   ['ADMINISTRATOR','Administrator']
@@ -316,25 +334,37 @@ async function ensurePermissionSchema() {
 
   // MySQL does not support ADD COLUMN IF NOT EXISTS on all supported 8.x builds.
   // Check INFORMATION_SCHEMA first so bootstrap is safe and idempotent.
-  const [studentAvatarCol] = await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='students' AND COLUMN_NAME='avatar_url' LIMIT 1");
-  if (!studentAvatarCol.length) await q("ALTER TABLE students ADD COLUMN avatar_url VARCHAR(500) NULL");
 
-  const [teacherAvatarCol] = await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='teachers' AND COLUMN_NAME='avatar_url' LIMIT 1");
-  if (!teacherAvatarCol.length) await q("ALTER TABLE teachers ADD COLUMN avatar_url VARCHAR(500) NULL");
 
+  const [roleCol] = await q("SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND COLUMN_NAME='role' LIMIT 1");
+  if(roleCol[0]&&!String(roleCol[0].COLUMN_TYPE||'').includes("'TAKER'")) await q("ALTER TABLE users MODIFY role ENUM('CREATOR','ADMIN','TAKER') NOT NULL DEFAULT 'CREATOR'");
+  const [phoneCol] = await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND COLUMN_NAME='phone' LIMIT 1");
+  if (!phoneCol.length) await q("ALTER TABLE users ADD COLUMN phone VARCHAR(32) NULL AFTER email");
+  const [phoneIdx] = await q("SELECT 1 FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND INDEX_NAME='uq_users_phone' LIMIT 1");
+  if(!phoneIdx.length) await q("ALTER TABLE users ADD UNIQUE KEY uq_users_phone(phone)");
+  const [emailCol] = await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND COLUMN_NAME='email' LIMIT 1");
+  if (!emailCol.length) await q("ALTER TABLE users ADD COLUMN email VARCHAR(190) NULL AFTER id");
+  const [emailIdx] = await q("SELECT 1 FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND INDEX_NAME='uq_users_email' LIMIT 1");
+  if(!emailIdx.length) await q("ALTER TABLE users ADD UNIQUE KEY uq_users_email(email)");
   const [sessionVersionCol] = await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND COLUMN_NAME='session_version' LIMIT 1");
   if (!sessionVersionCol.length) await q("ALTER TABLE users ADD COLUMN session_version INT NOT NULL DEFAULT 1");
   const [superFlagCol] = await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND COLUMN_NAME='is_super_admin' LIMIT 1");
   if (!superFlagCol.length) await q("ALTER TABLE users ADD COLUMN is_super_admin TINYINT(1) NOT NULL DEFAULT 0 AFTER role");
-  await q("UPDATE users SET is_super_admin=1, role='STUDENT' WHERE role='SUPER_ADMIN'");
-  await q("UPDATE users SET role='STUDENT' WHERE role='ADMIN'");
+  await q("UPDATE users SET is_super_admin=1 WHERE role='ADMIN'");
+  ;
   try {
-    await q("DELETE FROM role_permissions WHERE role IN ('ADMIN','SUPER_ADMIN')");
-    await q("ALTER TABLE role_permissions MODIFY role ENUM('STUDENT','TEACHER') NOT NULL");
+    await q("DELETE FROM role_permissions WHERE role NOT IN ('CREATOR','ADMIN')");
+    await q("ALTER TABLE role_permissions MODIFY role ENUM('CREATOR','ADMIN','TAKER') NOT NULL");
   } catch(e) { /* Existing installations may already have the reduced enum. */ }
   try {
-    await q("ALTER TABLE users MODIFY role ENUM('STUDENT','TEACHER') NOT NULL DEFAULT 'STUDENT'");
+    await q("ALTER TABLE users MODIFY role ENUM('CREATOR','ADMIN','TAKER') NOT NULL DEFAULT 'CREATOR'");
   } catch(e) { /* Existing installations can keep the legacy enum until their next schema migration. */ }
+  const [examCodeCol] = await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='exams' AND COLUMN_NAME='code' LIMIT 1");
+  if (!examCodeCol.length) await q("ALTER TABLE exams ADD COLUMN code VARCHAR(16) NULL UNIQUE AFTER id");
+  const [attemptUserCol] = await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='exam_attempts' AND COLUMN_NAME='user_id' LIMIT 1");
+  if (!attemptUserCol.length) await q("ALTER TABLE exam_attempts ADD COLUMN user_id BIGINT UNSIGNED NULL AFTER exam_id");
+  const [takerNameCol] = await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='exam_attempts' AND COLUMN_NAME='taker_name' LIMIT 1");
+  if (!takerNameCol.length) await q("ALTER TABLE exam_attempts ADD COLUMN taker_name VARCHAR(120) NULL AFTER exam_id");
   const [examTimerCol] = await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='exams' AND COLUMN_NAME='timer_started_at' LIMIT 1");
   if (!examTimerCol.length) await q("ALTER TABLE exams ADD COLUMN timer_started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP AFTER ends_at");
   const [examStartMsCol] = await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='exams' AND COLUMN_NAME='timer_started_ms' LIMIT 1");
@@ -351,10 +381,11 @@ async function ensurePermissionSchema() {
   await q('CREATE TABLE IF NOT EXISTS user_permissions( user_id BIGINT UNSIGNED NOT NULL, permission_id INT UNSIGNED NOT NULL, granted_by BIGINT UNSIGNED NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(user_id,permission_id), FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE, FOREIGN KEY(permission_id) REFERENCES permissions(id) ON DELETE CASCADE, FOREIGN KEY(granted_by) REFERENCES users(id) ON DELETE SET NULL ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
   for (const [code,label] of PERMISSION_DEFS) await q('INSERT IGNORE INTO permissions(code,label) VALUES(?,?)',[code,label]);
 
-  const teacherPerms=['VIEW_CLASS','MANAGE_EXAMS','MANAGE_SUBJECTS'];
-  for(const code of teacherPerms) await q("INSERT IGNORE INTO role_permissions(role,permission_id) SELECT 'TEACHER',id FROM permissions WHERE code=?",[code]);
+  const creatorPerms=['MANAGE_EXAMS','VIEW_LOGS'];
+  for(const code of creatorPerms) await q("INSERT IGNORE INTO role_permissions(role,permission_id) SELECT 'CREATOR',id FROM permissions WHERE code=?",[code]);
 
-  for(const code of ['VIEW_CLASS']) await q("INSERT IGNORE INTO role_permissions(role,permission_id) SELECT 'STUDENT',id FROM permissions WHERE code=?",[code]);
+  const adminPerms=['MANAGE_ADMINS','MANAGE_ACCOUNTS','MANAGE_ROLES','MANAGE_PERMISSIONS','VIEW_ADMIN_CENTER','MANAGE_EXAMS','VIEW_LOGS','ADMINISTRATOR'];
+  for(const code of adminPerms) await q("INSERT IGNORE INTO role_permissions(role,permission_id) SELECT 'ADMIN',id FROM permissions WHERE code=?",[code]);
 }
 
 async function getPermissionCodes(userId) {
@@ -401,7 +432,7 @@ const requireAnyPermission = permissions => async (req,res,next) => {
 
 async function userById(id) {
   const [r] = await q(
-    `SELECT id,display_name,official_name,role,is_super_admin,status,student_id,teacher_id,avatar_url
+    `SELECT id,email,display_name,role,is_super_admin,status
      FROM users WHERE id=? LIMIT 1`,
     [id]
   );
@@ -440,41 +471,15 @@ app.get('/api/health', async (req, res) => {
 });
 
 async function getBootstrap(req) {
-  const [students] = await q(`
-    SELECT s.id,s.student_code,s.official_name,u.id user_id,
-           COALESCE(u.display_name,s.display_name) display_name,COALESCE(u.avatar_url,s.avatar_url) avatar_url
-    FROM students s
-    LEFT JOIN users u ON u.student_id=s.id AND u.status='ACTIVE'
-    WHERE s.class_name='B4'
-    ORDER BY s.display_name
-  `);
-  const [teachers] = await q(`SELECT t.id,t.teacher_code,t.official_name,u.id user_id,COALESCE(u.display_name,t.display_name) display_name,COALESCE(u.avatar_url,t.avatar_url) avatar_url FROM teachers t LEFT JOIN users u ON u.teacher_id=t.id AND u.status='ACTIVE' WHERE t.class_name='B4' ORDER BY t.display_name`);
-  const [subjects] = await q(`SELECT id,name,teacher_name,progress FROM subjects WHERE class_name='B4' ORDER BY name`);
-  const [exams] = await q(`
-    SELECT e.id,e.title,e.description,e.subject_id,e.created_by,DATE_FORMAT(e.created_at,'%Y-%m-%d %H:%i:%s') created_at,e.timer_started_ms,e.ends_at_ms,s.name subject_name,DATE_FORMAT(e.starts_at,'%Y-%m-%d %H:%i:%s') starts_at,DATE_FORMAT(e.ends_at,'%Y-%m-%d %H:%i:%s') ends_at,e.duration_minutes,
-           ea.status attempt_status,ea.score attempt_score,ea.submitted_at attempt_submitted_at
-    FROM exams e LEFT JOIN subjects s ON s.id=e.subject_id
-    LEFT JOIN exam_attempts ea ON ea.exam_id=e.id AND ea.user_id=?
-    WHERE e.class_name='B4' ORDER BY e.starts_at IS NULL,e.starts_at
-  `,[req.session.userId ?? null]);
-  const nowMs = Date.now();
-  for (const exam of exams) {
-    const startMs = Number(exam.timer_started_ms) || cairoEpoch(exam.timer_started_at || exam.created_at);
-    const endMs = Number(exam.ends_at_ms) || cairoEpoch(exam.ends_at);
-    exam.exam_start_ms = startMs;
-    exam.start_ms = startMs;
-    exam.end_ms = endMs;
-    exam.status = endMs !== null && nowMs >= endMs ? 'CLOSED' : 'OPEN';
-  }
-  let notifications=[];
-  if(req.session.userId) {
+  let notifications=[],exams=[];
+  if(req.session.userId){
     [notifications]=await q(`
       SELECT id,type,entity_id,title,body,target_url,read_at,created_at FROM notifications
-      WHERE user_id=? OR user_id IS NULL ORDER BY created_at DESC LIMIT 30
+      WHERE user_id=? ORDER BY created_at DESC LIMIT 30
     `,[req.session.userId]);
+    [exams]=await q(`SELECT e.id,e.code,e.title,e.status,e.created_at FROM exams e WHERE e.created_by=? ORDER BY e.created_at DESC LIMIT 100`,[req.session.userId]);
   }
-  if(!req.session.userId) return {students,teachers,subjects,exams:[],notifications:[]};
-  return {server_now_ms:Date.now(),students,teachers,subjects,exams,notifications};
+  return {server_now_ms:Date.now(),notifications,exams};
 }
 
 app.get('/api/notifications/settings',requireAuth,async(req,res)=>{
@@ -484,9 +489,9 @@ app.get('/api/notifications/settings',requireAuth,async(req,res)=>{
 app.patch('/api/notifications/settings',requireAuth,async(req,res)=>{
   try{
     const current=await ensureNotificationSettings(req.session.userId);
-    const allowed=['chat_messages','class_chat_messages','class_chat_reply','teacher_chat_messages','teacher_chat_reply','exam_notifications','exam_results','announcement_notifications','assignment_notifications','resource_notifications','system_notifications','push_enabled'];
+    const allowed=['exam_notifications','exam_results','system_notifications','push_enabled'];
     const next={}; for(const key of allowed)next[key]=req.body?.[key]===undefined?Number(current[key])?1:0:(req.body[key]?1:0);
-    await q('UPDATE notification_settings SET chat_messages=?,class_chat_messages=?,class_chat_reply=?,teacher_chat_messages=?,teacher_chat_reply=?,exam_notifications=?,exam_results=?,announcement_notifications=?,assignment_notifications=?,resource_notifications=?,system_notifications=?,push_enabled=? WHERE user_id=?',[next.chat_messages,next.class_chat_messages,next.class_chat_reply,next.teacher_chat_messages,next.teacher_chat_reply,next.exam_notifications,next.exam_results,next.announcement_notifications,next.assignment_notifications,next.resource_notifications,next.system_notifications,next.push_enabled,req.session.userId]);
+    await q('UPDATE notification_settings SET exam_notifications=?,exam_results=?,system_notifications=?,push_enabled=? WHERE user_id=?',[next.exam_notifications,next.exam_results,next.system_notifications,next.push_enabled,req.session.userId]);
     res.json({settings:await ensureNotificationSettings(req.session.userId),vapidPublicKey:VAPID_READY?process.env.VAPID_PUBLIC_KEY:null});
   }catch(e){res.status(500).json({error:'Could not save notification settings'})}
 });
@@ -529,15 +534,36 @@ app.get('/api/auth/me', async (req, res) => {
   res.json({ user });
 });
 
+app.post('/api/auth/signup', async (req, res) => {
+  const email=String(req.body?.email||'').trim().toLowerCase();
+  const password=String(req.body?.password||'');
+  const displayName=String(req.body?.displayName||req.body?.name||'').trim()||email.split('@')[0];
+  const phone=normalizePhone(req.body?.phone);
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({error:'Enter a valid email address'});
+  if(password.length<8) return res.status(400).json({error:'Password must be at least 8 characters'});
+  if(!phone) return res.status(400).json({error:'Enter your WhatsApp number with the country code'});
+  try{
+    const [existing]=await q('SELECT id FROM users WHERE email=? OR phone=? LIMIT 1',[email,phone]);
+    if(existing[0]) return res.status(409).json({error:'An account with that email or number already exists'});
+    const [created]=await q("INSERT INTO users(email,phone,display_name,password_hash,role,status) VALUES(?,?,?,?,'CREATOR','ACTIVE')",[email,phone,displayName.slice(0,120),await bcrypt.hash(password,12)]);
+    req.session.userId=created.insertId; req.session.role='CREATOR'; req.session.sessionVersion=1;
+    await audit(req,'SIGNUP','user',created.insertId,{email});
+    res.json({ok:true,user:await userById(created.insertId)});
+  }catch(e){ console.error('Signup failed:',e.message); res.status(500).json({error:'Could not create the account'}); }
+});
+
 app.post('/api/auth/login', async (req, res) => {
-  const { login, password } = req.body || {};
+  const rawLogin=String(req.body?.email||req.body?.login||'').trim();
+  const login=rawLogin.toLowerCase();
+  const phone=normalizePhone(rawLogin);
+  const { password } = req.body || {};
   const [rows] = await q(
-    `SELECT * FROM users WHERE LOWER(display_name)=LOWER(?) AND status='ACTIVE' LIMIT 1`,
-    [login || '']
+    `SELECT * FROM users WHERE (LOWER(email)=? OR phone=?) AND status='ACTIVE' LIMIT 1`,
+    [login, phone||'']
   );
   const u = rows[0];
   if (!u || !(await bcrypt.compare(password || '', u.password_hash))) {
-    return res.status(401).json({ error: 'Invalid login or password' });
+    return res.status(401).json({ error: 'Invalid email or password' });
   }
   req.session.userId = u.id;
   req.session.role = u.role;
@@ -578,146 +604,31 @@ app.patch('/api/auth/profile', requireAuth, async (req, res) => {
   res.json({ ok: true, user: await userById(req.session.userId) });
 });
 
-app.get('/api/admin/permissions', requireAnyPermission(['MANAGE_PERMISSIONS','MANAGE_ROLES','MANAGE_ADMINS']), async (req,res)=>{
-  const [permissions]=await q('SELECT id,code,label FROM permissions ORDER BY code');
-  res.json({permissions});
-});
+;
 
-app.get('/api/admin/users', requireAnyPermission(['MANAGE_ROLES','MANAGE_ADMINS']), async (req,res)=>{
-  const [users]=await q('SELECT u.id,u.display_name,u.official_name,u.role,u.is_super_admin,u.status,u.student_id,u.teacher_id,s.student_code,t.teacher_code FROM users u LEFT JOIN students s ON s.id=u.student_id LEFT JOIN teachers t ON t.id=u.teacher_id ORDER BY u.display_name');
-  const result=[];
-  for(const u of users){
-    const [direct]=await q('SELECT p.code FROM user_permissions up JOIN permissions p ON p.id=up.permission_id WHERE up.user_id=? ORDER BY p.code',[u.id]);
-    result.push({...u,direct_permissions:direct.map(x=>x.code),effective_permissions:await getPermissionCodes(u.id)});
-  }
-  res.json({users:result});
-});
+;
 
-app.put('/api/admin/users/:id/permissions', requireAnyPermission(['MANAGE_PERMISSIONS','MANAGE_ROLES','MANAGE_ADMINS']), async (req,res)=>{
-  const targetId=Number(req.params.id);
-  const codes=Array.isArray(req.body?.permissionCodes)
-    ? [...new Set(req.body.permissionCodes.map(x=>String(x).trim()).filter(Boolean))]
-    : [];
-  if(!Number.isSafeInteger(targetId)) return res.status(400).json({error:'Invalid user id'});
-  const [targetRows]=await q('SELECT id,role,is_super_admin,status FROM users WHERE id=? LIMIT 1',[targetId]);
-  const target=targetRows[0];
-  if(!target) return res.status(404).json({error:'User not found'});
-  if(Number(target.is_super_admin)===1) return res.status(403).json({error:'Super Admin always has every permission'});
+;
 
-  // Validate against the canonical server-side permission catalog.
-  const invalid=codes.filter(code=>!PERMISSION_DEFS.some(def=>def[0]===code));
-  if(invalid.length) return res.status(400).json({error:'One or more permissions are invalid',invalid});
+;
 
-  // Self-heal older databases so every current permission exists.
-  for(const [code,label] of PERMISSION_DEFS){
-    await q('INSERT IGNORE INTO permissions(code,label) VALUES(?,?)',[code,label]);
-  }
+;
 
-  // mysql2 does not expand an array passed to a single IN (?) placeholder.
-  // Use one placeholder per code so the validation works correctly.
-  const [valid]=codes.length
-    ? await q('SELECT id,code FROM permissions WHERE code IN ('+codes.map(()=>'?').join(',')+')',[...codes])
-    : [[]];
-  const validCodes=new Set(valid.map(x=>x.code));
-  if(valid.length!==codes.length || codes.some(code=>!validCodes.has(code))){
-    return res.status(400).json({error:'One or more permissions are invalid',invalid:codes.filter(code=>!validCodes.has(code))});
-  }
-  await q('DELETE FROM user_permissions WHERE user_id=?',[targetId]);
-  for(const p of valid) await q('INSERT INTO user_permissions(user_id,permission_id,granted_by) VALUES(?,?,?)',[targetId,p.id,req.session.userId]);
-  await q('INSERT INTO security_logs(actor_user_id,action,details) VALUES(?,?,?)',[req.session.userId,'PERMISSIONS_UPDATED',JSON.stringify({target_user_id:targetId,permissions:codes})]);
-  await audit(req,'PERMISSIONS_UPDATED','user',targetId,{permissions:codes});
-  const effectivePermissions=await getPermissionCodes(targetId);
-  pushUserEvent(targetId,'permissions-changed',{userId:targetId,permissions:effectivePermissions});
-  res.json({ok:true,permissions:effectivePermissions});
-});
+;
+;
+;
+;
+;
+;
 
-app.patch('/api/admin/users/:id/role', requireAnyPermission(['MANAGE_ROLES','MANAGE_ACCOUNTS','MANAGE_ADMINS']), async (req,res)=>{
-  const targetId=Number(req.params.id), role=String(req.body?.role||'').toUpperCase();
-  const studentId=req.body?.studentId?Number(req.body.studentId):null;
-  const teacherId=req.body?.teacherId?Number(req.body.teacherId):null;
-  if(!Number.isSafeInteger(targetId)||!['STUDENT','TEACHER'].includes(role)) return res.status(400).json({error:'Role must be STUDENT or TEACHER'});
-  const [target]=await q('SELECT id,role,is_super_admin FROM users WHERE id=? LIMIT 1',[targetId]);
-  if(!target[0]) return res.status(404).json({error:'User not found'});
-  if(Number(target[0].is_super_admin)===1) return res.status(403).json({error:'Super Admin is a system flag, not an assignable role'});
-  if(role==='TEACHER'){
-    if(!Number.isSafeInteger(teacherId)) return res.status(400).json({error:'Select the teacher profile to link to this account'});
-    const [p]=await q("SELECT id FROM teachers WHERE id=? AND class_name='B4' LIMIT 1",[teacherId]);
-    if(!p[0]) return res.status(400).json({error:'Teacher profile not found'});
-    const [used]=await q('SELECT id FROM users WHERE teacher_id=? AND id<>? LIMIT 1',[teacherId,targetId]);
-    if(used[0]) return res.status(400).json({error:'That teacher profile is already linked to another account'});
-    await q('UPDATE users SET role=?,teacher_id=?,student_id=NULL WHERE id=?',['TEACHER',teacherId,targetId]);
-  }else{
-    if(!Number.isSafeInteger(studentId)) return res.status(400).json({error:'Select the student profile to link to this account'});
-    const [p]=await q("SELECT id FROM students WHERE id=? AND class_name='B4' LIMIT 1",[studentId]);
-    if(!p[0]) return res.status(400).json({error:'Student profile not found'});
-    const [used]=await q('SELECT id FROM users WHERE student_id=? AND id<>? LIMIT 1',[studentId,targetId]);
-    if(used[0]) return res.status(400).json({error:'That student profile is already linked to another account'});
-    await q('UPDATE users SET role=?,student_id=?,teacher_id=NULL WHERE id=?',['STUDENT',studentId,targetId]);
-  }
-  await audit(req,'ROLE_UPDATED','user',targetId,{role,studentId,teacherId});
-  res.json({ok:true,user:await userById(targetId)});
-});
+;
 
-app.patch('/api/admin/users/:id/identity', requireAnyPermission(['MANAGE_ACCOUNTS','MANAGE_ROLES','MANAGE_ADMINS']), async (req,res)=>{
-  const targetId=Number(req.params.id), type=String(req.body?.type||'').toUpperCase();
-  const identityId=Number(req.body?.identityId);
-  if(!Number.isSafeInteger(targetId)||!['STUDENT','TEACHER','NONE'].includes(type)) return res.status(400).json({error:'Invalid identity type'});
-  const [target]=await q('SELECT id,is_super_admin FROM users WHERE id=? LIMIT 1',[targetId]);
-  if(!target[0]) return res.status(404).json({error:'User not found'});
-  if(type==='NONE'){
-    await q('UPDATE users SET student_id=NULL,teacher_id=NULL WHERE id=?',[targetId]);
-  }else if(type==='STUDENT'){
-    if(!Number.isSafeInteger(identityId))return res.status(400).json({error:'Student profile is required'});
-    const [p]=await q("SELECT id FROM students WHERE id=? AND class_name='B4' LIMIT 1",[identityId]);if(!p[0])return res.status(400).json({error:'Student profile not found'});
-    const [used]=await q('SELECT id FROM users WHERE student_id=? AND id<>? LIMIT 1',[identityId,targetId]);if(used[0])return res.status(400).json({error:'That student profile is already linked to another account'});
-    await q('UPDATE users SET student_id=?,teacher_id=NULL WHERE id=?',[identityId,targetId]);
-  }else{
-    if(!Number.isSafeInteger(identityId))return res.status(400).json({error:'Teacher profile is required'});
-    const [p]=await q("SELECT id FROM teachers WHERE id=? AND class_name='B4' LIMIT 1",[identityId]);if(!p[0])return res.status(400).json({error:'Teacher profile not found'});
-    const [used]=await q('SELECT id FROM users WHERE teacher_id=? AND id<>? LIMIT 1',[identityId,targetId]);if(used[0])return res.status(400).json({error:'That teacher profile is already linked to another account'});
-    await q('UPDATE users SET teacher_id=?,student_id=NULL WHERE id=?',[identityId,targetId]);
-  }
-  await audit(req,'IDENTITY_LINK_UPDATED','user',targetId,{type,identityId:type==='NONE'?null:identityId});
-  res.json({ok:true,user:await userById(targetId)});
-});
+;
+;
 
-app.post('/api/admin/teachers',requirePermission('MANAGE_TEACHERS'),async(req,res)=>{
-  const {teacherCode,officialName,displayName}=req.body||{};if(!teacherCode||!officialName||!displayName)return res.status(400).json({error:'Teacher code, official name and display name are required'});
-  try{const [r]=await q("INSERT INTO teachers(teacher_code,official_name,display_name,class_name) VALUES(?,?,?,'B4')",[teacherCode.trim(),officialName.trim(),displayName.trim()]);await audit(req,'TEACHER_CREATED','teacher',r.insertId,{teacherCode:teacherCode.trim()});res.json({ok:true,id:r.insertId});}catch(e){res.status(400).json({error:e.code==='ER_DUP_ENTRY'?'Teacher code already exists':e.message});}
-});
-app.patch('/api/admin/teachers/:id',requirePermission('MANAGE_TEACHERS'),async(req,res)=>{const id=Number(req.params.id),{teacherCode,officialName,displayName}=req.body||{};if(!teacherCode||!officialName||!displayName)return res.status(400).json({error:'Teacher code, official name and display name are required'});try{const [r]=await q("UPDATE teachers SET teacher_code=?,official_name=?,display_name=? WHERE id=? AND class_name='B4'",[String(teacherCode).trim(),String(officialName).trim(),String(displayName).trim(),id]);if(!r.affectedRows)return res.status(404).json({error:'Teacher not found'});await audit(req,'TEACHER_UPDATED','teacher',id);res.json({ok:true});}catch(e){res.status(400).json({error:e.code==='ER_DUP_ENTRY'?'Teacher code already exists':e.message})}});
-app.delete('/api/admin/teachers/:id',requirePermission('MANAGE_TEACHERS'),async(req,res)=>{const id=Number(req.params.id);const [r]=await q("DELETE FROM teachers WHERE id=? AND class_name='B4'",[id]);if(!r.affectedRows)return res.status(404).json({error:'Teacher not found'});await audit(req,'TEACHER_DELETED','teacher',id);res.json({ok:true});});
-app.post('/api/admin/subjects',requirePermission('MANAGE_SUBJECTS'),async(req,res)=>{
-  const {name,teacherName='',progress=0}=req.body||{};if(!name?.trim())return res.status(400).json({error:'Subject name is required'});
-  try{const [r]=await q("INSERT INTO subjects(name,class_name,teacher_name,progress) VALUES(?,'B4',?,?)",[name.trim(),String(teacherName||'').trim()||null,Math.max(0,Math.min(100,Number(progress)||0))]);await audit(req,'SUBJECT_CREATED','subject',r.insertId,{name:name.trim()});res.json({ok:true,id:r.insertId});}catch(e){res.status(400).json({error:e.code==='ER_DUP_ENTRY'?'Subject already exists':e.message});}
-});
-app.patch('/api/admin/subjects/:id',requirePermission('MANAGE_SUBJECTS'),async(req,res)=>{const id=Number(req.params.id),{name,teacherName='',progress=0}=req.body||{};const [r]=await q("UPDATE subjects SET name=?,teacher_name=?,progress=? WHERE id=? AND class_name='B4'",[String(name||'').trim(),String(teacherName||'').trim()||null,Math.max(0,Math.min(100,Number(progress)||0)),id]);if(!r.affectedRows)return res.status(404).json({error:'Subject not found'});await audit(req,'SUBJECT_UPDATED','subject',id);res.json({ok:true});});
-app.delete('/api/admin/subjects/:id',requirePermission('MANAGE_SUBJECTS'),async(req,res)=>{const id=Number(req.params.id),[r]=await q("DELETE FROM subjects WHERE id=? AND class_name='B4'",[id]);if(!r.affectedRows)return res.status(404).json({error:'Subject not found'});await audit(req,'SUBJECT_DELETED','subject',id);res.json({ok:true});});
-
-app.get('/api/admin/people', requireAnyPermission(['MANAGE_ACCOUNTS','MANAGE_ADMINS','MANAGE_STUDENTS','MANAGE_TEACHERS','MANAGE_KEYS']), async (req,res) => {
-  const [students] = await q(`SELECT id,student_code,official_name,display_name,avatar_url FROM students WHERE class_name='B4' ORDER BY display_name`);
-  const [teachers] = await q(`SELECT id,teacher_code,official_name,display_name,avatar_url FROM teachers WHERE class_name='B4' ORDER BY display_name`);
-  res.json({ students, teachers });
-});
-
-app.post('/api/admin/students', requirePermission('MANAGE_STUDENTS'), async (req,res) => {
-  const { studentCode, officialName, displayName, specialization='Telecommunication' } = req.body || {};
-  if (!studentCode || !officialName || !displayName) return res.status(400).json({error:'Student code, official name and display name are required'});
-  try {
-    const [r] = await q(`INSERT INTO students(student_code,official_name,display_name,class_name,specialization) VALUES(?,?,?,'B4',?)`,
-      [studentCode.trim(),officialName.trim(),displayName.trim(),specialization.trim()]);
-    await q(`INSERT INTO activity_logs(actor_user_id,action,entity_type,entity_id,details) VALUES(?,?,?,?,?)`,
-      [req.session.userId,'STUDENT_CREATED','student',r.insertId,studentCode.trim()]);
-    res.json({ok:true,id:r.insertId});
-  } catch(e) {
-    res.status(400).json({error:e.code==='ER_DUP_ENTRY'?'Student code already exists':e.message});
-  }
-});
-app.patch('/api/admin/students/:id',requirePermission('MANAGE_STUDENTS'),async(req,res)=>{const id=Number(req.params.id),{studentCode,officialName,displayName}=req.body||{};if(!studentCode||!officialName||!displayName)return res.status(400).json({error:'Student code, official name and display name are required'});try{const [r]=await q("UPDATE students SET student_code=?,official_name=?,display_name=? WHERE id=? AND class_name='B4'",[String(studentCode).trim(),String(officialName).trim(),String(displayName).trim(),id]);if(!r.affectedRows)return res.status(404).json({error:'Student not found'});await audit(req,'STUDENT_UPDATED','student',id);res.json({ok:true});}catch(e){res.status(400).json({error:e.code==='ER_DUP_ENTRY'?'Student code already exists':e.message})}});
-
-app.delete('/api/admin/students/:id',requirePermission('MANAGE_STUDENTS'),async(req,res)=>{const id=Number(req.params.id);const [r]=await q("DELETE FROM students WHERE id=? AND class_name='B4'",[id]);if(!r.affectedRows)return res.status(404).json({error:'Student not found'});await audit(req,'STUDENT_DELETED','student',id);res.json({ok:true});});
-app.get('/api/profile-images/:type/:id',async(req,res)=>{const type=String(req.params.type),id=Number(req.params.id);if(!['user','student','teacher'].includes(type)||!Number.isSafeInteger(id))return res.status(400).end();const [r]=await q('SELECT mime_type,data FROM profile_images WHERE entity_type=? AND entity_id=? LIMIT 1',[type,id]);if(!r[0])return res.status(404).end();res.setHeader('Content-Type',r[0].mime_type);res.setHeader('Cache-Control','public,max-age=300');res.send(r[0].data);});
-app.patch('/api/admin/exams/:id',requirePermission('MANAGE_EXAMS'),async(req,res)=>{const id=Number(req.params.id);try{await assertTeacherOwner(req,'exams',id)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}const {title,description='',subjectId=null,startsAt=null,endsAt=null,durationMinutes=null,questions=[]}=req.body||{};if(!title?.trim()||!Array.isArray(questions)||!questions.length)return res.status(400).json({error:'Exam title and questions are required'});if(startsAt&&endsAt&&new Date(endsAt)<=new Date(startsAt))return res.status(400).json({error:'Deadline must be after start time'});const conn=await pool.getConnection();try{await conn.beginTransaction();const startMs=Date.now(),endMs=cairoEpoch(endsAt);if(endsAt&&!Number.isFinite(endMs))throw new Error('Invalid deadline');if(endMs!==null&&endMs<=startMs)throw new Error('Deadline must be after the current time');const [r]=await conn.execute("UPDATE exams SET title=?,description=?,subject_id=?,starts_at=?,ends_at=?,timer_started_ms=?,ends_at_ms=?,timer_started_at=CURRENT_TIMESTAMP,duration_minutes=? WHERE id=? AND class_name='B4'",[title.trim(),String(description||'').trim(),subjectId||null,startsAt||null,endsAt||null,startMs,endMs,durationMinutes?Number(durationMinutes):null,id]);if(!r.affectedRows)throw new Error('Exam not found');const [existingRows]=await conn.execute('SELECT id FROM exam_questions WHERE exam_id=?',[id]);const existingIds=new Set(existingRows.map(row=>Number(row.id)));const submittedIds=new Set();let inserted=0;for(let i=0;i<questions.length;i++){const qn=questions[i],text=String(qn.questionText||'').trim();if(!text)continue;const type=['MCQ','TRUE_FALSE','SHORT','LONG'].includes(qn.questionType)?qn.questionType:'MCQ';const opts=type==='MCQ'?(Array.isArray(qn.options)?qn.options.map(v=>String(v||'').trim()).filter(Boolean).slice(0,8):[]):null;if(type==='MCQ'&&(!opts||opts.length<2))throw new Error('MCQ needs at least two options');const rawCorrect=String(qn.correctAnswer??'').trim().toUpperCase();const correct=type==='MCQ'?String(qn.correctAnswer||'').trim():(type==='TRUE_FALSE'?rawCorrect:null);if(type==='TRUE_FALSE'&&!['TRUE','FALSE'].includes(correct))throw new Error('True/False questions must have TRUE or FALSE as the correct answer');if(type==='MCQ'&&!opts.includes(correct))throw new Error('Correct answer must be one of the MCQ options');const values=[text,type,opts?JSON.stringify(opts):null,correct,Math.max(.5,Number(qn.points)||1),inserted++];const questionId=Number(qn.id||0);if(questionId){if(!existingIds.has(questionId)||submittedIds.has(questionId))throw new Error('Invalid or duplicate question id. Reload the exam and try again.');submittedIds.add(questionId);await conn.execute('UPDATE exam_questions SET question_text=?,question_type=?,options_json=?,correct_answer=?,points=?,sort_order=? WHERE id=? AND exam_id=?',[...values,questionId,id]);}else{const [created]=await conn.execute('INSERT INTO exam_questions(exam_id,question_text,question_type,options_json,correct_answer,points,sort_order) VALUES(?,?,?,?,?,?,?)',[id,...values]);submittedIds.add(Number(created.insertId));}}if(!inserted)throw new Error('Add at least one valid question');const removedIds=[...existingIds].filter(questionId=>!submittedIds.has(questionId));if(removedIds.length){const placeholders=removedIds.map(()=>'?').join(',');const [answered]=await conn.execute('SELECT DISTINCT question_id FROM exam_answers WHERE question_id IN ('+placeholders+')',[...removedIds]);if(answered.length)throw new Error('Some removed questions already have student answers. Keep those questions in the exam to preserve submissions.');await conn.execute('DELETE FROM exam_questions WHERE exam_id=? AND id IN ('+placeholders+')',[id,...removedIds]);}
+;
+;
+app.patch('/api/admin/exams/:id',requireCreator,async(req,res)=>{const id=Number(req.params.id);try{await assertOwner(req,'exams',id)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}const {title,description='',startsAt=null,endsAt=null,durationMinutes=null,questions=[]}=req.body||{};if(!title?.trim()||!Array.isArray(questions)||!questions.length)return res.status(400).json({error:'Exam title and questions are required'});if(startsAt&&endsAt&&new Date(endsAt)<=new Date(startsAt))return res.status(400).json({error:'Deadline must be after start time'});const conn=await pool.getConnection();try{await conn.beginTransaction();const startMs=Date.now(),endMs=cairoEpoch(endsAt);if(endsAt&&!Number.isFinite(endMs))throw new Error('Invalid deadline');if(endMs!==null&&endMs<=startMs)throw new Error('Deadline must be after the current time');const [r]=await conn.execute("UPDATE exams SET title=?,description=?,starts_at=?,ends_at=?,timer_started_ms=?,ends_at_ms=?,timer_started_at=CURRENT_TIMESTAMP,duration_minutes=? WHERE id=?",[title.trim(),String(description||'').trim(),startsAt||null,endsAt||null,startMs,endMs,durationMinutes?Number(durationMinutes):null,id]);if(!r.affectedRows)throw new Error('Exam not found');const [existingRows]=await conn.execute('SELECT id FROM exam_questions WHERE exam_id=?',[id]);const existingIds=new Set(existingRows.map(row=>Number(row.id)));const submittedIds=new Set();let inserted=0;for(let i=0;i<questions.length;i++){const qn=questions[i],text=String(qn.questionText||'').trim();if(!text)continue;const type=['MCQ','TRUE_FALSE','SHORT','LONG'].includes(qn.questionType)?qn.questionType:'MCQ';const opts=type==='MCQ'?(Array.isArray(qn.options)?qn.options.map(v=>String(v||'').trim()).filter(Boolean).slice(0,8):[]):null;if(type==='MCQ'&&(!opts||opts.length<2))throw new Error('MCQ needs at least two options');const rawCorrect=String(qn.correctAnswer??'').trim().toUpperCase();const correct=type==='MCQ'?String(qn.correctAnswer||'').trim():(type==='TRUE_FALSE'?rawCorrect:null);if(type==='TRUE_FALSE'&&!['TRUE','FALSE'].includes(correct))throw new Error('True/False questions must have TRUE or FALSE as the correct answer');if(type==='MCQ'&&!opts.includes(correct))throw new Error('Correct answer must be one of the MCQ options');const values=[text,type,opts?JSON.stringify(opts):null,correct,Math.max(.5,Number(qn.points)||1),inserted++];const questionId=Number(qn.id||0);if(questionId){if(!existingIds.has(questionId)||submittedIds.has(questionId))throw new Error('Invalid or duplicate question id. Reload the exam and try again.');submittedIds.add(questionId);await conn.execute('UPDATE exam_questions SET question_text=?,question_type=?,options_json=?,correct_answer=?,points=?,sort_order=? WHERE id=? AND exam_id=?',[...values,questionId,id]);}else{const [created]=await conn.execute('INSERT INTO exam_questions(exam_id,question_text,question_type,options_json,correct_answer,points,sort_order) VALUES(?,?,?,?,?,?,?)',[id,...values]);submittedIds.add(Number(created.insertId));}}if(!inserted)throw new Error('Add at least one valid question');const removedIds=[...existingIds].filter(questionId=>!submittedIds.has(questionId));if(removedIds.length){const placeholders=removedIds.map(()=>'?').join(',');const [answered]=await conn.execute('SELECT DISTINCT question_id FROM exam_answers WHERE question_id IN ('+placeholders+')',[...removedIds]);if(answered.length)throw new Error('Some removed questions already have student answers. Keep those questions in the exam to preserve submissions.');await conn.execute('DELETE FROM exam_questions WHERE exam_id=? AND id IN ('+placeholders+')',[id,...removedIds]);}
 const [regradeResult]=await conn.execute(`
   UPDATE exam_answers ea
   JOIN exam_questions qn ON qn.id=ea.question_id
@@ -749,15 +660,25 @@ const [scoreUpdate]=await conn.execute(`
 const [regradedRows]=await conn.execute("SELECT COUNT(*) AS count FROM exam_attempts WHERE exam_id=? AND status='SUBMITTED'",[id]);
 const regradedAttempts=Number(regradedRows[0]?.count||0);
 await conn.commit();await audit(req,'EXAM_UPDATED','exam',id,{regradedAttempts,autoAnswersUpdated:Number(regradeResult.affectedRows||0)});pushGlobalEvent('data-changed',{path:'/api/admin/exams/'+id,method:'PATCH',examId:id,regradedAttempts});res.json({ok:true,regradedAttempts,autoAnswersUpdated:Number(regradeResult.affectedRows||0)});}catch(e){await conn.rollback();res.status(400).json({error:e.message})}finally{conn.release()}});
-app.delete('/api/admin/exams/:id',requirePermission('MANAGE_EXAMS'),async(req,res)=>{const id=Number(req.params.id);try{await assertTeacherOwner(req,'exams',id)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}const [r]=await q("DELETE FROM exams WHERE id=? AND class_name='B4'",[id]);if(!r.affectedRows)return res.status(404).json({error:'Exam not found'});await audit(req,'EXAM_DELETED','exam',id);pushGlobalEvent('data-changed',{path:'/api/admin/exams/'+id,method:'DELETE',examId:id});res.json({ok:true});});
-app.get('/api/teacher/exam-logs',requirePermission('MANAGE_EXAMS'),async(req,res)=>{try{const [actor]=await q('SELECT role,is_super_admin FROM users WHERE id=? LIMIT 1',[req.session.userId]);const isSuper=Number(actor[0]?.is_super_admin)===1;if(actor[0]?.role!=='TEACHER'&&!isSuper)return res.status(403).json({error:'Teacher access required'});const where=isSuper?'(l.action LIKE \'EXAM\\_%\' OR l.entity_type IN (\'exam\',\'exam_attempt\',\'exam_submission\'))':'((l.action LIKE \'EXAM\\_%\' OR l.entity_type IN (\'exam\',\'exam_attempt\',\'exam_submission\')) AND l.entity_id IN (SELECT e.id FROM exams e WHERE e.created_by=?))';const args=isSuper?[]:[req.session.userId];const [activity]=await q('SELECT l.id,l.actor_user_id,l.action,l.entity_type,l.entity_id,l.details,l.created_at,u.display_name actor_name FROM activity_logs l LEFT JOIN users u ON u.id=l.actor_user_id WHERE '+where+' ORDER BY l.created_at DESC LIMIT 500',args);res.setHeader('Cache-Control','private, no-store');res.json({activity,security:[]});}catch(e){console.error('Teacher exam logs failed:',e);res.status(500).json({error:'Could not load exam logs'});}});
-app.get('/api/exams/:id/edit',requirePermission('MANAGE_EXAMS'),async(req,res)=>{const id=Number(req.params.id);try{await assertTeacherOwner(req,'exams',id)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}const [rows]=await q("SELECT id,title,description,subject_id,starts_at,ends_at,duration_minutes,status,created_by FROM exams WHERE id=? AND class_name='B4' LIMIT 1",[id]);if(!rows[0])return res.status(404).json({error:'Exam not found'});const [questions]=await q('SELECT id,question_text,question_type,options_json,correct_answer,points,sort_order FROM exam_questions WHERE exam_id=? ORDER BY sort_order',[id]);res.json({exam:rows[0],questions:questions.map(x=>({...x,options_json:typeof x.options_json==='string'?(JSON.parse(x.options_json||'[]')):(x.options_json||[])}))});});
-app.post('/api/admin/exams/:examId/submissions/:attemptId/unlock',requirePermission('MANAGE_EXAMS'),async(req,res)=>{
+app.delete('/api/admin/exams/:id',requireCreator,async(req,res)=>{const id=Number(req.params.id);try{await assertOwner(req,'exams',id)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}const [r]=await q("DELETE FROM exams WHERE id=?",[id]);if(!r.affectedRows)return res.status(404).json({error:'Exam not found'});await audit(req,'EXAM_DELETED','exam',id);pushGlobalEvent('data-changed',{path:'/api/admin/exams/'+id,method:'DELETE',examId:id});res.json({ok:true});});
+app.get('/api/teacher/exam-logs',requireCreator,async(req,res)=>{
+  try{
+    const [actor]=await q('SELECT role,is_super_admin FROM users WHERE id=? LIMIT 1',[req.session.userId]);
+    const isAdmin=Number(actor[0]?.is_super_admin)===1||actor[0]?.role==='ADMIN';
+    const where=isAdmin?"(l.action LIKE 'EXAM\\_%' OR l.entity_type IN ('exam','exam_attempt','exam_submission'))":"((l.action LIKE 'EXAM\\_%' OR l.entity_type IN ('exam','exam_attempt','exam_submission')) AND l.entity_id IN (SELECT e.id FROM exams e WHERE e.created_by=?))";
+    const args=isAdmin?[]:[req.session.userId];
+    const [activity]=await q('SELECT l.id,l.actor_user_id,l.action,l.entity_type,l.entity_id,l.details,l.created_at,COALESCE(u.display_name,\'system\') actor_name FROM activity_logs l LEFT JOIN users u ON u.id=l.actor_user_id WHERE '+where+' ORDER BY l.created_at DESC LIMIT 500',args);
+    res.setHeader('Cache-Control','private, no-store');
+    res.json({activity,security:[]});
+  }catch(e){console.error('Exam logs failed:',e);res.status(500).json({error:'Could not load exam logs'})}
+});
+app.get('/api/exams/:id/edit',requireCreator,async(req,res)=>{const id=Number(req.params.id);try{await assertOwner(req,'exams',id)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}const [rows]=await q("SELECT id,title,description,subject_id,starts_at,ends_at,duration_minutes,status,created_by FROM exams WHERE id=? AND class_name='B4' LIMIT 1",[id]);if(!rows[0])return res.status(404).json({error:'Exam not found'});const [questions]=await q('SELECT id,question_text,question_type,options_json,correct_answer,points,sort_order FROM exam_questions WHERE exam_id=? ORDER BY sort_order',[id]);res.json({exam:rows[0],questions:questions.map(x=>({...x,options_json:typeof x.options_json==='string'?(JSON.parse(x.options_json||'[]')):(x.options_json||[])}))});});
+app.post('/api/admin/exams/:examId/submissions/:attemptId/unlock',requireCreator,async(req,res)=>{
   const examId=Number(req.params.examId),attemptId=Number(req.params.attemptId);
   if(!Number.isSafeInteger(examId)||!Number.isSafeInteger(attemptId))return res.status(400).json({error:'Invalid submission'});
   const [grader]=await q('SELECT role,is_super_admin FROM users WHERE id=? LIMIT 1',[req.session.userId]);
-  if(grader[0]?.role!=='TEACHER'&&Number(grader[0]?.is_super_admin)!==1)return res.status(403).json({error:'Only Teachers can unlock exams'});
-  try{await assertTeacherOwner(req,'exams',examId)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}
+  if(!grader[0]||(grader[0].role!=='CREATOR'&&grader[0].role!=='ADMIN'&&Number(grader[0].is_super_admin)!==1))return res.status(403).json({error:'Only the exam owner can unlock this attempt'});
+  try{await assertOwner(req,'exams',examId)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}
   const conn=await pool.getConnection();
   let userId=null,remainingMs=null;
   try{
@@ -805,11 +726,11 @@ app.post('/api/admin/exams/:examId/submissions/:attemptId/unlock',requirePermiss
   res.json({ok:true,status,remainingMs});
 });
 
-app.get('/api/admin/exams/:id/submissions/:attemptId',requirePermission('MANAGE_EXAMS'),async(req,res)=>{
+app.get('/api/admin/exams/:id/submissions/:attemptId',requireCreator,async(req,res)=>{
   const examId=Number(req.params.id),attemptId=Number(req.params.attemptId);
   if(!Number.isSafeInteger(examId)||!Number.isSafeInteger(attemptId)) return res.status(400).json({error:'Invalid submission'});
-  try{await assertTeacherOwner(req,'exams',examId)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}
-  const [attemptRows]=await q(`SELECT a.id,a.exam_id,a.user_id,a.status,a.score,a.started_at,a.submitted_at,u.display_name,u.official_name,e.title,e.subject_id
+  try{await assertOwner(req,'exams',examId)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}
+  const [attemptRows]=await q(`SELECT a.id,a.exam_id,a.user_id,a.taker_name,a.status,a.score,a.started_at,a.submitted_at,COALESCE(a.taker_name,u.display_name) display_name,e.title
     FROM exam_attempts a JOIN users u ON u.id=a.user_id JOIN exams e ON e.id=a.exam_id WHERE a.id=? AND a.exam_id=? LIMIT 1`,[attemptId,examId]);
   if(!attemptRows[0]) return res.status(404).json({error:'Submission not found'});
   const [securityCount]=await q("SELECT COUNT(*) screenshot_attempts FROM exam_security_events WHERE attempt_id=? AND event_type IN ('SCREENSHOT_ATTEMPT','SCREENSHOT_KEY_DETECTED')",[attemptId]);
@@ -825,7 +746,7 @@ app.get('/api/admin/exams/:id/submissions/:attemptId',requirePermission('MANAGE_
     questions:questions.map(x=>({...x,options_json:typeof x.options_json==='string'?(JSON.parse(x.options_json||'[]')):(x.options_json||[])}))});
 });
 
-app.patch('/api/admin/exams/:examId/submissions/:attemptId/questions/:questionId',requirePermission('MANAGE_EXAMS'),async(req,res)=>{const examId=Number(req.params.examId),attemptId=Number(req.params.attemptId),questionId=Number(req.params.questionId);if(![examId,attemptId,questionId].every(Number.isSafeInteger))return res.status(400).json({error:'Invalid grading request'});const [graderRows]=await q('SELECT role,is_super_admin FROM users WHERE id=? LIMIT 1',[req.session.userId]);if(graderRows[0]?.role!=='TEACHER'&&Number(graderRows[0]?.is_super_admin)!==1)return res.status(403).json({error:'Only Teachers can grade submissions'});try{await assertTeacherOwner(req,'exams',examId)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}const correct=!!req.body?.correct,correctAnswer=String(req.body?.correctAnswer||'').trim();const [rows]=await q('SELECT q.id,q.question_type,q.points,ea.id answer_id FROM exam_questions q LEFT JOIN exam_answers ea ON ea.question_id=q.id AND ea.attempt_id=? WHERE q.id=? AND q.exam_id=? LIMIT 1',[attemptId,questionId,examId]);const qn=rows[0];if(!qn)return res.status(404).json({error:'Question answer not found'});if(!['SHORT','LONG'].includes(qn.question_type))return res.status(400).json({error:'Only Short and Long answers can be manually graded'});if(!qn.answer_id)return res.status(404).json({error:'Student did not submit an answer'});if(!correct&&!correctAnswer)return res.status(400).json({error:'Please enter the correct answer'});const savedTeacherAnswer=correct?(correctAnswer||String((await q('SELECT answer_text FROM exam_answers WHERE id=? LIMIT 1',[qn.answer_id]))[0][0]?.answer_text||'Correct')):correctAnswer;
+app.patch('/api/admin/exams/:examId/submissions/:attemptId/questions/:questionId',requireCreator,async(req,res)=>{const examId=Number(req.params.examId),attemptId=Number(req.params.attemptId),questionId=Number(req.params.questionId);if(![examId,attemptId,questionId].every(Number.isSafeInteger))return res.status(400).json({error:'Invalid grading request'});const [graderRows]=await q('SELECT role,is_super_admin FROM users WHERE id=? LIMIT 1',[req.session.userId]);if(!graderRows[0]||(graderRows[0].role!=='CREATOR'&&graderRows[0].role!=='ADMIN'&&Number(graderRows[0].is_super_admin)!==1))return res.status(403).json({error:'Only the exam owner can grade submissions'});try{await assertOwner(req,'exams',examId)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}const correct=!!req.body?.correct,correctAnswer=String(req.body?.correctAnswer||'').trim();const [rows]=await q('SELECT q.id,q.question_type,q.points,ea.id answer_id FROM exam_questions q LEFT JOIN exam_answers ea ON ea.question_id=q.id AND ea.attempt_id=? WHERE q.id=? AND q.exam_id=? LIMIT 1',[attemptId,questionId,examId]);const qn=rows[0];if(!qn)return res.status(404).json({error:'Question answer not found'});if(!['SHORT','LONG'].includes(qn.question_type))return res.status(400).json({error:'Only Short and Long answers can be manually graded'});if(!qn.answer_id)return res.status(404).json({error:'Student did not submit an answer'});if(!correct&&!correctAnswer)return res.status(400).json({error:'Please enter the correct answer'});const savedTeacherAnswer=correct?(correctAnswer||String((await q('SELECT answer_text FROM exam_answers WHERE id=? LIMIT 1',[qn.answer_id]))[0][0]?.answer_text||'Correct')):correctAnswer;
 await q('UPDATE exam_answers SET is_correct=?,points_awarded=?,teacher_correct_answer=? WHERE id=?',[correct?1:0,correct?Number(qn.points):0,savedTeacherAnswer||null,qn.answer_id]);
 const [savedGradeRows]=await q('SELECT is_correct,points_awarded,teacher_correct_answer FROM exam_answers WHERE id=? LIMIT 1',[qn.answer_id]);
 if(!savedGradeRows[0] || savedGradeRows[0].is_correct===null)return res.status(500).json({error:'The teacher grade was not saved'});
@@ -836,7 +757,7 @@ res.json({ok:true,correct,correctAnswer:savedGradeRows[0].teacher_correct_answer
 
 app.get('/api/exams/:id/result',requireAuth,async(req,res)=>{const id=Number(req.params.id),[r]=await q('SELECT a.id,a.status,a.score,a.started_at,a.submitted_at,e.title,e.ends_at,e.duration_minutes FROM exam_attempts a JOIN exams e ON e.id=a.exam_id WHERE a.exam_id=? AND a.user_id=? LIMIT 1',[id,req.session.userId]);if(!r[0])return res.status(404).json({error:'No exam submission yet'});const [tot]=await q("SELECT COALESCE(SUM(q.points),0) total,COALESCE(SUM(CASE WHEN a.is_correct=1 THEN q.points ELSE 0 END),0) score FROM exam_questions q LEFT JOIN exam_answers a ON a.question_id=q.id AND a.attempt_id=? WHERE q.exam_id=?",[r[0].id,id]);const total=Number(tot[0]?.total||0),score=Number(tot[0]?.score||0);r[0].score=score;res.json({attempt:r[0],percent:total?Math.round(score/total*100):0,total});});
 
-app.delete('/api/admin/exams/:examId/submissions/:attemptId',requireAuth,async(req,res)=>{
+app.delete('/api/admin/exams/:examId/submissions/:attemptId',requireCreator,async(req,res)=>{
   const examId=Number(req.params.examId),attemptId=Number(req.params.attemptId);
   if(!Number.isSafeInteger(examId)||!Number.isSafeInteger(attemptId))return res.status(400).json({error:'Invalid submission'});
   const [actor]=await q('SELECT is_super_admin FROM users WHERE id=? AND status=\'ACTIVE\' LIMIT 1',[req.session.userId]);
@@ -858,11 +779,11 @@ app.delete('/api/admin/exams/:examId/submissions/:attemptId',requireAuth,async(r
   }finally{conn.release();}
 });
 
-app.get('/api/admin/exams/:id/submissions',requirePermission('MANAGE_EXAMS'),async(req,res)=>{
+app.get('/api/admin/exams/:id/submissions',requireCreator,async(req,res)=>{
   const id=Number(req.params.id);
   if(!Number.isSafeInteger(id)) return res.status(400).json({error:'Invalid exam id'});
-  try{await assertTeacherOwner(req,'exams',id)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}
-  const [rows]=await q(`SELECT a.id,a.user_id,a.status,a.score,a.started_at,a.submitted_at,u.display_name,u.official_name,
+  try{await assertOwner(req,'exams',id)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}
+  const [rows]=await q(`SELECT a.id,a.user_id,a.taker_name,COALESCE(a.taker_name,u.display_name) display_name,a.status,a.score,a.started_at,a.submitted_at,
     COALESCE((SELECT SUM(q.points) FROM exam_questions q WHERE q.exam_id=a.exam_id),0) total,
     COALESCE((SELECT SUM(CASE WHEN ea.is_correct=1 THEN q.points ELSE 0 END) FROM exam_questions q LEFT JOIN exam_answers ea ON ea.question_id=q.id AND ea.attempt_id=a.id WHERE q.exam_id=a.exam_id),0) score,
     (SELECT COUNT(*) FROM exam_questions q LEFT JOIN exam_answers ea ON ea.question_id=q.id AND ea.attempt_id=a.id WHERE q.exam_id=a.exam_id AND ea.is_correct=1) correct_questions,
@@ -873,7 +794,7 @@ app.get('/api/admin/exams/:id/submissions',requirePermission('MANAGE_EXAMS'),asy
   res.json({submissions:rows.map(x=>({...x,percent:Number(x.total)?Math.round(Number(x.score||0)/Number(x.total)*100):0,points_percent:Number(x.total)?Math.round(Number(x.score||0)/Number(x.total)*100):0,correct_percent:Number(x.total_questions)?Math.round(Number(x.correct_questions||0)/Number(x.total_questions)*100):0}))});
 });
 
-app.get('/api/admin/exam-draft',requirePermission('MANAGE_EXAMS'),async(req,res)=>{
+app.get('/api/admin/exam-draft',requireCreator,async(req,res)=>{
   const [rows]=await q('SELECT draft_json,updated_at,(updated_at < (NOW() - INTERVAL 24 HOUR)) AS expired FROM b4_exam_drafts WHERE user_id=? LIMIT 1',[req.session.userId]);
   if(!rows[0])return res.json({draft:null});
   if(Number(rows[0].expired)===1){
@@ -888,7 +809,7 @@ app.get('/api/admin/exam-draft',requirePermission('MANAGE_EXAMS'),async(req,res)
     return res.json({draft:null});
   }
 });
-app.put('/api/admin/exam-draft',requirePermission('MANAGE_EXAMS'),async(req,res)=>{
+app.put('/api/admin/exam-draft',requireCreator,async(req,res)=>{
   const draft=req.body?.draft;
   if(!draft||!Array.isArray(draft.questions)||!draft.questions.length)return res.status(400).json({error:'Invalid exam draft'});
   const json=JSON.stringify(draft);
@@ -896,20 +817,21 @@ app.put('/api/admin/exam-draft',requirePermission('MANAGE_EXAMS'),async(req,res)
   await q('INSERT INTO b4_exam_drafts(user_id,draft_json) VALUES(?,?) ON DUPLICATE KEY UPDATE draft_json=VALUES(draft_json),updated_at=CURRENT_TIMESTAMP',[req.session.userId,json]);
   res.json({ok:true});
 });
-app.delete('/api/admin/exam-draft',requirePermission('MANAGE_EXAMS'),async(req,res)=>{
+app.delete('/api/admin/exam-draft',requireCreator,async(req,res)=>{
   await q('DELETE FROM b4_exam_drafts WHERE user_id=?',[req.session.userId]);
   res.json({ok:true});
 });
 
-app.post('/api/admin/exams', requirePermission('MANAGE_EXAMS'), async(req,res)=>{
-  const {title,description='',subjectId=null,endsAt=null,durationMinutes=null,questions=[]}=req.body||{};
+app.post('/api/admin/exams', requireCreator, async(req,res)=>{
+  const {title,description='',endsAt=null,durationMinutes=null,questions=[]}=req.body||{};
   if(!title?.trim()) return res.status(400).json({error:'Exam title is required'});
   if(!Array.isArray(questions)||!questions.length) return res.status(400).json({error:'Add at least one question'});
 
+  const examCode=await newExamCode();
   const conn=await pool.getConnection();
   try{
     await conn.beginTransaction();
-    const startMs=Date.now(),endMs=cairoEpoch(endsAt);if(endsAt&&!Number.isFinite(endMs))throw new Error('Invalid deadline');if(endMs!==null&&endMs<=startMs)throw new Error('Deadline must be after the current time');const [e]=await conn.execute('INSERT INTO exams(title,description,subject_id,class_name,starts_at,ends_at,timer_started_ms,ends_at_ms,duration_minutes,status,created_by) VALUES(?,?,?,?,NULL,?,?,?, ?,\'OPEN\',?)',[title.trim(),description.trim(),subjectId||null,'B4',endsAt||null,startMs,endMs,durationMinutes?Number(durationMinutes):null,req.session.userId]);
+    const startMs=Date.now(),endMs=cairoEpoch(endsAt);if(endsAt&&!Number.isFinite(endMs))throw new Error('Invalid deadline');if(endMs!==null&&endMs<=startMs)throw new Error('Deadline must be after the current time');const [e]=await conn.execute('INSERT INTO exams(code,title,description,starts_at,ends_at,timer_started_ms,ends_at_ms,duration_minutes,status,created_by) VALUES(?,?,?,NULL,?,?,?,?,\'OPEN\',?)',[examCode,title.trim(),description.trim(),endsAt||null,startMs,endMs,durationMinutes?Number(durationMinutes):null,req.session.userId]);
     let inserted=0;
     for(let i=0;i<questions.length;i++){
       const qn=questions[i]; const text=String(qn.questionText||'').trim(); if(!text) continue;
@@ -926,94 +848,111 @@ app.post('/api/admin/exams', requirePermission('MANAGE_EXAMS'), async(req,res)=>
   }catch(e){await conn.rollback();res.status(400).json({error:e.message})}finally{conn.release();}
 });
 
-app.get('/api/exams/live',requireAuth,async(req,res)=>{
+app.get('/api/exams/live',requireCreator,async(req,res)=>{
   try{
     const [exams]=await q(`
-      SELECT e.id,e.title,e.description,e.subject_id,e.created_by,
+      SELECT e.id,e.code,e.title,e.description,e.created_by,
         DATE_FORMAT(e.created_at,'%Y-%m-%d %H:%i:%s') created_at,
-        e.timer_started_ms,e.ends_at_ms,s.name subject_name,
+        e.timer_started_ms,e.ends_at_ms,
         DATE_FORMAT(e.starts_at,'%Y-%m-%d %H:%i:%s') starts_at,
         DATE_FORMAT(e.ends_at,'%Y-%m-%d %H:%i:%s') ends_at,
-        e.duration_minutes,ea.status attempt_status,
-        ea.score attempt_score,ea.submitted_at attempt_submitted_at
+        e.duration_minutes,
+        (SELECT COUNT(*) FROM exam_questions q WHERE q.exam_id=e.id) question_count,
+        (SELECT COUNT(*) FROM exam_attempts a WHERE a.exam_id=e.id) attempt_count,
+        (SELECT COUNT(*) FROM exam_attempts a WHERE a.exam_id=e.id AND a.status IN ('SUBMITTED','REVIEWED')) submitted_count
       FROM exams e
-      LEFT JOIN subjects s ON s.id=e.subject_id
-      LEFT JOIN exam_attempts ea ON ea.exam_id=e.id AND ea.user_id=?
-      WHERE e.class_name='B4'
-      ORDER BY e.starts_at IS NULL,e.starts_at
+      WHERE e.created_by=?
+      ORDER BY e.created_at DESC
     `,[req.session.userId]);
     const nowMs=Date.now();
     for(const exam of exams){
       const startMs=Number(exam.timer_started_ms)||cairoEpoch(exam.created_at);
       const endMs=Number(exam.ends_at_ms)||cairoEpoch(exam.ends_at);
-      exam.exam_start_ms=startMs;
-      exam.start_ms=startMs;
-      exam.end_ms=endMs;
+      exam.exam_start_ms=startMs; exam.start_ms=startMs; exam.end_ms=endMs;
       exam.status=endMs!==null&&nowMs>=endMs?'CLOSED':'OPEN';
     }
     res.setHeader('Cache-Control','private, no-store');
     res.json({exams,server_now_ms:nowMs});
   }catch(e){
-    console.error('Live exam center sync failed:',e);
+    console.error('Exam center sync failed:',e);
     res.status(500).json({error:'Could not sync the Exam Center'});
   }
 });
 
+// Public: look up an exam by its share code (no account needed).
+app.get('/api/public/exams/:code',async(req,res)=>{
+  const code=String(req.params.code||'').trim().toUpperCase();
+  const [rows]=await q(`SELECT e.id,e.code,e.title,e.description,DATE_FORMAT(e.starts_at,'%Y-%m-%d %H:%i:%s') starts_at,DATE_FORMAT(e.ends_at,'%Y-%m-%d %H:%i:%s') ends_at,e.timer_started_ms,e.ends_at_ms,e.duration_minutes,
+    (SELECT COUNT(*) FROM exam_questions q WHERE q.exam_id=e.id) question_count
+    FROM exams e WHERE e.code=? LIMIT 1`,[code]);
+  if(!rows[0])return res.status(404).json({error:'No exam matches that code'});
+  const exam=rows[0];
+  const endMs=Number(exam.ends_at_ms)||cairoEpoch(exam.ends_at);
+  const startMs=cairoEpoch(exam.starts_at);
+  const now=Date.now();
+  res.json({exam:{...exam,status:endMs!==null&&now>=endMs?'CLOSED':(startMs!==null&&now<startMs?'SCHEDULED':'OPEN')}});
+});
+
 app.get('/api/exams/:id', requireAuth, async(req,res)=>{
   const id=Number(req.params.id); if(!Number.isSafeInteger(id)) return res.status(400).json({error:'Invalid exam'});
-   const [ex]=await q("SELECT e.*,DATE_FORMAT(e.starts_at,'%Y-%m-%d %H:%i:%s') starts_at,DATE_FORMAT(e.ends_at,'%Y-%m-%d %H:%i:%s') ends_at,s.name subject_name FROM exams e LEFT JOIN subjects s ON s.id=e.subject_id WHERE e.id=? AND e.class_name='B4' LIMIT 1",[id]);
+   const [ex]=await q("SELECT e.*,DATE_FORMAT(e.starts_at,'%Y-%m-%d %H:%i:%s') starts_at,DATE_FORMAT(e.ends_at,'%Y-%m-%d %H:%i:%s') ends_at FROM exams e WHERE e.id=? LIMIT 1",[id]);
   if(!ex[0]) return res.status(404).json({error:'Exam not found'});
   const [attempt]=await q('SELECT id,status,started_at,submitted_at,score FROM exam_attempts WHERE exam_id=? AND user_id=? LIMIT 1',[id,req.session.userId]);
   res.json({exam:ex[0],attempt:attempt[0]||null});
 });
 
-app.post('/api/exams/:id/start', requireAuth, async(req,res)=>{
+app.post('/api/exams/:id/start', async(req,res)=>{
   const id=Number(req.params.id),deviceSession=String(req.sessionID||'');
-  const now=new Date();
+  const takerName=String(req.body?.name||'').trim().replace(/\s+/g,' ').slice(0,120);
   if(!Number.isSafeInteger(id)||!deviceSession)return res.status(400).json({error:'Invalid exam or device session'});
-  await q("CREATE TABLE IF NOT EXISTS exam_attempt_devices (attempt_id BIGINT UNSIGNED NOT NULL PRIMARY KEY, session_id VARCHAR(128) NOT NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, CONSTRAINT fk_exam_attempt_devices_attempt FOREIGN KEY (attempt_id) REFERENCES exam_attempts(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  if(takerName.length<2)return res.status(400).json({error:'Type your name before starting'});
+  const now=new Date();
   const conn=await pool.getConnection();
   let exam=null,attempt=null;
   try{
     await conn.beginTransaction();
-    const [ex]=await conn.execute("SELECT * FROM exams WHERE id=? AND class_name='B4' LIMIT 1",[id]);
+    const [ex]=await conn.execute('SELECT * FROM exams WHERE id=? LIMIT 1',[id]);
     exam=ex[0];
     if(!exam){await conn.rollback();return res.status(404).json({error:'Exam not found'});}
     const startMs=cairoEpoch(exam.starts_at),endMs=cairoEpoch(exam.ends_at);
     if(startMs!==null&&now.getTime()<startMs){await conn.rollback();return res.status(403).json({error:'This exam is not open yet.',examClosed:true});}
     if(endMs!==null&&now.getTime()>=endMs){await conn.rollback();return res.status(403).json({error:'This exam is closed. You cannot start or submit it now.',examClosed:true});}
-    const [existing]=await conn.execute('SELECT * FROM exam_attempts WHERE exam_id=? AND user_id=? LIMIT 1 FOR UPDATE',[id,req.session.userId]);
+    const [existing]=await conn.execute('SELECT * FROM exam_attempts WHERE exam_id=? AND taker_name=? LIMIT 1 FOR UPDATE',[id,takerName]);
     if(existing[0]){
       attempt=existing[0];
       const [deviceRows]=await conn.execute('SELECT session_id FROM exam_attempt_devices WHERE attempt_id=? LIMIT 1 FOR UPDATE',[attempt.id]);
       if(deviceRows[0]&&deviceRows[0].session_id!==deviceSession){
         await conn.rollback();
-        return res.status(409).json({error:'This exam is already open on another device. Continue on the device where you first opened it.',examInUse:true});
+        return res.status(409).json({error:'This exam is already open on another device for that name. Continue on the device where it was started.',examInUse:true});
       }
       if(!deviceRows[0])await conn.execute('INSERT INTO exam_attempt_devices(attempt_id,session_id) VALUES(?,?)',[attempt.id,deviceSession]);
       if(attempt.status==='LOCKED'){
         await conn.commit();
-        return res.status(423).json({error:'Exam Locked. Recorded reason: '+String(attempt.lock_reason||'Security rule triggered')+'. A Teacher must unlock this attempt before you can continue.',examLocked:true,lockReason:attempt.lock_reason||null});
+        return res.status(423).json({error:'Exam Locked. Recorded reason: '+String(attempt.lock_reason||'Security rule triggered')+'. The exam owner must unlock this attempt before you can continue.',examLocked:true,lockReason:attempt.lock_reason||null});
       }
       if(attempt.status!=='STARTED'){
         await conn.commit();
-        return res.status(403).json({error:'You have already submitted this exam'});
+        return res.status(403).json({error:'That name has already submitted this exam',alreadySubmitted:true});
       }
+      req.session.userId=attempt.user_id; req.session.role='TAKER'; req.session.sessionVersion=1;
     }else{
-      const [created]=await conn.execute("INSERT INTO exam_attempts(exam_id,user_id,status) VALUES(?,?,'STARTED')",[id,req.session.userId]);
+      const [taker]=await conn.execute("INSERT INTO users(email,display_name,password_hash,role,status) VALUES(NULL,?,?,'TAKER','ACTIVE')",[takerName+' · '+exam.code,crypto.randomBytes(32).toString('hex')]);
+      const [created]=await conn.execute("INSERT INTO exam_attempts(exam_id,user_id,taker_name,status) VALUES(?,?,?,'STARTED')",[id,taker.insertId,takerName]);
       const [createdRows]=await conn.execute('SELECT * FROM exam_attempts WHERE id=? LIMIT 1',[created.insertId]);
       attempt=createdRows[0];
       await conn.execute('INSERT INTO exam_attempt_devices(attempt_id,session_id) VALUES(?,?)',[attempt.id,deviceSession]);
+      req.session.userId=taker.insertId; req.session.role='TAKER'; req.session.sessionVersion=1;
     }
     await conn.commit();
   }catch(e){
     try{await conn.rollback()}catch{}
-    if(e?.code==='ER_DUP_ENTRY'||e?.code==='ER_LOCK_DEADLOCK')return res.status(409).json({error:'An exam attempt is already being opened for this account. Refresh Exam Center and try again.',examInUse:true});
+    if(e?.code==='ER_DUP_ENTRY'||e?.code==='ER_LOCK_DEADLOCK')return res.status(409).json({error:'This exam is already being opened for that name. Reload and try again.',examInUse:true});
     console.error('Exam start/device binding failed:',e);
     return res.status(500).json({error:'Could not start this exam'});
   }finally{conn.release();}
   return sendExamStart(res,exam,attempt);
 });
+;
 
 async function gradeAndMaybeFinalizeExamAttempt(attemptId,forceSubmit=false){
   const conn=await pool.getConnection();
@@ -1057,8 +996,8 @@ async function gradeAndMaybeFinalizeExamAttempt(attemptId,forceSubmit=false){
     if(expired){
       try{await audit({session:{userId:attempt.user_id}},'EXAM_AUTO_SUBMITTED','exam',attempt.exam_id,{attemptId:attempt.id,score,total})}catch{}
       try{
-        const [teachers]=await q("SELECT id FROM users WHERE status='ACTIVE' AND id<>? AND (role='TEACHER' OR is_super_admin=1)",[attempt.user_id]);
-        await notifyUsers(teachers.map(x=>x.id),{type:'exam_submission',title:'Exam Auto-Submitted',body:(await userById(attempt.user_id))?.display_name+' time expired for '+attempt.title,entityId:attempt.exam_id,url:'/?view=exams&id='+attempt.exam_id});
+        const [owners]=await q("SELECT created_by FROM exams WHERE id=? LIMIT 1",[attempt.exam_id]);
+        await notifyUsers(owners.map(x=>x.created_by).filter(Boolean),{type:'exam_submission',title:'Exam Auto-Submitted',body:(attempt.taker_name||'A taker')+' time expired for '+attempt.title,entityId:attempt.exam_id,url:'/?view=exams&id='+attempt.exam_id});
       }catch{}
       pushGlobalEvent('data-changed',{path:'/api/exams/'+attempt.exam_id+'/auto-submit',method:'POST',examId:attempt.exam_id,attemptId:attempt.id,userId:attempt.user_id});
       pushUserEvent(attempt.user_id,'exam-auto-submitted',{examId:attempt.exam_id,attemptId:attempt.id});
@@ -1196,9 +1135,9 @@ app.get('/api/exams/:id/questions/:questionId/image',requireAuth,async(req,res)=
   if(!rows[0]?.image_data)return res.status(404).end();
   res.setHeader('Content-Type',rows[0].image_mime_type||'image/jpeg');res.setHeader('Cache-Control','private,no-store');res.send(rows[0].image_data);
 });
-app.get('/api/admin/exams/:examId/submissions/:attemptId/questions/:questionId/image',requirePermission('MANAGE_EXAMS'),async(req,res)=>{
+app.get('/api/admin/exams/:examId/submissions/:attemptId/questions/:questionId/image',requireAuth,async(req,res)=>{
   const examId=Number(req.params.examId),attemptId=Number(req.params.attemptId),questionId=Number(req.params.questionId);
-  try{await assertTeacherOwner(req,'exams',examId)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}
+  try{await assertOwner(req,'exams',examId)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}
   const [rows]=await q("SELECT ea.image_data,ea.image_mime_type FROM exam_answers ea JOIN exam_attempts a ON a.id=ea.attempt_id WHERE a.exam_id=? AND a.id=? AND ea.question_id=? LIMIT 1",[examId,attemptId,questionId]);
   if(!rows[0]?.image_data)return res.status(404).end();
   res.setHeader('Content-Type',rows[0].image_mime_type||'image/jpeg');res.setHeader('Cache-Control','private,no-store');res.send(rows[0].image_data);
@@ -1249,7 +1188,7 @@ app.post('/api/exams/:id/submit',requireAuth,async(req,res)=>{
     if(!attempt){await conn.rollback();return res.status(404).json({error:'Exam attempt not found'});}
     const [device]=await conn.execute('SELECT session_id FROM exam_attempt_devices WHERE attempt_id=? LIMIT 1',[attempt.id]);
     if(device[0]&&device[0].session_id!==String(req.sessionID||'')){await conn.rollback();return res.status(409).json({error:'This exam is active on another device.',examInUse:true});}
-    if(attempt.status==='LOCKED'){await conn.rollback();return res.status(423).json({error:'Exam is locked. A Teacher must unlock it before submission.',examLocked:true});}
+    if(attempt.status==='LOCKED'){await conn.rollback();return res.status(423).json({error:'Exam is locked. The exam owner must unlock it before submission.',examLocked:true});}
     if(attempt.status!=='STARTED'){await conn.rollback();return res.status(400).json({error:'Exam already submitted'});}
     const started=new Date(attempt.started_at).getTime();
     const deadline=Math.min(...[
@@ -1291,8 +1230,8 @@ app.post('/api/exams/:id/submit',requireAuth,async(req,res)=>{
   await audit(req,'EXAM_SUBMITTED','exam',id,{score,total,percent});
   const [examOwner]=await q('SELECT title FROM exams WHERE id=? LIMIT 1',[id]);
   if(examOwner[0]){
-    const [teachers]=await q("SELECT id FROM users WHERE status='ACTIVE' AND id<>? AND (role='TEACHER' OR is_super_admin=1)",[req.session.userId]);
-    await notifyUsers(teachers.map(x=>x.id),{type:'exam_submission',title:'Exam Submission',body:((await userById(req.session.userId))?.display_name||'A student')+' submitted '+examOwner[0].title,entityId:id,url:'/?view=exams&id='+id});
+    const [owners]=await q("SELECT created_by FROM exams WHERE id=? LIMIT 1",[id]);
+    await notifyUsers(owners.map(x=>x.created_by).filter(Boolean),{type:'exam_submission',title:'Exam Submission',body:((await userById(req.session.userId))?.display_name||'A taker')+' submitted '+examOwner[0].title,entityId:id,url:'/?view=exams&id='+id});
   }
   pushGlobalEvent('data-changed',{path:'/api/exams/'+id+'/submit',method:'POST',examId:id,attemptId:attempt.id,userId:req.session.userId});
   pushUserEvent(req.session.userId,'exam-submitted',{examId:id,attemptId:attempt.id,status:'SUBMITTED'});
@@ -1315,51 +1254,17 @@ app.get('/api/exams/:id/answers',requireAuth,async(req,res)=>{
 
 
 /* ===== B4 RESET / ACCOUNTS / ATTENDANCE / BADGES / DEVELOPERS / TEACHER CHAT ===== */
-app.get('/api/admin/accounts',requirePermission('MANAGE_ACCOUNTS'),async(req,res)=>{
-  const [rows]=await q(`SELECT u.id,u.display_name,u.official_name,u.role,u.is_super_admin,u.status,u.student_id,u.teacher_id,u.avatar_url,
-    COALESCE(s.student_code,t.teacher_code) identity_code
-    FROM users u LEFT JOIN students s ON s.id=u.student_id LEFT JOIN teachers t ON t.id=u.teacher_id
-    ORDER BY u.display_name`);
+app.get('/api/admin/accounts',requireSuperAdmin,async(req,res)=>{
+  const [rows]=await q(`SELECT u.id,u.email,u.display_name,u.role,u.is_super_admin,u.status,u.created_at,
+    NULL identity_code
+    FROM users u WHERE u.role IN ('CREATOR','ADMIN')
+    ORDER BY u.created_at DESC`);
   res.json({accounts:rows});
 });
-app.post('/api/admin/accounts/:id/one-time-link',requirePermission('MANAGE_ACCOUNTS'),async(req,res)=>{
-  const id=Number(req.params.id);
-  if(!Number.isSafeInteger(id))return res.status(400).json({error:'Invalid account'});
-  const [users]=await q("SELECT id,role,status,is_super_admin FROM users WHERE id=? LIMIT 1",[id]);
-  const target=users[0];
-  if(!target)return res.status(404).json({error:'Account not found'});
-  if(target.role!=='STUDENT'||Number(target.is_super_admin)===1)return res.status(400).json({error:'One-time links are only available for student accounts'});
-  if(target.status!=='ACTIVE')return res.status(400).json({error:'This account is not active'});
-  const token=crypto.randomBytes(32).toString('base64url');
-  const hash=crypto.createHash('sha256').update(token).digest('hex');
-  await q('DELETE FROM b4_account_link_tokens WHERE user_id=? AND used_at IS NULL',[id]);
-  await q('INSERT INTO b4_account_link_tokens(user_id,token_hash,expires_at,created_by) VALUES(?,?,DATE_ADD(NOW(),INTERVAL 15 MINUTE),?)',[id,hash,req.session.userId]);
-  await audit(req,'STUDENT_ACCOUNT_LINK_CREATED','user',id,{expiresInMinutes:15});
-  res.json({ok:true,token,expiresInMinutes:15});
-});
-app.post('/api/auth/account-link/:token',async(req,res)=>{
-  const token=String(req.params.token||'');
-  if(!/^[A-Za-z0-9_-]{40,60}$/.test(token))return res.status(400).json({error:'Invalid account link'});
-  const hash=crypto.createHash('sha256').update(token).digest('hex');
-  const conn=await pool.getConnection();
-  try{
-    await conn.beginTransaction();
-    const [used]=await conn.execute("UPDATE b4_account_link_tokens SET used_at=NOW() WHERE token_hash=? AND used_at IS NULL AND expires_at>NOW()",[hash]);
-    if(!used.affectedRows){await conn.rollback();return res.status(410).json({error:'This account link is invalid, expired, or already used'});}
-    const [rows]=await conn.execute("SELECT u.id,u.role,u.status,u.session_version FROM b4_account_link_tokens t JOIN users u ON u.id=t.user_id WHERE t.token_hash=? LIMIT 1",[hash]);
-    const user=rows[0];
-    if(!user||user.role!=='STUDENT'||user.status!=='ACTIVE'){await conn.rollback();return res.status(410).json({error:'This student account is unavailable'});}
-    await conn.commit();
-    await new Promise((resolve,reject)=>req.session.regenerate(err=>err?reject(err):resolve()));
-    req.session.userId=user.id;
-    req.session.sessionVersion=Number(user.session_version||0);
-    await new Promise((resolve,reject)=>req.session.save(err=>err?reject(err):resolve()));
-    res.json({ok:true});
-  }catch(e){try{await conn.rollback()}catch{};console.error('One-time account link failed:',e);res.status(500).json({error:'Could not open this account link'});}
-  finally{conn.release();}
-});
+;
+;
 
-app.delete('/api/admin/accounts/:id',requirePermission('MANAGE_ACCOUNTS'),async(req,res)=>{
+app.delete('/api/admin/accounts/:id',requireSuperAdmin,async(req,res)=>{
   const id=Number(req.params.id);
   if(!Number.isSafeInteger(id)) return res.status(400).json({error:'Invalid account'});
   const [rows]=await q('SELECT id,role,is_super_admin,display_name FROM users WHERE id=? LIMIT 1',[id]);
@@ -1374,7 +1279,7 @@ app.delete('/api/admin/accounts/:id',requirePermission('MANAGE_ACCOUNTS'),async(
   res.json({ok:true});
 });
 
-app.post('/api/admin/accounts/:id/reset-password',requirePermission('MANAGE_ACCOUNTS'),async(req,res)=>{
+app.post('/api/admin/accounts/:id/reset-password',requireSuperAdmin,async(req,res)=>{
   const id=Number(req.params.id);
   const newPassword=String(req.body?.newPassword||'');
   if(!Number.isSafeInteger(id))return res.status(400).json({error:'Invalid account'});
@@ -1385,7 +1290,7 @@ app.post('/api/admin/accounts/:id/reset-password',requirePermission('MANAGE_ACCO
   await audit(req,'PASSWORD_RESET','user',id,{display_name:u[0].display_name});
   res.json({ok:true});
 });
-app.post('/api/admin/accounts/:id/end-session',requirePermission('MANAGE_ACCOUNTS'),async(req,res)=>{
+app.post('/api/admin/accounts/:id/end-session',requireSuperAdmin,async(req,res)=>{
   const id=Number(req.params.id); const [r]=await q('UPDATE users SET session_version=session_version+1 WHERE id=?',[id]); if(!r.affectedRows)return res.status(404).json({error:'Account not found'}); await audit(req,'SESSION_ENDED','user',id); res.json({ok:true});
 });
 

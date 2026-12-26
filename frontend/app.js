@@ -3,7 +3,7 @@ const BROKEN_IMAGE_FALLBACK='data:image/svg+xml;charset=UTF-8,'+encodeURICompone
 document.addEventListener('error',e=>{const img=e.target;if(img instanceof HTMLImageElement&&!img.dataset.b4Fallback){img.dataset.b4Fallback='1';img.removeAttribute('srcset');img.classList.add('b4-image-fallback');img.src=BROKEN_IMAGE_FALLBACK;}},true);
 const API=(window.B4_API_URL||'').replace(/\/$/,'');
 const B4_THEME_MIGRATION='dark-default-v2';if(localStorage.getItem('b4ThemeMigration')!==B4_THEME_MIGRATION){localStorage.setItem('b4Theme','dark');localStorage.setItem('b4ThemeMigration',B4_THEME_MIGRATION)}
-const S={lang:localStorage.b4Lang||'en',theme:localStorage.b4Theme||'dark',view:'exams',me:null,students:[],teachers:[],subjects:[],exams:[],accounts:[],permissions:[],users:[],notifications:[],notificationSettings:{exam_notifications:1,exam_results:1,system_notifications:1,push_enabled:0},examReview:null,examRun:null,examResult:null,examAnswers:null,serverNowMs:0,serverClockOffsetMs:0,serverTimeZone:'Africa/Cairo',error:'',offlineMode:false};
+const S={lang:localStorage.b4Lang||'en',theme:localStorage.b4Theme||'dark',view:'home',me:null,students:[],teachers:[],subjects:[],exams:[],accounts:[],permissions:[],users:[],notifications:[],notificationSettings:{exam_notifications:1,exam_results:1,system_notifications:1,push_enabled:0},examReview:null,examRun:null,examResult:null,examAnswers:null,serverNowMs:0,serverClockOffsetMs:0,serverTimeZone:'Africa/Cairo',error:'',offlineMode:false};
 const L={en:{dashboard:'Dashboard',students:'Students',teachers:'Teachers',subjects:'Subjects',schedule:'Schedule',assignments:'Assignments',resources:'Resources',exams:'Exam Center',announcements:'Announcements',chat:'Class Chat',teacherChat:'Teacher Chat',admin:'Admin Center',teacherCenter:'Teacher Center',settings:'Settings',developers:'Developers',reportBug:'Report Bug',login:'Login',logout:'Log out',activate:'Activation Key',ai:'B4 AI',search:'Search...',guest:'Guest',save:'Save',add:'Add',edit:'Edit',delete:'Delete',open:'Open resource',light:'Light mode',dark:'Dark mode',english:'English',arabic:'Arabic',administrator:'Administrator — all permissions',superAdmin:'Super Admin',classRole:'Class role',systemAccess:'System access'},ar:{dashboard:'الرئيسية',students:'الطلاب',teachers:'المدرسين',subjects:'المواد',schedule:'الجدول',assignments:'الواجبات',resources:'المصادر',exams:'الامتحانات',announcements:'الإعلانات',chat:'شات الفصل',teacherChat:'شات المدرسين',admin:'مركز الإدارة',teacherCenter:'مركز المدرس',settings:'الإعدادات',developers:'المطورون',reportBug:'الإبلاغ عن مشكلة',login:'تسجيل الدخول',logout:'تسجيل الخروج',activate:'مفتاح التفعيل',ai:'مساعد B4',search:'ابحث...',guest:'زائر',save:'حفظ',add:'إضافة',edit:'تعديل',delete:'حذف',open:'فتح المصدر',light:'الوضع النهاري',dark:'الوضع الليلي',english:'الإنجليزية',arabic:'العربية',administrator:'مدير النظام — كل الصلاحيات',superAdmin:'المشرف الأعلى',classRole:'دور الحساب',systemAccess:'صلاحية النظام'}};
 const t=k=>L[S.lang][k]||k;
 
@@ -277,29 +277,30 @@ function confirmAction(message,options={}){
   })
 }
 const can=p=>{if(!S.me)return false;if(Number(S.me.is_super_admin)===1)return true;return (S.me.permissions||[]).includes(p)};
-const nav=[['exams','⌁']];
-const B4_ROUTE_PATHS={exams:'/exam',admin:'/admin',teacherCenter:'/teacher-center',settings:'/settings','admin:accounts':'/admin/accounts','admin:permissions':'/admin/permissions','admin:roles':'/admin/roles','admin:students':'/admin/students','admin:teachers':'/admin/teachers','admin:subjects':'/admin/subjects','teacher:exam-logs':'/teacher-center/exam-logs'};
+const nav=[];
+const B4_ROUTE_PATHS={home:'/',join:'/join',exams:'/exam',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:logs':'/admin/logs','teacher:exam-logs':'/exam-logs'};
 function b4PathForView(view){
-  if(view==='subject'&&Number(S.subjectId)>0)return '/subjects/'+Number(S.subjectId);
+  if(view==='join'&&S.joinCode)return '/e/'+String(S.joinCode).toUpperCase();
   if(['exam-fullscreen','exam-run','exam-locked','exam-unavailable','exam-result','exam-answers','exam-review'].includes(view)){
     const examId=Number(S.pendingExamId||S.examRun?.id||S.examResult?.exam_id||S.examReview?.exam_id||S.examAnswers?.exam_id||0);
     return examId?'/exam/'+examId:'/exam';
   }
-  return B4_ROUTE_PATHS[view]||B4_ROUTE_PATHS.exams;
+  return B4_ROUTE_PATHS[view]||B4_ROUTE_PATHS.home;
 }
 function b4ReadRoute(pathname){
   let path=String(pathname||'/').split('?')[0].split('#')[0]||'/';
   while(path.length>1&&path.endsWith('/'))path=path.slice(0,-1);
-  if(path==='/')return {view:null,id:0};
+  if(path==='/')return {view:'home',id:0};
   const direct=Object.entries(B4_ROUTE_PATHS).find(([,url])=>url===path);
   if(direct)return {view:direct[0],id:0};
-  let m=path.match(/^\/subjects\/(\d+)$/);if(m)return {view:'subject',id:Number(m[1])};
+  let m=path.match(/^\/e\/([A-Za-z0-9]+)$/);if(m)return {view:'join',code:m[1].toUpperCase(),id:0};
   m=path.match(/^\/exam\/(\d+)$/);if(m)return {view:'exams',id:Number(m[1]),examId:Number(m[1])};
   return {view:null,id:0};
 }
 
 function go(v){
-  if(!S.me){loginModal();return}
+  const guestOk=['home','join','login','signup'].includes(v);
+  if(!S.me&&!guestOk){loginModal();return}
   if(S.view==='exam-run'&&v!=='exam-run'&&isExamCameraCaptureActive())return;
   if(S.view==='exam-run'&&v!=='exam-run'&&!window.examExitAllowed)lockActiveExam('LEFT_EXAM');
   const changeView=()=>{S.view=v;window.b4SaveView?.(v);render()};
@@ -310,9 +311,9 @@ function go(v){
   $('#side')?.classList.remove('open');
 }
 function buildNav(){
-  let a=nav.map(x=>'<button data-v="'+x[0]+'" class="'+(S.view===x[0]?'active':'')+'">'+x[1]+' <span>'+t(x[0])+'</span></button>').join('');
-  if(S.me&&(S.me.role==='TEACHER'||can('MANAGE_EXAMS')))a+='<button data-v="teacherCenter" class="'+(S.view==='teacherCenter'?'active':'')+'">◈ <span>'+t('teacherCenter')+'</span></button>';
-  if(can('VIEW_ADMIN_CENTER'))a+='<button data-v="admin" class="'+(s_viewAdmin()?'active':'')+'">⚙ <span>'+t('admin')+'</span></button>';
+  if(!S.me)return '';
+  let a='<button data-v="exams" class="'+(S.view==='exams'?'active':'')+'">⌁ <span>My exams</span></button>';
+  if(can('VIEW_ADMIN_CENTER')||Number(S.me?.is_super_admin)===1)a+='<button data-v="admin" class="'+(s_viewAdmin()?'active':'')+'">⚙ <span>Accounts</span></button>';
   a+='<button data-v="settings" class="'+(S.view==='settings'?'active':'')+'">⚙ <span>'+t('settings')+'</span></button>';
   return a;
 }
@@ -828,20 +829,19 @@ function liveDataLoop(){
 
 
 function examCard(e){
-  const canSubmit=can('MANAGE_EXAMS')&&(S.me?.role==='TEACHER'||Number(S.me?.is_super_admin)===1);
-  const tm=examTime(e),submitted=e.attempt_status==='SUBMITTED',started=e.attempt_status==='STARTED',locked=e.attempt_status==='LOCKED';
-  const action=submitted
-    ?'<button class="btn primary" onclick="loadStudentExamAnswers('+e.id+')">View Answers</button>'
-    :locked
-      ?'<button class="btn danger" disabled>🔒 Exam Locked — waiting for Teacher</button>'
-      :started
-        ?'<button class="btn primary" onclick="startExam('+e.id+')">Continue Exam</button>'
-        :'<button class="btn primary" data-exam-open '+(tm.label==='Exam closed'?'disabled':'')+' onclick="startExam('+e.id+')">Open</button>';
-  return '<article class="card exam-card" data-live-id="'+esc(e.id)+'"><div class="head"><span class="badge">'+esc(e.status)+'</span><span class="muted">'+esc(e.subject_name||'')+'</span></div><h3>'+esc(e.title)+'</h3><p class="muted">'+esc(e.description||'')+'</p><div class="meter"><span>Exam time</span><b class="countdown '+tm.tone+'" data-exam-id="'+e.id+'">'+tm.label+'</b></div><div class="assignment-bar exam-time-bar"><span class="'+tm.tone+'" data-exam-bar="'+e.id+'" style="width:'+tm.pct+'%"></span></div><div class="actions-row">'+action+(can('MANAGE_EXAMS')?'<button class="btn ghost" onclick="copyExamLink('+e.id+')">Copy Exam Link</button><button class="btn ghost" onclick="examEdit('+e.id+')">Edit</button><button class="btn danger" onclick="delAPI(\'/api/admin/exams/'+e.id+'\',\'Exam deleted\')">Delete</button>':'')+(canSubmit?'<button class="btn ghost" onclick="submissions('+e.id+')">Submissions</button>':'')+'</div></article>';
+  const tm=examTime(e);
+  const share=location.origin+'/e/'+encodeURIComponent(e.code||'');
+  return '<article class="card exam-card" data-live-id="'+esc(e.id)+'"><div class="head"><span class="badge">'+esc(e.status)+'</span><span class="muted">'+esc(e.code||'')+'</span></div><h3>'+esc(e.title)+'</h3><p class="muted">'+esc(e.description||'')+'</p>'+
+  '<div class="meter"><span>Exam time</span><b class="countdown '+tm.tone+'" data-exam-id="'+e.id+'">'+tm.label+'</b></div>'+
+  '<p class="muted">'+Number(e.question_count||0)+' questions · '+Number(e.attempt_count||0)+' started · '+Number(e.submitted_count||0)+' submitted</p>'+
+  '<div class="actions-row"><button class="btn primary" onclick="openExamSubmissions('+e.id+')">Submissions</button>'+
+  '<button class="btn ghost" onclick="examEdit('+e.id+')">Edit</button>'+
+  '<button class="btn ghost" onclick="copyExamCode(\''+esc(e.code||'')+'\')">Copy link</button>'+
+  '<button class="btn ghost" onclick="openExamPublic(\''+esc(e.code||'')+'\')">Preview</button></div></article>';
 }
 function examsV(){
-  return title(t('exams'),'Exams, submissions and results.',can('MANAGE_EXAMS')?'<button class="btn primary" onclick="examEdit()">＋ '+t('add')+'</button>':'')+
-  '<div class="grid c2 exam-cards">'+(S.exams.length?S.exams.map(examCard).join(''):'<div class="card empty">No exams.</div>')+'</div>';
+  return title('My exams','Create an exam, share its link, and review what comes back.','<button class="btn primary" onclick="examEdit()">＋ New exam</button>')+
+  '<div class="grid c2 exam-cards">'+((S.exams||[]).length?(S.exams||[]).map(examCard).join(''):'<div class="card empty">No exams yet. Create your first one.</div>')+'</div>';
 }
 
 
@@ -893,7 +893,7 @@ if(!window.__b4OutboxOnlineBound){
   window.__b4OutboxOnlineBound=true;
   }
 
-function adminV(){const cards=[['roles','Roles','MANAGE_ROLES'],['permissions','Permissions','MANAGE_PERMISSIONS'],['accounts','Accounts','MANAGE_ACCOUNTS'],['students','Manage Students','MANAGE_STUDENTS'],['teachers','Manage Teachers','MANAGE_TEACHERS'],['subjects','Manage Subjects','MANAGE_SUBJECTS']];return title(t('admin'),'Control center')+'<div class="grid c3 admin-cards">'+cards.filter(x=>can(x[2])).map(x=>'<button class="card admin-card" onclick="go(\'admin:'+x[0]+'\')"><span>✦</span><h3>'+x[1]+'</h3></button>').join('')+'</div>'}
+function adminV(){const cards=[['accounts','Accounts',''],['logs','Activity log','']];return title('Admin','Every account and everything that happened.')+'<div class="grid c3 admin-cards">'+cards.map(x=>'<button class="card admin-card" onclick="go(\'admin:'+x[0]+'\')"><span>✦</span><h3>'+x[1]+'</h3></button>').join('')+'</div>'}
 function teacherCenterV(){const ar=S.lang==='ar';return title(t('teacherCenter'),ar?'أدوات المدرس':'Teacher tools')+'<div class="grid c3">'+[['exams',ar?'إنشاء الامتحانات':'Create exams','MANAGE_EXAMS'],['exam-logs',ar?'سجلات الامتحانات':'Exam Logs','MANAGE_EXAMS']].filter(x=>can(x[2])).map(x=>'<button class="card admin-card" onclick="'+(x[0]==='exam-logs'?'go(\'teacher:exam-logs\')':'go(\''+x[0]+'\')')+'"><span>'+(x[0]==='exam-logs'?'◷':'✦')+'</span><h3>'+x[1]+'</h3></button>').join('')+'</div>'}
 function settingsV(){
   const ar=S.lang==='ar';
@@ -961,6 +961,74 @@ function morphHtml(root,html){
   };
   children(root,template.content);
 }
+function homeV(){
+  if(S.me)return examsV();
+  return title('Exam Center','Create an exam and share one link. Anyone with the link types their name and takes it - no account needed.')+
+  '<div class="grid c2"><div class="card"><h3>Take an exam</h3><p class="muted">Open the link your examiner sent you, or type the exam code.</p>'+
+  '<form class="form" onsubmit="joinByCode(event)"><label>Exam code<input id="joinCode" placeholder="e.g. K7QM3P" autocomplete="off" required></label><button class="btn primary">Open exam</button></form></div>'+
+  '<div class="card"><h3>Create exams</h3><p class="muted">Sign in to build exams, share them and see every submission and score.</p>'+
+  '<div class="actions-row"><button class="btn primary" onclick="loginModal()">Sign in</button><button class="btn ghost" onclick="signupModal()">Create account</button></div></div></div>';
+}
+
+function joinV(){
+  const e=S.joinExam||{};
+  const closed=String(e.status||'')!=='OPEN';
+  return title(esc(e.title||'Exam'),esc(e.description||'Write your name to start.'))+
+  '<div class="grid c2"><div class="card"><h3>Before you start</h3><p class="muted">'+Number(e.question_count||0)+' questions'+
+  (e.duration_minutes?' · '+Number(e.duration_minutes)+' minutes':'')+'</p>'+
+  '<div class="card notice">Stay on this screen. If you leave, your attempt locks and your examiner has to unlock it. Your answers save as you type.</div>'+
+  (closed?'<div class="card notice">This exam is '+(String(e.status)==='SCHEDULED'?'not open yet':'closed')+'.</div>':'')+
+  '<form class="form" onsubmit="beginTakerExam(event,'+Number(e.id||0)+')"><label>Your name<input id="takerName" autocomplete="name" required minlength="2" maxlength="120" placeholder="Full name"></label>'+
+  '<button class="btn primary"'+(closed?' disabled':'')+'>Start exam</button></form></div>'+
+  '<div class="card"><h3>How it works</h3><ul class="muted"><li>MCQ and True/False are graded automatically.</li><li>Short and Long answers are marked by your examiner.</li><li>Your result appears as soon as you submit.</li></ul></div></div>';
+}
+
+async function joinByCode(event){
+  if(event)event.preventDefault();
+  const code=String($('#joinCode')?.value||S.joinCode||'').trim().toUpperCase();
+  if(!code)return toast('Type the exam code');
+  await joinLookup(code);
+}
+
+async function joinLookup(code){
+  try{
+    const d=await api('/api/public/exams/'+encodeURIComponent(String(code).toUpperCase()));
+    S.joinExam=d.exam; S.joinCode=String(d.exam.code||code).toUpperCase(); S.view='join';
+    history.replaceState({...(history.state||{}),b4View:'join'},'','/e/'+S.joinCode);
+    render();
+  }catch(e){ toast(e.message||'No exam matches that code'); }
+}
+
+function openExamPublic(code){ joinLookup(code); }
+
+function copyExamCode(code){
+  const link=location.origin+'/e/'+String(code||'').toUpperCase();
+  const done=()=>toast('Link copied: '+link);
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(link).then(done).catch(()=>prompt('Copy this link',link));
+  else prompt('Copy this link',link);
+}
+
+function openExamSubmissions(id){ submissions(id); }
+
+async function beginTakerExam(event,examId){
+  if(event)event.preventDefault();
+  const name=String($('#takerName')?.value||'').trim();
+  if(name.length<2)return toast('Type your name');
+  S.takerName=name;
+  await startExam(examId,name);
+}
+
+function signupModal(){modal('<div class="modalhead"><h2>Create account</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="signup(event)"><label>Name<input id="signupName" autocomplete="name" required></label><label>Email<input id="signupEmail" type="email" required autocomplete="email"></label><label>WhatsApp number<input id="signupPhone" type="tel" required placeholder="+20 100 000 0000" autocomplete="tel"></label><label>Password<input id="signupPassword" type="password" required minlength="8" autocomplete="new-password"></label><button class="btn primary">Create account</button></form>')}
+
+async function signup(e){
+  e.preventDefault();
+  try{
+    await api('/api/auth/signup',{method:'POST',body:JSON.stringify({email:$('#signupEmail').value.trim(),phone:$('#signupPhone').value.trim(),displayName:$('#signupName').value.trim(),password:$('#signupPassword').value})});
+    close(); await loadMe(); toast('Account created ✓'); go('exams');
+  }catch(x){ toast(x.message); }
+}
+
+
 function render(){
   window.b4SaveView?.(S.view);
   // Keep the browser history aligned with in-app navigation so Android Back returns to the previous view.
@@ -974,7 +1042,9 @@ function render(){
   const previousView=lastAnimatedView;let v=S.view;
   if(window.b4TeacherExamLogsTimer){clearInterval(window.b4TeacherExamLogsTimer);window.b4TeacherExamLogsTimer=null}
   morphHtml($('#nav'),buildNav());
-  let html=v==='teacher:exam-logs'?title(S.lang==='ar'?'سجلات الامتحانات':'Exam Logs',S.lang==='ar'?'سجل أنشطة الامتحانات فقط.':'Exam-related activity only.')+'<div id="teacherExamLogsRoot"></div>'
+  let html=v==='home'?(S.me?examsV():homeV())
+    :v==='join'?joinV()
+    :v==='teacher:exam-logs'?title(S.lang==='ar'?'سجلات الامتحانات':'Exam Logs',S.lang==='ar'?'سجل أنشطة الامتحانات فقط.':'Exam-related activity only.')+'<div id="teacherExamLogsRoot"></div>'
     :v==='exams'?examsV()
     :v==='admin'?adminV()
     :v==='teacherCenter'?teacherCenterV()
@@ -999,12 +1069,8 @@ function render(){
 }
 
 function adminPage(p){
-  if(p==='roles')return title('Roles','Account role is only Student or Teacher. Super Admin is a private system flag, never a role.')+'<div id="adminRoot"></div>';
-  if(p==='permissions')return title('Permissions','Direct permissions are independent from the account role. Administrator grants every permission.')+'<div id="adminRoot"></div>';
-  if(p==='accounts')return title('Accounts','Password and sessions for every account.')+'<div id="adminRoot"></div>';
-  if(p==='students')return title('Manage Students','Edit identity and display name.','<button class="btn primary" onclick="studentEdit()">＋ Add</button>')+'<div class="grid c3">'+S.students.map(x=>peopleCard(x,'student')).join('')+'</div>';
-  if(p==='teachers')return title('Manage Teachers','Edit identity and display name.','<button class="btn primary" onclick="teacherEdit()">＋ Add</button>')+'<div class="grid c3">'+S.teachers.map(x=>peopleCard(x,'teacher')).join('')+'</div>';
-  if(p==='subjects')return subjectsV();
+  if(p==='accounts')return title('Accounts','Every creator account on the site.')+'<div id="adminRoot"></div>';
+  if(p==='logs')return title('Activity log','Everything that happened, newest first.')+'<div id="adminRoot"></div>';
   return adminV();
 }
 
@@ -1014,24 +1080,16 @@ async function loadMe(){
     const d=await api('/api/auth/me');
     S.me=d.user;
     S.offlineMode=false;
-    try{localStorage.setItem('b4OfflineUser',JSON.stringify({user:S.me,savedAt:Date.now()}))}catch{}
     try{
       const ns=await api('/api/notifications/settings');
       S.notificationSettings={...(S.notificationSettings||{}),...(ns.settings||{})};
       S.vapidPublicKey=ns.vapidPublicKey||'';
       await reconcileDeviceNotificationState();
-    }catch{
-      S.notificationSettings={...(S.notificationSettings||{}),push_enabled:0};
-      S.vapidPublicKey='';
-    }
+    }catch{S.notificationSettings={...(S.notificationSettings||{}),push_enabled:0};S.vapidPublicKey=''}
     ensureGlobalRealtime();
   }catch(error){
-    let cached=null;try{cached=JSON.parse(localStorage.getItem('b4OfflineUser')||'null')}catch{}
-    const canUseOffline=(!error?.status||error.status>=500)&&cached?.user?.id;
-    if(canUseOffline){S.me=cached.user;S.offlineMode=true}
-    else{S.me=null;S.offlineMode=false;try{localStorage.removeItem('b4OfflineUser')}catch{}}
-    S.notificationSettings={exam_notifications:1,exam_results:1,system_notifications:1,push_enabled:0};
-    S.vapidPublicKey='';
+    S.me=null;S.offlineMode=false;S.notificationSettings={exam_notifications:1,exam_results:1,system_notifications:1,push_enabled:0};S.vapidPublicKey='';
+    if(S.view!=='join'&&S.view!=='home')S.view='home';
   }
   await loadData();render();updateNotificationBadge();liveDataLoop();
   if(S.me){
@@ -1044,11 +1102,27 @@ async function loadMe(){
     }catch{notificationPermissionModal()}
   }
 }
-async function loadData(){try{const d=await api('/api/bootstrap');const server=Number(d.server_now_ms)||Date.now();S.serverNowMs=server;if(!Number.isFinite(Number(S.serverClockOffsetMs))||!S.serverClockOffsetMs)S.serverClockOffsetMs=server-Date.now();Object.assign(S,{students:d.students||[],teachers:d.teachers||[],subjects:d.subjects||[],exams:d.exams||[],notifications:d.notifications||[]});if(can('MANAGE_ACCOUNTS')){try{S.accounts=(await api('/api/admin/accounts')).accounts||[]}catch{}}updateNotificationBadge();S.error=''}catch(e){S.error=e.message}}
+async function loadData(){
+  if(!S.me)return;
+  try{
+    const d=await api('/api/bootstrap');
+    const server=Number(d.server_now_ms)||Date.now();
+    S.serverNowMs=server;
+    if(!Number.isFinite(Number(S.serverClockOffsetMs))||!S.serverClockOffsetMs)S.serverClockOffsetMs=server-Date.now();
+    S.notifications=d.notifications||[];
+    S.error='';
+    await loadExams();
+  }catch(e){S.error=e.message}
+}
+
+async function loadExams(){
+  if(!S.me)return;
+  try{const d=await api('/api/exams/live');S.exams=d.exams||[];S.serverNowMs=Number(d.server_now_ms)||S.serverNowMs;}catch(e){S.exams=S.exams||[]}
+}
 
 
 async function login(e){e.preventDefault();try{await api('/api/auth/login',{method:'POST',body:JSON.stringify({login:$('#loginName').value.trim(),password:$('#loginPassword').value})});close();await loadMe();toast('Login successful ✓');if(S.pendingExamId)startExam(S.pendingExamId)}catch(x){toast(x.message)}}
-function loginModal(){modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Display name<input id="loginName" required autocomplete="username"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="btn primary">'+t('login')+' →</button></form>')}
+function loginModal(){modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Email or WhatsApp number<input id="loginName" required autocomplete="username"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="btn primary">'+t('login')+' →</button></form><button class="btn ghost" onclick="b4Close();signupModal()">Create account</button>')}
 
 
 
@@ -1313,7 +1387,7 @@ function patchLiveCards(selector,items,renderItem){
 
 
 function teacherExamLogsLoad(options={}){const r=$('#teacherExamLogsRoot');if(!r||window.b4TeacherExamLogsBusy)return;const silent=!!options.silent;window.b4TeacherExamLogsBusy=true;api('/api/teacher/exam-logs',{cache:'no-store'}).then(d=>{if(!r.isConnected||S.view!=='teacher:exam-logs')return;const rows=(d.activity||[]).map(x=>({...x,kind:'activity'})).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));const signature=JSON.stringify(rows);window.__b4TeacherExamLogRows=rows;window.__b4LogRows=rows;if(silent&&signature===window.__b4TeacherExamLogSignature)return;window.__b4TeacherExamLogSignature=signature;const html='<div class="logs-toolbar"><div><b>'+rows.length+'</b> events</div><span class="muted">Exam activity · Live · Tap any log for details</span></div><div class="log-list">'+(rows.map(logRowHTML).join('')||'<div class="empty">No exam activity yet.</div>')+'</div>';if(r.innerHTML!==html)r.innerHTML=html;}).catch(e=>{if(!silent)r.innerHTML='<div class="card notice">'+esc(e.message)+'</div>'}).finally(()=>{window.b4TeacherExamLogsBusy=false})}
-function adminLoad(p){if(p==='roles')loadRoles();if(p==='permissions')loadPermissions();if(p==='accounts')loadAccounts();}
+function adminLoad(p){if(p==='accounts')loadAccounts();if(p==='logs')loadLogs();}
 
 
 
@@ -1690,10 +1764,12 @@ async function saveExam(e,id){
     close();await loadData();render();toast('Exam saved ✓')
   }catch(x){toast(x.message)}
 }
-async function startExam(id){
-  if(!S.me){S.pendingExamId=Number(id);loginModal();return}
-  window.examExitAllowed=false;
+async function startExam(id,name){
+  const takerName=String(name||S.takerName||'').trim();
+  if(S.me&&!takerName&&S.me.role!=='TAKER'){ /* creator previewing */ }
   S.pendingExamId=Number(id);
+  S.takerName=takerName||S.takerName||'';
+  window.examExitAllowed=false;
   S.view='exam-fullscreen';
   render();
   window.scrollTo({top:0,behavior:'smooth'});
@@ -1724,7 +1800,7 @@ async function enterExamFullscreen(){
   window.examFullscreenRequired=true;
   captureExamViewport();
   try{
-    const d=await api('/api/exams/'+id+'/start',{method:'POST'});
+    const d=await api('/api/exams/'+id+'/start',{method:'POST',body:JSON.stringify({name:S.takerName||''})});
     S.pendingExamId=null;
     S.examRun={id,exam:d.exam,attempt:d.attempt,questions:d.questions||[],answers:d.answers||{}};
     S.view='exam-run';render();window.scrollTo({top:0,behavior:'smooth'});startExamTimer(d.attempt?.deadline,id);
@@ -2154,7 +2230,7 @@ function setupMobileDockAutoHide(){
 
 window.addEventListener('beforeunload',()=>clearInterval(window.examTimer));
 document.addEventListener('DOMContentLoaded',async()=>{
-const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['exams','admin','teacherCenter','settings','admin:accounts','admin:permissions','admin:roles','admin:students','admin:teachers','admin:subjects','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
+const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','admin','settings','admin:accounts','admin:logs','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
 // Establish the current page as the starting point, then restore prior in-app views on browser Back.
 history.replaceState({...(history.state||{}),b4View:S.view},'',location.href);
 window.addEventListener('popstate',event=>{
@@ -2172,7 +2248,7 @@ window.addEventListener('popstate',event=>{
   try{S.view=target;window.b4SaveView?.(target);render();window.scrollTo({top:0,behavior:'smooth'});}
   finally{window.b4HandlingPopState=false;}
 });
-setupMobileDockAutoHide();document.documentElement.dataset.theme=S.theme;document.documentElement.classList.toggle('dark',S.theme==='dark');$('#lang').onclick=toggleLang;$('#install').onclick=installB4;$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});$('#bell').onclick=openNotifications;$('#mobileAlerts').onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(requestedExamId)setTimeout(()=>startExam(requestedExamId),120)});
+setupMobileDockAutoHide();document.documentElement.dataset.theme=S.theme;document.documentElement.classList.toggle('dark',S.theme==='dark');$('#lang').onclick=toggleLang;$('#install').onclick=installB4;$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});$('#bell').onclick=openNotifications;$('#mobileAlerts').onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
 
 
 /* ===== PREMIUM CUSTOM CURSOR ===== */
@@ -2623,7 +2699,7 @@ setupMobileDockAutoHide();document.documentElement.dataset.theme=S.theme;documen
 (function(){
   const viewKey='b4:current-view';
   const scrollKey='b4:scroll:'+location.pathname+location.search;
-  const valid=new Set(['exams','admin','teacherCenter','settings','admin:accounts','admin:permissions','admin:roles','admin:students','admin:teachers','admin:subjects','teacher:exam-logs']);
+  const valid=new Set(['home','join','exams','admin','settings','admin:accounts','admin:logs','teacher:exam-logs']);
   window.b4RestoreView=()=>{try{const saved=sessionStorage.getItem(viewKey);if(saved&&valid.has(saved))return saved}catch(_){}return null};
   window.b4SaveView=view=>{try{if(valid.has(view))sessionStorage.setItem(viewKey,view)}catch(_){}};
   let savedY=null;try{const y=sessionStorage.getItem(scrollKey);if(y!==null)savedY=Number(y)}catch(_){}
