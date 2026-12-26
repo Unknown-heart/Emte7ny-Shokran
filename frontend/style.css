@@ -4507,3 +4507,28 @@ nav#nav{grid-auto-rows:min-content;align-content:start}
 /* flag never shrinks inside a select trigger or option */
 .b4-select-trigger{overflow:visible}
 .b4-select-label .flag,.b4-select-option .flag{flex:0 0 20px;width:20px;height:15px;min-width:20px}
+
+/* sidebar footer: Settings sits beside Install App */
+.side-bottom button{display:flex;align-items:center;gap:8px}
+.side-bottom button.active{background:linear-gradient(100deg,#7c3aed16,#a855f70d);border-color:#7c3aed55;color:var(--p)}
+
+/* admin center */
+.admin-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.admin-tab{border:1px solid var(--line);background:var(--s);color:var(--m);border-radius:12px;padding:8px 12px;font-size:11px;font-weight:800;cursor:pointer;transition:.2s}
+.admin-tab:hover{color:var(--t);border-color:#7c3aed55}
+.admin-tab.active{background:linear-gradient(120deg,#7c3aed,#a855f7);color:#fff;border-color:transparent}
+.admin-stats{margin-bottom:15px}
+.admin-stat{display:grid;gap:2px}
+.admin-stat small{color:var(--m);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.admin-stat b{font-size:28px;line-height:1.15}
+.admin-stat span{font-size:11px}
+.admin-summary{margin:0 0 10px;font-size:12px}
+.admin-table td{vertical-align:middle}
+.admin-row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.admin-row-actions .btn{padding:7px 9px;font-size:10px}
+.admin-filter{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:12px}
+@media(max-width:700px){
+  .admin-tabs{overflow:auto;flex-wrap:nowrap;padding-bottom:4px}
+  .admin-tab{white-space:nowrap}
+  .admin-stat b{font-size:23px}
+}

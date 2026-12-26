@@ -279,7 +279,7 @@ function confirmAction(message,options={}){
 }
 const can=p=>{if(!S.me)return false;if(Number(S.me.is_super_admin)===1)return true;return (S.me.permissions||[]).includes(p)};
 const nav=[];
-const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:logs':'/admin/logs','teacher:exam-logs':'/exam-logs'};
+const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:whatsapp':'/admin/whatsapp','teacher:exam-logs':'/exam-logs'};
 function b4PathForView(view){
   if(view==='join'&&S.joinCode)return '/e/'+String(S.joinCode).toUpperCase();
   if(['exam-fullscreen','exam-run','exam-locked','exam-unavailable','exam-result','exam-answers','exam-review'].includes(view)){
@@ -311,11 +311,13 @@ function go(v){
   window.scrollTo({top:0,behavior:'smooth'});
   $('#side')?.classList.remove('open');
 }
+function isAdminAccount(user=S.me){
+  return !!user && (Number(user.is_super_admin)===1 || String(user.role||'')==='ADMIN' || can('VIEW_ADMIN_CENTER'));
+}
 function buildNav(){
   if(!S.me)return '';
   let a='<button data-v="exams" class="'+(S.view==='exams'?'active':'')+'">⌁ <span>My exams</span></button>';
-  if(can('VIEW_ADMIN_CENTER')||Number(S.me?.is_super_admin)===1)a+='<button data-v="admin" class="'+(s_viewAdmin()?'active':'')+'">⚙ <span>Accounts</span></button>';
-  a+='<button data-v="settings" class="'+(S.view==='settings'?'active':'')+'">⚙ <span>'+t('settings')+'</span></button>';
+  if(isAdminAccount())a+='<button data-v="admin" class="'+(s_viewAdmin()?'active':'')+'">✧ <span>Admin center</span></button>';
   return a;
 }
 function s_viewAdmin(){return String(S.view||'').startsWith('admin:')||S.view==='admin'}
@@ -685,8 +687,7 @@ async function syncLiveData(forceFull=false){
     if(S.view==='exam-run'||S.view==='exam-result'||S.view==='exam-answers'||S.view==='exam-review')return;
     if(!changed)return;
     if(S.view==='teacher:exam-logs'){teacherExamLogsLoad({silent:true});return}
-    if(S.view==='admin:permissions'){loadPermissions();return}
-    if(S.view==='admin:accounts'){loadAccounts({silent:true});return}
+    if(S.view.startsWith('admin:')){adminLoad(S.view.slice(6));return}
     if($('#back')?.classList.contains('show'))return;
     if(S.view==='chat'||S.view==='teacherChat')return;
     if(S.view==='exam-run'||S.view==='exam-result'||S.view==='exam-answers'||S.view==='exam-review')return;
@@ -894,27 +895,22 @@ if(!window.__b4OutboxOnlineBound){
   window.__b4OutboxOnlineBound=true;
   }
 
-function adminV(){const cards=[['accounts','Accounts',''],['logs','Activity log','']];return title('Admin','Every account and everything that happened.')+'<div class="grid c3 admin-cards">'+cards.map(x=>'<button class="card admin-card" onclick="go(\'admin:'+x[0]+'\')"><span>✦</span><h3>'+x[1]+'</h3></button>').join('')+'</div>'}
+const ADMIN_TABS=[['admin','Overview'],['admin:accounts','Accounts'],['admin:exams','Exams'],['admin:submissions','Submissions'],['admin:activity','Activity'],['admin:whatsapp','WhatsApp']];
+function adminTabs(active){
+  return '<div class="admin-tabs">'+ADMIN_TABS.map(([v,l])=>'<button class="admin-tab'+(v===active?' active':'')+'" onclick="go(\''+v+'\')">'+l+'</button>').join('')+'</div>';
+}
+function adminV(){
+  if(!isAdminAccount())return title('Admin center','This page is for admins only.')+adminEmpty('Ask the owner of the site to make your account an admin.');
+  return title('Admin center','Every account, exam and submission on the site.')+adminTabs('admin')+'<div id="adminRoot"><div class="card empty">Loading…</div></div>';
+}
 function teacherCenterV(){const ar=S.lang==='ar';return title(t('teacherCenter'),ar?'أدوات المدرس':'Teacher tools')+'<div class="grid c3">'+[['exams',ar?'إنشاء الامتحانات':'Create exams','MANAGE_EXAMS'],['exam-logs',ar?'سجلات الامتحانات':'Exam Logs','MANAGE_EXAMS']].filter(x=>can(x[2])).map(x=>'<button class="card admin-card" onclick="'+(x[0]==='exam-logs'?'go(\'teacher:exam-logs\')':'go(\''+x[0]+'\')')+'"><span>'+(x[0]==='exam-logs'?'◷':'✦')+'</span><h3>'+x[1]+'</h3></button>').join('')+'</div>'}
 function settingsV(){
   const ar=S.lang==='ar';
-  const ns=S.notificationSettings||{};
-  const pushOn=typeof Notification!=='undefined' && Notification.permission==='granted' && Number(ns.push_enabled)===1;
-  const alerts=[
-    ['exam_notifications','📝',ar?'الامتحانات وإرسال الامتحان':'Exams and exam submissions'],
-    ['exam_results','🏆',ar?'نتائج الامتحانات':'Exam results'],
-    ['system_notifications','⚙',ar?'إشعارات النظام':'System notifications']
-  ];
   const seg=(options,current,handler)=>'<div class="seg">'+options.map(([value,label])=>
     '<button type="button" class="seg-btn'+(String(current)===String(value)?' active':'')+'" onclick="'+handler+'(\''+value+'\')">'+label+'</button>').join('')+'</div>';
   const row=(title,sub,control)=>'<div class="setting-row"><div class="setting-text"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>'+control+'</div>';
-  const alertRows=alerts.map(([key,icon,label])=>{
-    const on=Number(ns[key])===1;
-    return row(icon+' '+esc(label),ar?'يظهر في التنبيهات':'Shows in Alerts',
-      '<button type="button" class="switch'+(on?' on':'')+'" role="switch" aria-checked="'+(on?'true':'false')+'" onclick="toggleNotificationSetting(\''+key+'\','+(!on)+')"><span></span><em>'+(on?(ar?'مفعّل':'On'):(ar?'مقفول':'Off'))+'</em></button>');
-  }).join('');
 
-  return title(t('settings'),ar?'المظهر واللغة والحساب والتنبيهات.':'Appearance, language, account and alerts.')+
+  return title(t('settings'),ar?'المظهر واللغة والحساب.':'Appearance, language and account.')+
   '<div class="grid c2 settings-grid">'+
 
   '<article class="card settings-card"><div class="settings-head"><span class="settings-ico">🎨</span><div><h3>'+(ar?'المظهر':'Appearance')+'</h3><p class="muted">'+(ar?'اختر شكل الموقع':'Pick how the site looks')+'</p></div></div>'+
@@ -930,12 +926,6 @@ function settingsV(){
   '<article class="card settings-card"><div class="settings-head"><span class="settings-ico">👤</span><div><h3>'+(ar?'الحساب':'Account')+'</h3><p class="muted">'+esc(S.me?.display_name||'')+' · '+esc(S.me?.role||'')+'</p></div></div>'+
     row(ar?'الاسم':'Name',esc(S.me?.username?('@'+S.me.username):''),'<span class="badge">'+esc(S.me?.role||'')+'</span>')+
     '<div class="actions-row" style="margin-top:12px"><button class="btn ghost" onclick="passwordModal()">'+(ar?'تغيير كلمة السر':'Change password')+'</button><button class="btn danger" onclick="logout()">'+t('logout')+'</button></div>'+
-  '</article>'+
-
-  '<article class="card settings-card"><div class="settings-head"><span class="settings-ico">🔔</span><div><h3>'+(ar?'التنبيهات':'Alerts')+'</h3><p class="muted">'+(ar?'ما يصلك داخل الموقع':'What reaches you inside the site')+'</p></div></div>'+
-    row('📱 '+(ar?'إشعارات الجهاز':'Device Notifications'),ar?'تظهر حتى لو الموقع مقفول':'Can appear even when the site is closed',
-      '<button type="button" class="switch'+(pushOn?' on':'')+'" role="switch" aria-checked="'+(pushOn?'true':'false')+'" onclick="togglePushNotifications()"><span></span><em>'+(pushOn?(ar?'مفعّلة':'On'):(ar?'تفعيل':'Enable'))+'</em></button>')+
-    alertRows+
   '</article>'+
 
   '</div>';
@@ -1301,15 +1291,16 @@ function render(){
   applySuperAdminCrown();
   if(S.me?.avatar_url&&$('#topAvatar'))$('#topAvatar').src=S.me.avatar_url;
   if(v==='teacher:exam-logs')teacherExamLogsLoad();
-  if(v.startsWith('admin:'))adminLoad(v.slice(6));
+  if(v==='admin')adminLoad('');else if(v.startsWith('admin:'))adminLoad(v.slice(6));
   if(v==='exam-answers')examAnswersLoop(S.examAnswers?.examId);
   if(S.lang==='ar')applyArabicUiTranslations($('#content')||document.body);
 }
 
 function adminPage(p){
-  if(p==='accounts')return title('Accounts','Every creator account on the site.')+'<div id="adminRoot"></div>';
-  if(p==='logs')return title('Activity log','Everything that happened, newest first.')+'<div id="adminRoot"></div>';
-  return adminV();
+  if(!isAdminAccount())return title('Admin center','This page is for admins only.')+adminEmpty('Ask the owner of the site to make your account an admin.');
+  const pages={accounts:['Accounts','Every creator and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],activity:['Activity','What happened on the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
+  const meta=pages[p]||['Admin center',''];
+  return title(meta[0],meta[1])+adminTabs('admin:'+p)+'<div id="adminRoot"><div class="card empty">Loading…</div></div>';
 }
 
 
@@ -1625,7 +1616,108 @@ function patchLiveCards(selector,items,renderItem){
 
 
 function teacherExamLogsLoad(options={}){const r=$('#teacherExamLogsRoot');if(!r||window.b4TeacherExamLogsBusy)return;const silent=!!options.silent;window.b4TeacherExamLogsBusy=true;api('/api/teacher/exam-logs',{cache:'no-store'}).then(d=>{if(!r.isConnected||S.view!=='teacher:exam-logs')return;const rows=(d.activity||[]).map(x=>({...x,kind:'activity'})).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));const signature=JSON.stringify(rows);window.__b4TeacherExamLogRows=rows;window.__b4LogRows=rows;if(silent&&signature===window.__b4TeacherExamLogSignature)return;window.__b4TeacherExamLogSignature=signature;const html='<div class="logs-toolbar"><div><b>'+rows.length+'</b> events</div><span class="muted">Exam activity · Live · Tap any log for details</span></div><div class="log-list">'+(rows.map(logRowHTML).join('')||'<div class="empty">No exam activity yet.</div>')+'</div>';if(r.innerHTML!==html)r.innerHTML=html;}).catch(e=>{if(!silent)r.innerHTML='<div class="card notice">'+esc(e.message)+'</div>'}).finally(()=>{window.b4TeacherExamLogsBusy=false})}
-function adminLoad(p){if(p==='accounts')loadAccounts();if(p==='logs')loadLogs();}
+function adminLoad(p){
+  if(!isAdminAccount())return;
+  if(p==='accounts')return loadAccounts();
+  if(p==='exams')return adminExams();
+  if(p==='submissions')return adminSubmissions();
+  if(p==='activity')return adminActivity();
+  if(p==='whatsapp')return adminWhatsapp();
+  return adminOverview();
+}
+async function adminOverview(){
+  const r=$('#adminRoot');if(!r)return;
+  try{
+    const d=await api('/api/admin/overview');
+    const a=d.accounts||{},e=d.exams||{},su=d.submissions||{},c=d.codes||{},ac=d.activity||{};
+    const stat=(label,value,hint)=>'<article class="card admin-stat"><small>'+esc(label)+'</small><b>'+Number(value||0)+'</b><span class="muted">'+esc(hint||'')+'</span></article>';
+    r.innerHTML='<div class="grid c4 admin-stats">'+
+      stat('Accounts',a.total,Number(a.admins||0)+' admin')+
+      stat('Exams',e.total,Number(e.live||0)+' open now')+
+      stat('Submissions',su.total,Number(su.submitted||0)+' finished')+
+      stat('Codes sent (24h)',c.today,'WhatsApp verification')+
+    '</div>'+
+    '<div class="grid c2">'+
+      '<article class="card"><div class="head"><h3>Jump to</h3></div><div class="actions-row">'+
+        ADMIN_TABS.slice(1).map(([v,l])=>'<button class="btn ghost" onclick="go(\''+v+'\')">'+l+'</button>').join('')+
+      '</div></article>'+
+      '<article class="card"><div class="head"><h3>Last 24 hours</h3></div><p class="muted">'+Number(ac.n||0)+' recorded actions. The Activity tab has the full list.</p><button class="btn ghost" onclick="go(\'admin:activity\')">Open activity</button></article>'+
+    '</div>';
+  }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load the overview')+'</div>'}
+}
+async function adminExams(){
+  const r=$('#adminRoot');if(!r)return;
+  try{
+    const d=await api('/api/admin/exams');
+    const rows=d.exams||[];
+    r.innerHTML='<div class="admin-summary"><b>'+rows.length+'</b> <span class="muted">exams</span></div>'+
+      '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>Exam</th><th>Owner</th><th>Questions</th><th>Attempts</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>'+
+      (rows.length?rows.map(x=>'<tr><td><b>'+esc(x.title)+'</b><small class="muted" dir="ltr"> '+esc(x.code||'')+'</small></td>'+
+        '<td>'+esc(x.owner||'—')+'</td><td>'+Number(x.questions||0)+'</td><td>'+Number(x.attempts||0)+'</td>'+
+        '<td><span class="badge '+(String(x.status)==='OPEN'?'good':'')+'">'+esc(x.status||'—')+'</span></td>'+
+        '<td class="muted">'+esc(adminDate(x.created_at))+'</td>'+
+        '<td class="admin-row-actions"><button class="btn ghost" onclick="adminExamSubmissions('+Number(x.id)+')">Submissions</button>'+
+        '<button class="btn danger" onclick="delAPI(\'/api/admin/exams/'+Number(x.id)+'\',\'Exam deleted\')">Delete</button></td></tr>').join(''):'<tr><td colspan="7">No exams yet.</td></tr>')+
+      '</tbody></table></div>';
+  }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load exams')+'</div>'}
+}
+function adminExamSubmissions(id){
+  S.adminExamFilter=Number(id)||null;
+  go('admin:submissions');
+}
+async function adminSubmissions(){
+  const r=$('#adminRoot');if(!r)return;
+  try{
+    const d=await api('/api/admin/submissions');
+    let rows=d.submissions||[];
+    if(S.adminExamFilter)rows=rows.filter(x=>Number(x.exam_id)===Number(S.adminExamFilter));
+    const filterLine=S.adminExamFilter?'<div class="admin-filter">Showing one exam. <button class="btn ghost" onclick="S.adminExamFilter=null;adminSubmissions()">Show all</button></div>':'';
+    r.innerHTML=filterLine+'<div class="admin-summary"><b>'+rows.length+'</b> <span class="muted">attempts</span></div>'+
+      '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>Taker</th><th>Exam</th><th>Status</th><th>Score</th><th>Started</th><th>Submitted</th></tr></thead><tbody>'+
+      (rows.length?rows.map(x=>'<tr><td><b>'+esc(x.taker_name||'—')+'</b></td>'+
+        '<td>'+esc(x.exam_title||'—')+'</td>'+
+        '<td><span class="badge '+(String(x.status)==='SUBMITTED'?'good':'')+'">'+esc(x.status||'—')+'</span></td>'+
+        '<td>'+(x.score===null||x.score===undefined?'—':esc(String(x.score)))+'</td>'+
+        '<td class="muted">'+esc(adminDate(x.started_at))+'</td>'+
+        '<td class="muted">'+esc(adminDate(x.submitted_at))+'</td></tr>').join(''):'<tr><td colspan="6">No submissions yet.</td></tr>')+
+      '</tbody></table></div>';
+  }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load submissions')+'</div>'}
+}
+async function adminActivity(){
+  const r=$('#adminRoot');if(!r)return;
+  try{
+    const d=await api('/api/admin/activity');
+    const rows=d.activity||[];
+    r.innerHTML='<div class="admin-summary"><b>'+rows.length+'</b> <span class="muted">recent actions</span></div>'+
+      '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Target</th></tr></thead><tbody>'+
+      (rows.length?rows.map(x=>'<tr><td class="muted">'+esc(adminDate(x.created_at))+'</td>'+
+        '<td>'+esc(x.actor||'system')+'</td>'+
+        '<td><span class="badge">'+esc(String(x.action||'').replace(/_/g,' '))+'</span></td>'+
+        '<td class="muted">'+esc((x.entity_type||'')+(x.entity_id?' #'+x.entity_id:''))+'</td></tr>').join(''):'<tr><td colspan="4">Nothing recorded yet.</td></tr>')+
+      '</tbody></table></div>';
+  }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load activity')+'</div>'}
+}
+async function adminWhatsapp(){
+  const r=$('#adminRoot');if(!r)return;
+  try{
+    const d=await api('/api/admin/whatsapp');
+    const st=d.status||d||{};
+    const connected=!!(st.connected||st.ready||st.isConnected);
+    r.innerHTML='<div class="grid c2">'+
+      '<article class="card"><div class="head"><h3>Sender</h3><span class="badge '+(connected?'good':'warn')+'">'+(connected?'Connected':'Not connected')+'</span></div>'+
+      '<p class="muted">Provider: '+esc(String(st.provider||d.provider||'stub'))+'</p>'+
+      '<p class="muted">Number: <b dir="ltr">'+esc(st.phone||st.number||'—')+'</b></p></article>'+
+      '<article class="card"><div class="head"><h3>Pair a number</h3></div><p class="muted">Codes go out from this WhatsApp number. Pairing is done once.</p>'+
+      '<button class="btn primary" onclick="adminPairWhatsapp()">Pair now</button></article>'+
+    '</div>';
+  }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load the sender')+'</div>'}
+}
+async function adminPairWhatsapp(){
+  try{const d=await api('/api/admin/whatsapp/pair',{method:'POST'});
+    modal('<div class="modalhead"><h2>Pair WhatsApp</h2><button class="close" onclick="b4Close()">×</button></div><p class="muted">'+esc(d.message||'Scan the code from WhatsApp → Linked devices.')+'</p>'+(d.qr?'<img class="qr" src="'+esc(d.qr)+'" alt="QR">':'')+'<button class="btn ghost" onclick="b4Close();adminWhatsapp()">Done</button>');
+  }catch(e){toast(e.message||'Could not start pairing')}
+}
+
 
 
 
@@ -1664,6 +1756,7 @@ async function loadPermissions(){
     /* Morph existing cards in place instead of replacing the entire permission panel;
        this avoids animation/reflow flicker during live updates. */
     morphHtml(r,html);
+    const sbtn=$('#settingsBtn');if(sbtn)sbtn.classList.toggle('active',S.view==='settings');
   }catch(e){if(r.isConnected)morphHtml(r,'<div class="card notice">'+esc(e.message)+'</div>')}
 }
 function identityEdit(id){
@@ -1697,27 +1790,33 @@ async function saveRoleLink(e,id,role){
   }catch(e){toast(e.message)}
 }
 async function savePermissions(id){try{const card=[...document.querySelectorAll('.permission-user')].find(x=>x.dataset.userId===String(id));const codes=card?[...card.querySelectorAll('[data-perm]:checked')].map(x=>x.dataset.perm):[];await api('/api/admin/users/'+id+'/permissions',{method:'PUT',body:JSON.stringify({permissionCodes:codes})});window.permissionsRenderedSignature=null;toast('Permissions saved ✓');loadPermissions()}catch(e){toast(e.message)}}
+function adminDate(v){
+  if(!v)return '—';
+  const d=new Date(v);
+  if(isNaN(d))return '—';
+  return d.toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+}
+function adminEmpty(text){return '<div class="card empty">'+esc(text)+'</div>'}
 async function loadAccounts(options={}){
   const r=$('#adminRoot');
   if(!r)return;
-  const silent=!!options.silent;
+  if(!isAdminAccount()){r.innerHTML=adminEmpty('This page is for admins only.');return}
   try{
     const d=await api('/api/admin/accounts');
     const accounts=d.accounts||[];
-    const signature=JSON.stringify(accounts);
-    if(window.accountsRenderedRoot===r&&window.accountsRenderedSignature===signature)return;
-    window.accountsRenderedRoot=r;
-    window.accountsRenderedSignature=signature;
-    r.innerHTML='<div class="accounts-toolbar"><div><div class="eyebrow">ACCOUNT MANAGEMENT</div><b>'+accounts.length+'</b><span class="muted"> accounts</span></div><span class="muted">Manage passwords, sessions and access</span></div>'+
-      '<div class="account-list">'+(accounts.length?accounts.map((a,i)=>{
-        const roleTone=Number(a.is_super_admin)===1?'super':String(a.role||'').toLowerCase();
-        const google=a.google_linked
-  ?'<span class="account-chip google">✓ '+esc(a.google_email||'Google linked')+'</span>'
-  :'<span class="account-chip muted-chip">Google not linked</span>';
-        const identity=a.activation_key_preview||a.identity_code||'—';
-        return '<article class="account-row" style="--i:'+i+'"><div class="account-avatar-wrap"><img class="avatar account-avatar" src="'+esc(a.avatar_url||BROKEN_IMAGE_FALLBACK)+'"><span class="account-status '+(String(a.status)==='ACTIVE'?'active':'inactive')+'"></span></div><div class="account-main"><div class="account-head"><div><div class="account-name">'+esc(a.display_name||'Unnamed account')+'</div><div class="account-sub">'+esc(a.official_name||'')+'</div></div><span class="account-role '+roleTone+'">'+(Number(a.is_super_admin)===1?'SUPER ADMIN':esc(a.role||'ACCOUNT'))+'</span></div><div class="account-meta"><span><small>Identity</small><b>'+esc(identity)+'</b></span><span><small>Google</small>'+google+'</span><span><small>Status</small><b>'+esc(a.status||'—')+'</b></span></div><div class="account-actions">'+(String(a.role)==='STUDENT'?'<button class="btn ghost" onclick="createStudentAccountLink('+a.id+')">🔗 Create one-time link</button>':'')+'<button class="btn primary" onclick="resetAccount('+a.id+')">🔑 Reset Password</button><button class="btn ghost" onclick="endSession('+a.id+')">↻ End Session</button><button class="btn danger" onclick="deleteAccount('+a.id+')">Delete</button></div></div></article>';
-      }).join(''):'<div class="card empty">No accounts found.</div>')+'</div>';
-  }catch(e){if(!silent)r.innerHTML='<div class="card notice">'+esc(e.message)+'</div>'}
+    S.accounts=accounts;
+    r.innerHTML='<div class="admin-summary"><b>'+accounts.length+'</b> <span class="muted">accounts</span></div>'+
+      '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>Account</th><th>Phone</th><th>Role</th><th>Status</th><th>Joined</th><th></th></tr></thead><tbody>'+
+      (accounts.length?accounts.map(a=>'<tr><td><b>'+esc(a.display_name||a.username||'Unnamed')+'</b><small class="muted"> '+(a.username?'@'+esc(a.username):'')+'</small></td>'+
+        '<td dir="ltr">'+esc(a.phone||'—')+'</td>'+
+        '<td><span class="badge '+(Number(a.is_super_admin)===1||String(a.role)==='ADMIN'?'good':'')+'">'+esc(Number(a.is_super_admin)===1?'ADMIN':(a.role||'CREATOR'))+'</span></td>'+
+        '<td>'+esc(a.status||'—')+'</td>'+
+        '<td class="muted">'+esc(adminDate(a.created_at))+'</td>'+
+        '<td class="admin-row-actions"><button class="btn ghost" onclick="resetAccount('+Number(a.id)+')">Reset password</button>'+
+        '<button class="btn ghost" onclick="endSession('+Number(a.id)+')">End session</button>'+
+        '<button class="btn danger" onclick="deleteAccount('+Number(a.id)+')">Delete</button></td></tr>').join(''):'<tr><td colspan="6">No accounts yet.</td></tr>')+
+      '</tbody></table></div>';
+  }catch(e){r.innerHTML='<div class="card notice">'+esc(e.message||'Could not load accounts')+'</div>'}
 }
 async function createStudentAccountLink(id){
   try{
@@ -2482,7 +2581,7 @@ function setupMobileDockAutoHide(){
 
 window.addEventListener('beforeunload',()=>clearInterval(window.examTimer));
 document.addEventListener('DOMContentLoaded',async()=>{
-const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','admin','settings','admin:accounts','admin:logs','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
+const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:whatsapp','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
 // Establish the current page as the starting point, then restore prior in-app views on browser Back.
 history.replaceState({...(history.state||{}),b4View:S.view},'',location.href);
 window.addEventListener('popstate',event=>{
@@ -2500,7 +2599,7 @@ window.addEventListener('popstate',event=>{
   try{S.view=target;window.b4SaveView?.(target);render();window.scrollTo({top:0,behavior:'smooth'});}
   finally{window.b4HandlingPopState=false;}
 });
-setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme();document.documentElement.classList.toggle('dark',resolvedTheme()==='dark');$('#install').onclick=installB4;$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});$('#bell').onclick=openNotifications;$('#mobileAlerts').onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
+setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme();document.documentElement.classList.toggle('dark',resolvedTheme()==='dark');$('#install').onclick=installB4;$('#settingsBtn').onclick=()=>go('settings');$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});$('#bell').onclick=openNotifications;$('#mobileAlerts').onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
 
 
 /* ===== PREMIUM CUSTOM CURSOR ===== */
@@ -2966,7 +3065,7 @@ setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme()
 (function(){
   const viewKey='b4:current-view';
   const scrollKey='b4:scroll:'+location.pathname+location.search;
-  const valid=new Set(['home','join','exams','admin','settings','admin:accounts','admin:logs','teacher:exam-logs']);
+  const valid=new Set(['home','join','exams','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:whatsapp','teacher:exam-logs']);
   window.b4RestoreView=()=>{try{const saved=sessionStorage.getItem(viewKey);if(saved&&valid.has(saved))return saved}catch(_){}return null};
   window.b4SaveView=view=>{try{if(valid.has(view))sessionStorage.setItem(viewKey,view)}catch(_){}};
   let savedY=null;try{const y=sessionStorage.getItem(scrollKey);if(y!==null)savedY=Number(y)}catch(_){}

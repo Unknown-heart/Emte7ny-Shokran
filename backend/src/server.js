@@ -1532,6 +1532,43 @@ app.post('/api/admin/accounts/:id/reset-password',requireSuperAdmin,async(req,re
   await audit(req,'PASSWORD_RESET','user',id,{display_name:u[0].display_name});
   res.json({ok:true});
 });
+// ---- Admin center (ADMIN / super admin only) ----
+app.get('/api/admin/overview',requireSuperAdmin,async(req,res)=>{
+  const one=async(sql,args=[])=>{try{const [r]=await q(sql,args);return r[0]||{}}catch(e){return {}}};
+  const accounts=await one("SELECT COUNT(*) total, SUM(CASE WHEN role='ADMIN' OR is_super_admin=1 THEN 1 ELSE 0 END) admins FROM users WHERE role IN ('CREATOR','ADMIN')");
+  const exams=await one('SELECT COUNT(*) total, SUM(CASE WHEN ends_at_ms IS NULL OR ends_at_ms>? THEN 1 ELSE 0 END) live FROM exams',[Date.now()]);
+  const submissions=await one("SELECT COUNT(*) total, SUM(CASE WHEN status='STARTED' THEN 1 ELSE 0 END) running, SUM(CASE WHEN status IN ('SUBMITTED','REVIEWED') THEN 1 ELSE 0 END) submitted FROM exam_attempts");
+  const codes=await one('SELECT COUNT(*) today FROM phone_verifications WHERE created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)');
+  const activity=await one('SELECT COUNT(*) n FROM activity_logs WHERE created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)');
+  res.json({accounts,exams,submissions,codes,activity});
+});
+
+app.get('/api/admin/exams',requireSuperAdmin,async(req,res)=>{
+  const [rows]=await q(`SELECT e.id,e.code,e.title,e.status,e.created_at,e.ends_at_ms,e.duration_minutes,
+    COALESCE(u.display_name,u.username,u.phone,'—') owner,
+    (SELECT COUNT(*) FROM exam_questions qq WHERE qq.exam_id=e.id) questions,
+    (SELECT COUNT(*) FROM exam_attempts a WHERE a.exam_id=e.id) attempts
+    FROM exams e LEFT JOIN users u ON u.id=e.created_by
+    ORDER BY e.created_at DESC LIMIT 200`);
+  res.json({exams:rows});
+});
+
+app.get('/api/admin/submissions',requireSuperAdmin,async(req,res)=>{
+  const [rows]=await q(`SELECT a.id,a.exam_id,a.taker_name,a.status,a.score,a.started_at,a.submitted_at,
+    e.title exam_title,e.code exam_code
+    FROM exam_attempts a JOIN exams e ON e.id=a.exam_id
+    ORDER BY a.started_at DESC LIMIT 200`);
+  res.json({submissions:rows});
+});
+
+app.get('/api/admin/activity',requireSuperAdmin,async(req,res)=>{
+  const [rows]=await q(`SELECT l.id,l.action,l.entity_type,l.entity_id,l.details,l.created_at,
+    COALESCE(u.display_name,u.username,u.phone,'system') actor
+    FROM activity_logs l LEFT JOIN users u ON u.id=l.actor_user_id
+    ORDER BY l.created_at DESC LIMIT 200`);
+  res.json({activity:rows});
+});
+
 app.post('/api/admin/accounts/:id/end-session',requireSuperAdmin,async(req,res)=>{
   const id=Number(req.params.id); const [r]=await q('UPDATE users SET session_version=session_version+1 WHERE id=?',[id]); if(!r.affectedRows)return res.status(404).json({error:'Account not found'}); await audit(req,'SESSION_ENDED','user',id); res.json({ok:true});
 });
