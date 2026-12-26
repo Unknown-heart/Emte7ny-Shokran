@@ -1,6 +1,6 @@
-/* Mobile dock: glass tiles, one sliding glider, finger-following.
-   The glider is a single element positioned behind the tiles; it animates
-   between items and follows the finger while the bar is held. */
+/* Mobile dock: one glass pill, bare icons, and a single circular bubble that
+   marks the active item. The bubble slides between items with a spring curve
+   and follows the finger while the bar is held. */
 (()=>{
   const dock=document.querySelector('.mobile-dock');
   if(!dock)return;
@@ -21,53 +21,54 @@
     if(button.dataset.dockReady)return;
     const label=button.textContent.replace(/<[^>]*>/g,'').trim();
     const key=button.dataset.icon||'more';
-    button.innerHTML='<span class="dock-tile">'+(ICONS[key]||ICONS.more)+'</span><span class="dock-label">'+label+'</span>';
+    button.innerHTML='<span class="dock-icon">'+(ICONS[key]||ICONS.more)+'</span><span class="dock-label">'+label+'</span>';
     button.dataset.dockReady='1';
   });
 
   const glider=dock.querySelector('.dock-glider');
   const buttons=()=>[...dock.querySelectorAll('button')];
-  const tileOf=b=>b.querySelector('.dock-tile')||b;
-  const centerOf=el=>{const r=el.getBoundingClientRect(),d=dock.getBoundingClientRect();return r.left-d.left+r.width/2};
+  const iconOf=b=>b.querySelector('.dock-icon')||b;
 
-  function place(x,animate){
+  /* Centre point of an item's icon, in dock coordinates. The bubble is
+     centred on the icon, not on the whole button. */
+  function centerOf(el){
+    const r=el.getBoundingClientRect(),d=dock.getBoundingClientRect();
+    return {x:r.left-d.left+r.width/2,y:r.top-d.top+r.height/2};
+  }
+
+  function place(pt,animate){
     if(!glider)return;
-    const t=buttons()[0];if(!t)return;
-    const tile=tileOf(t),r=tile.getBoundingClientRect();
-    const dockRect=dock.getBoundingClientRect();
-    const pad=6;
-    glider.style.width=(r.width+pad*2)+'px';
-    glider.style.height=(r.height+pad*2)+'px';
-    glider.style.transition=animate?'':'none';
-    glider.style.transform='translate3d('+(x-r.width/2-pad)+'px,-50%,0)';
-    if(!animate)void glider.offsetWidth;
-    glider.style.transition='';
+    const w=glider.offsetWidth||48,h=glider.offsetHeight||48;
+    if(animate===false)glider.style.transition='none';
+    glider.style.transform='translate3d('+(pt.x-w/2)+'px,'+(pt.y-h/2)+'px,0)';
+    if(animate===false){void glider.offsetWidth;glider.style.transition='';}
   }
 
   let current=null;
   window.dockSync=function(view,animate){
-    const list=buttons();
-    let target=list.find(b=>b.classList.contains('is-active'));
+    const target=buttons().find(b=>b.classList.contains('is-active'));
     if(!target){
       if(glider)glider.style.opacity='0';
+      current=null;
       return;
     }
     if(glider)glider.style.opacity='1';
     current=target;
-    place(centerOf(tileOf(target)),animate!==false);
+    place(centerOf(iconOf(target)),animate!==false);
   };
 
   let drag=null;
   const nearest=x=>{
     const list=buttons();
     let best=list[0],bestD=Infinity;
-    list.forEach(b=>{const d=Math.abs(centerOf(tileOf(b))-x);if(d<bestD){bestD=d;best=b}});
+    list.forEach(b=>{const d=Math.abs(centerOf(iconOf(b)).x-x);if(d<bestD){bestD=d;best=b}});
     return best;
   };
   dock.addEventListener('pointerdown',e=>{
     if(e.button!==undefined&&e.button!==0)return;
     const list=buttons();
-    const first=centerOf(tileOf(list[0])),last=centerOf(tileOf(list[list.length-1]));
+    if(!list.length)return;
+    const first=centerOf(iconOf(list[0])).x,last=centerOf(iconOf(list[list.length-1])).x;
     drag={started:false,first,last,x:e.clientX};
     dock.classList.add('dock-dragging');
     try{dock.setPointerCapture(e.pointerId)}catch(_){}
@@ -79,9 +80,10 @@
     if(!drag.started&&Math.abs(e.clientX-drag.x)<6)return;
     drag.started=true;
     if(glider)glider.style.opacity='1';
-    place(x,false);
+    const icon=iconOf(nearest(x));
+    place(centerOf(icon),false);
     const b=nearest(x);
-    buttons().forEach(x2=>x2.classList.toggle('is-pressing',x2===b));
+    buttons().forEach(el=>el.classList.toggle('is-pressing',el===b));
   });
   const endDrag=e=>{
     if(!drag)return;
@@ -96,16 +98,16 @@
       if(b){b.click()}
     }else{
       drag=null;
-      if(current)place(centerOf(tileOf(current)),true);
+      if(current)place(centerOf(iconOf(current)),true);
     }
   };
   dock.addEventListener('pointerup',endDrag);
-  dock.addEventListener('pointercancel',e=>{
+  dock.addEventListener('pointercancel',()=>{
     if(!drag)return;
     drag=null;dock.classList.remove('dock-dragging');
     buttons().forEach(b=>b.classList.remove('is-pressing'));
-    if(current)place(centerOf(tileOf(current)),true);
+    if(current)place(centerOf(iconOf(current)),true);
   });
-  addEventListener('resize',()=>{if(current)place(centerOf(tileOf(current)),false)},{passive:true});
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(current)place(centerOf(tileOf(current)),false)});
+  addEventListener('resize',()=>{if(current)place(centerOf(iconOf(current)),false)},{passive:true});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(current)place(centerOf(iconOf(current)),false)});
 })();

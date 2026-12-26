@@ -140,7 +140,7 @@ header{
   box-shadow:0 14px 40px rgba(20,15,45,.16),inset 0 1px 0 rgba(255,255,255,.35);
 }
 .mobile-dock button{background:transparent;box-shadow:none;border:0}
-.mobile-dock button:active{background:rgba(139,92,246,.15)}
+.mobile-dock button:active{background:transparent;box-shadow:none}
 .tablewrap,.b4-schedule-wrap{border-radius:19px}
 .table{border-collapse:separate;border-spacing:0}
 .table th{background:color-mix(in srgb,var(--s2) 72%,transparent)}
