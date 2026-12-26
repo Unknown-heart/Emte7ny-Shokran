@@ -1180,6 +1180,20 @@ async function migrateTakerAttempts(fromUserId,toUserId){
   return moved;
 }
 
+// Counters for the Home page. Public on purpose: the landing page shows them to guests too.
+app.get('/api/public/stats',async(req,res)=>{
+  try{
+    const [exams]=await q('SELECT COUNT(*) AS n FROM exams');
+    const [questions]=await q('SELECT COUNT(*) AS n FROM exam_questions');
+    // Anonymous takers get a TAKER account per attempt, so they are not counted as users.
+    const [users]=await q("SELECT COUNT(*) AS n FROM users WHERE role<>'TAKER' AND status='ACTIVE'");
+    res.json({ok:true,exams:Number(exams[0]?.n)||0,questions:Number(questions[0]?.n)||0,users:Number(users[0]?.n)||0});
+  }catch(e){
+    console.error('Public stats failed:',e.message);
+    res.status(500).json({error:'Could not load the numbers'});
+  }
+});
+
 app.get('/api/public/exams/:code',async(req,res)=>{
   const code=String(req.params.code||'').trim().toUpperCase();
   const [rows]=await q(`SELECT e.id,e.code,e.title,e.description,DATE_FORMAT(e.starts_at,'%Y-%m-%d %H:%i:%s') starts_at,DATE_FORMAT(e.ends_at,'%Y-%m-%d %H:%i:%s') ends_at,e.timer_started_ms,e.ends_at_ms,e.duration_minutes,

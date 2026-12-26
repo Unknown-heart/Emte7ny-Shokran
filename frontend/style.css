@@ -4456,6 +4456,15 @@ header>.search{display:flex;align-items:center;min-height:44px;overflow:visible}
 .code-hint{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--s2);border:1px dashed var(--line);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--muted)}
 .code-hint b{font-size:16px;letter-spacing:2px;color:var(--t)}
 
+/* Home: the three counters */
+.home-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 18px}
+.home-stat{display:flex;align-items:center;gap:14px;padding:16px 18px}
+.home-stat-ico{flex:0 0 44px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--p) 15%,transparent);color:var(--p2)}
+.home-stat-ico .ui-ic{width:22px;height:22px}
+.home-stat b{display:block;font-size:27px;line-height:1.05;font-weight:800;color:var(--t);font-variant-numeric:tabular-nums}
+.home-stat span:not(.home-stat-ico){display:block;font-size:12px;font-weight:600;letter-spacing:.03em;color:var(--m);margin-top:3px}
+@media(max-width:560px){.home-stats{gap:10px}.home-stat{padding:12px 12px;gap:10px}.home-stat-ico{flex:0 0 34px;width:34px;height:34px;border-radius:11px}.home-stat-ico .ui-ic{width:17px;height:17px}.home-stat b{font-size:20px}.home-stat span:not(.home-stat-ico){font-size:10px}}
+
 /* Password reset: three steps on one card */
 .reset-card{max-width:560px}
 .reset-steps{display:flex;align-items:center;gap:8px;margin:0 0 16px}
