@@ -4528,7 +4528,19 @@ nav#nav{grid-auto-rows:min-content;align-content:start}
 .admin-row-actions .btn{padding:7px 9px;font-size:10px}
 .admin-filter{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:12px}
 @media(max-width:700px){
-  .admin-tabs{overflow:auto;flex-wrap:nowrap;padding-bottom:4px}
-  .admin-tab{white-space:nowrap}
+  .admin-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible}
+  .admin-tab{width:100%;padding:9px 4px;font-size:10.5px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .admin-stat b{font-size:23px}
+  .admin-row-actions .btn{flex:1 1 auto;justify-content:center}
+}
+
+/* admin tables on a phone: drop the secondary columns so the row fits */
+@media(max-width:700px){
+  .admin-table .hide-sm{display:none}
+  .admin-table th,.admin-table td{white-space:normal;word-break:break-word}
+  .admin-table th,.admin-table td{padding:10px 6px;font-size:10.5px}
+  .admin-row-actions{flex-direction:column;align-items:stretch}
+  .admin-row-actions .btn{width:100%;padding:7px 6px;font-size:10px;white-space:nowrap;word-break:normal}
+  .admin-table .badge{white-space:nowrap}
+  .admin-table td .badge{font-size:8px}
 }

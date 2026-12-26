@@ -1651,11 +1651,11 @@ async function adminExams(){
     const d=await api('/api/admin/exams');
     const rows=d.exams||[];
     r.innerHTML='<div class="admin-summary"><b>'+rows.length+'</b> <span class="muted">exams</span></div>'+
-      '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>Exam</th><th>Owner</th><th>Questions</th><th>Attempts</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>'+
+      '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>Exam</th><th class="hide-sm">Owner</th><th class="hide-sm">Questions</th><th class="hide-sm">Attempts</th><th>Status</th><th class="hide-sm">Created</th><th></th></tr></thead><tbody>'+
       (rows.length?rows.map(x=>'<tr><td><b>'+esc(x.title)+'</b><small class="muted" dir="ltr"> '+esc(x.code||'')+'</small></td>'+
-        '<td>'+esc(x.owner||'—')+'</td><td>'+Number(x.questions||0)+'</td><td>'+Number(x.attempts||0)+'</td>'+
+        '<td class="hide-sm">'+esc(x.owner||'—')+'</td><td class="hide-sm">'+Number(x.questions||0)+'</td><td class="hide-sm">'+Number(x.attempts||0)+'</td>'+
         '<td><span class="badge '+(String(x.status)==='OPEN'?'good':'')+'">'+esc(x.status||'—')+'</span></td>'+
-        '<td class="muted">'+esc(adminDate(x.created_at))+'</td>'+
+        '<td class="muted hide-sm">'+esc(adminDate(x.created_at))+'</td>'+
         '<td class="admin-row-actions"><button class="btn ghost" onclick="adminExamSubmissions('+Number(x.id)+')">Submissions</button>'+
         '<button class="btn danger" onclick="delAPI(\'/api/admin/exams/'+Number(x.id)+'\',\'Exam deleted\')">Delete</button></td></tr>').join(''):'<tr><td colspan="7">No exams yet.</td></tr>')+
       '</tbody></table></div>';
@@ -1673,13 +1673,13 @@ async function adminSubmissions(){
     if(S.adminExamFilter)rows=rows.filter(x=>Number(x.exam_id)===Number(S.adminExamFilter));
     const filterLine=S.adminExamFilter?'<div class="admin-filter">Showing one exam. <button class="btn ghost" onclick="S.adminExamFilter=null;adminSubmissions()">Show all</button></div>':'';
     r.innerHTML=filterLine+'<div class="admin-summary"><b>'+rows.length+'</b> <span class="muted">attempts</span></div>'+
-      '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>Taker</th><th>Exam</th><th>Status</th><th>Score</th><th>Started</th><th>Submitted</th></tr></thead><tbody>'+
+      '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>Taker</th><th class="hide-sm">Exam</th><th>Status</th><th>Score</th><th class="hide-sm">Started</th><th class="hide-sm">Submitted</th></tr></thead><tbody>'+
       (rows.length?rows.map(x=>'<tr><td><b>'+esc(x.taker_name||'—')+'</b></td>'+
-        '<td>'+esc(x.exam_title||'—')+'</td>'+
+        '<td class="hide-sm">'+esc(x.exam_title||'—')+'</td>'+
         '<td><span class="badge '+(String(x.status)==='SUBMITTED'?'good':'')+'">'+esc(x.status||'—')+'</span></td>'+
         '<td>'+(x.score===null||x.score===undefined?'—':esc(String(x.score)))+'</td>'+
-        '<td class="muted">'+esc(adminDate(x.started_at))+'</td>'+
-        '<td class="muted">'+esc(adminDate(x.submitted_at))+'</td></tr>').join(''):'<tr><td colspan="6">No submissions yet.</td></tr>')+
+        '<td class="muted hide-sm">'+esc(adminDate(x.started_at))+'</td>'+
+        '<td class="muted hide-sm">'+esc(adminDate(x.submitted_at))+'</td></tr>').join(''):'<tr><td colspan="6">No submissions yet.</td></tr>')+
       '</tbody></table></div>';
   }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load submissions')+'</div>'}
 }
@@ -1689,11 +1689,11 @@ async function adminActivity(){
     const d=await api('/api/admin/activity');
     const rows=d.activity||[];
     r.innerHTML='<div class="admin-summary"><b>'+rows.length+'</b> <span class="muted">recent actions</span></div>'+
-      '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Target</th></tr></thead><tbody>'+
+      '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>When</th><th>Who</th><th>Action</th><th class="hide-sm">Target</th></tr></thead><tbody>'+
       (rows.length?rows.map(x=>'<tr><td class="muted">'+esc(adminDate(x.created_at))+'</td>'+
         '<td>'+esc(x.actor||'system')+'</td>'+
         '<td><span class="badge">'+esc(String(x.action||'').replace(/_/g,' '))+'</span></td>'+
-        '<td class="muted">'+esc((x.entity_type||'')+(x.entity_id?' #'+x.entity_id:''))+'</td></tr>').join(''):'<tr><td colspan="4">Nothing recorded yet.</td></tr>')+
+        '<td class="muted hide-sm">'+esc((x.entity_type||'')+(x.entity_id?' #'+x.entity_id:''))+'</td></tr>').join(''):'<tr><td colspan="4">Nothing recorded yet.</td></tr>')+
       '</tbody></table></div>';
   }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load activity')+'</div>'}
 }
@@ -1806,12 +1806,12 @@ async function loadAccounts(options={}){
     const accounts=d.accounts||[];
     S.accounts=accounts;
     r.innerHTML='<div class="admin-summary"><b>'+accounts.length+'</b> <span class="muted">accounts</span></div>'+
-      '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>Account</th><th>Phone</th><th>Role</th><th>Status</th><th>Joined</th><th></th></tr></thead><tbody>'+
+      '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>Account</th><th class="hide-sm">Phone</th><th>Role</th><th class="hide-sm">Status</th><th class="hide-sm">Joined</th><th></th></tr></thead><tbody>'+
       (accounts.length?accounts.map(a=>'<tr><td><b>'+esc(a.display_name||a.username||'Unnamed')+'</b><small class="muted"> '+(a.username?'@'+esc(a.username):'')+'</small></td>'+
-        '<td dir="ltr">'+esc(a.phone||'—')+'</td>'+
+        '<td dir="ltr" class="hide-sm">'+esc(a.phone||'—')+'</td>'+
         '<td><span class="badge '+(Number(a.is_super_admin)===1||String(a.role)==='ADMIN'?'good':'')+'">'+esc(Number(a.is_super_admin)===1?'ADMIN':(a.role||'CREATOR'))+'</span></td>'+
-        '<td>'+esc(a.status||'—')+'</td>'+
-        '<td class="muted">'+esc(adminDate(a.created_at))+'</td>'+
+        '<td class="hide-sm">'+esc(a.status||'—')+'</td>'+
+        '<td class="muted hide-sm">'+esc(adminDate(a.created_at))+'</td>'+
         '<td class="admin-row-actions"><button class="btn ghost" onclick="resetAccount('+Number(a.id)+')">Reset password</button>'+
         '<button class="btn ghost" onclick="endSession('+Number(a.id)+')">End session</button>'+
         '<button class="btn danger" onclick="deleteAccount('+Number(a.id)+')">Delete</button></td></tr>').join(''):'<tr><td colspan="6">No accounts yet.</td></tr>')+
