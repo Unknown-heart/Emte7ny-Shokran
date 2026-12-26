@@ -19,7 +19,7 @@ Object.assign(UI_AR,{
 
 
 Object.assign(UI_AR,{
-"Search...":"ابحث...","Search everything":"ابحث في كل شيء","Open navigation menu":"فتح قائمة التنقل","Menu":"القائمة","Install App":"تثبيت التطبيق","CLASS":"الفصل","Dashboard":"الرئيسية","Exam Center":"مركز الامتحانات","Class Chat":"شات الفصل","Teacher Chat":"شات المدرسين","Admin Center":"مركز الإدارة","Teacher Center":"مركز المدرس","Settings":"الإعدادات","Report Bug":"الإبلاغ عن مشكلة","Developers":"المطورون","Log out":"تسجيل الخروج","Login":"تسجيل الدخول","Activation Key":"مفتاح التفعيل","امتحني شكرا":"مساعد امتحني شكرا","Light mode":"الوضع الفاتح","Dark mode":"الوضع الداكن","English":"الإنجليزية","Arabic":"العربية","Administrator — all permissions":"مدير — كل الصلاحيات","Super Admin":"المشرف الأعلى","Class role":"دور الفصل","System access":"صلاحية النظام","General":"عام","ONLINE":"متصل","View":"عرض","Open AI":"فتح مساعد B4","No announcements.":"لا توجد إعلانات حتى الآن.","No subjects.":"لا توجد مواد حتى الآن.","No resources.":"لا توجد مصادر حتى الآن.","No exams.":"لا توجد امتحانات حتى الآن.","No developers added yet.":"لم تتم إضافة مطورين حتى الآن.","Loading B4":"جارٍ تحميل B4","No exam activity yet.":"لا توجد أنشطة امتحانات حتى الآن.","No activity yet.":"لا توجد أنشطة حتى الآن.","No reports yet":"لا توجد بلاغات حتى الآن","New bug reports will appear here.":"ستظهر البلاغات الجديدة هنا.","Main Dev":"المطور الرئيسي","Frontend Developer":"مطور الواجهة الأمامية","No file attached":"لا يوجد ملف مرفق","No file selected":"لم يتم اختيار ملف","No items yet.":"لا توجد عناصر حتى الآن.","No student submissions yet.":"لا توجد تسليمات من الطلاب حتى الآن.","No one has this badge":"لا أحد يمتلك هذه الشارة","No accounts found.":"لم يتم العثور على حسابات.","No activation keys yet.":"لا توجد مفاتيح تفعيل حتى الآن.","No submissions yet.":"لا توجد تسليمات حتى الآن.","Save changes":"حفظ التغييرات","Create account":"إنشاء حساب","Forgot my password":"نسيت كلمة المرور","Continue with Google":"المتابعة باستخدام Google","Forgot password?":"نسيت كلمة المرور؟","or":"أو","Replying to":"الرد على","message":"رسالة","Not sent":"لم يتم الإرسال","Seen by everyone":"تمت مشاهدته من الجميع","Delivered to everyone":"تم تسليمه للجميع","Sent":"تم الإرسال","New notification":"إشعار جديد","The website is currently available to everyone.":"الموقع متاح حاليًا للجميع.","Visitors are blocked. Super Admin access remains available.":"تم منع دخول الزوار. يظل دخول المشرف الأعلى متاحًا.","Site is Locked":"الموقع مقفول","Site is Open":"الموقع مفتوح","Visitor message":"رسالة الزوار","Lock message":"رسالة القفل","Open link ↗":"فتح الرابط ↗","Open profile ↗":"فتح الملف الشخصي ↗","Open file ↗":"فتح الملف ↗","Current file:":"الملف الحالي:","No file":"لا يوجد ملف","General":"عام","Standard":"عادي","Unknown user":"مستخدم غير معروف","Unnamed account":"حساب بدون اسم","Unknown error":"خطأ غير معروف","Could not send the verification code":"تعذّر إرسال رمز التحقق","Enter your Gmail address":"أدخل عنوان Gmail الخاص بك","Please log in first":"من فضلك سجّل الدخول أولًا","Could not open the install prompt":"تعذّر فتح نافذة التثبيت","Website temporarily locked":"الموقع مغلق مؤقتًا","Exam unlocked — press Full Screen to continue.":"تم فتح الامتحان — اضغط على ملء الشاشة للمتابعة.","Your exam has been unlocked":"تم فتح امتحانك","All notifications marked as read ✓":"تم تحديد كل الإشعارات كمقروءة ✓","Read notifications deleted":"تم حذف الإشعارات المقروءة"
+"Search...":"ابحث...","Search everything":"ابحث في كل شيء","Open navigation menu":"فتح قائمة التنقل","Menu":"القائمة","Install App":"تثبيت التطبيق","CLASS":"الفصل","Dashboard":"الرئيسية","Exam Center":"مركز الامتحانات","Class Chat":"شات الفصل","Teacher Chat":"شات المدرسين","Admin Center":"مركز الإدارة","Teacher Center":"مركز المدرس","Settings":"الإعدادات","Report Bug":"الإبلاغ عن مشكلة","Developers":"المطورون","Log out":"تسجيل الخروج","Login":"تسجيل الدخول","Activation Key":"مفتاح التفعيل","امتحني شكرا":"امتحني شكرا","Light mode":"الوضع الفاتح","Dark mode":"الوضع الداكن","English":"الإنجليزية","Arabic":"العربية","Administrator — all permissions":"مدير — كل الصلاحيات","Super Admin":"المشرف الأعلى","Class role":"دور الفصل","System access":"صلاحية النظام","General":"عام","ONLINE":"متصل","View":"عرض","Open AI":"فتح مساعد B4","No announcements.":"لا توجد إعلانات حتى الآن.","No subjects.":"لا توجد مواد حتى الآن.","No resources.":"لا توجد مصادر حتى الآن.","No exams.":"لا توجد امتحانات حتى الآن.","No developers added yet.":"لم تتم إضافة مطورين حتى الآن.","Loading B4":"جارٍ تحميل B4","No exam activity yet.":"لا توجد أنشطة امتحانات حتى الآن.","No activity yet.":"لا توجد أنشطة حتى الآن.","No reports yet":"لا توجد بلاغات حتى الآن","New bug reports will appear here.":"ستظهر البلاغات الجديدة هنا.","Main Dev":"المطور الرئيسي","Frontend Developer":"مطور الواجهة الأمامية","No file attached":"لا يوجد ملف مرفق","No file selected":"لم يتم اختيار ملف","No items yet.":"لا توجد عناصر حتى الآن.","No student submissions yet.":"لا توجد تسليمات من الطلاب حتى الآن.","No one has this badge":"لا أحد يمتلك هذه الشارة","No accounts found.":"لم يتم العثور على حسابات.","No activation keys yet.":"لا توجد مفاتيح تفعيل حتى الآن.","No submissions yet.":"لا توجد تسليمات حتى الآن.","Save changes":"حفظ التغييرات","Create account":"إنشاء حساب","Forgot my password":"نسيت كلمة المرور","Continue with Google":"المتابعة باستخدام Google","Forgot password?":"نسيت كلمة المرور؟","or":"أو","Replying to":"الرد على","message":"رسالة","Not sent":"لم يتم الإرسال","Seen by everyone":"تمت مشاهدته من الجميع","Delivered to everyone":"تم تسليمه للجميع","Sent":"تم الإرسال","New notification":"إشعار جديد","The website is currently available to everyone.":"الموقع متاح حاليًا للجميع.","Visitors are blocked. Super Admin access remains available.":"تم منع دخول الزوار. يظل دخول المشرف الأعلى متاحًا.","Site is Locked":"الموقع مقفول","Site is Open":"الموقع مفتوح","Visitor message":"رسالة الزوار","Lock message":"رسالة القفل","Open link ↗":"فتح الرابط ↗","Open profile ↗":"فتح الملف الشخصي ↗","Open file ↗":"فتح الملف ↗","Current file:":"الملف الحالي:","No file":"لا يوجد ملف","General":"عام","Standard":"عادي","Unknown user":"مستخدم غير معروف","Unnamed account":"حساب بدون اسم","Unknown error":"خطأ غير معروف","Could not send the verification code":"تعذّر إرسال رمز التحقق","Enter your Gmail address":"أدخل عنوان Gmail الخاص بك","Please log in first":"من فضلك سجّل الدخول أولًا","Could not open the install prompt":"تعذّر فتح نافذة التثبيت","Website temporarily locked":"الموقع مغلق مؤقتًا","Exam unlocked — press Full Screen to continue.":"تم فتح الامتحان — اضغط على ملء الشاشة للمتابعة.","Your exam has been unlocked":"تم فتح امتحانك","All notifications marked as read ✓":"تم تحديد كل الإشعارات كمقروءة ✓","Read notifications deleted":"تم حذف الإشعارات المقروءة"
 });
 
 Object.assign(UI_AR,{
@@ -30,7 +30,441 @@ Object.assign(UI_AR,{
 "Developers":"المطورون","The people behind امتحني شكرا.":"الناس اللي بيعملوا امتحني شكرا.","Joined":"انضم","Profile":"الملف الشخصي","Team member":"عضو الفريق","No link yet":"لا يوجد رابط","Choose a photo and crop it":"اختر صورة واقصها","Photo ready":"الصورة جاهزة كده","Adjust":"تعديل القص","Crop the photo":"اقص الصورة","Use photo":"استخدم الصورة","No developers yet":"لا يوجد مطورون بعد","The team shows up here as soon as it is added.":"الفريق هيظهر هنا أول ما يتضاف.","Add developer":"إضافة مطور","Edit developer":"تعديل مطور","Title / Role":"المسمى / الدور","Title / Role 2":"المسمى / الدور 2","Profile / Discord / GitHub link":"رابط الملف الشخصي / Discord / GitHub","Save developer":"حفظ","Open profile ↗":"فتح الملف الشخصي ↗","The people behind the site":"الناس اللي بيعملوا الموقع","Name, title, photo and profile link. What you add here appears on the Developers page.":"الاسم والمسمى والصورة والرابط. اللي تضيفه هنا يظهر في صفحة المطورين.","The people behind the site, shown on the Developers page.":"الناس اللي بيعملوا الموقع، بيظهروا في صفحة المطورين.","Photo":"الصورة"
 });
 
+Object.assign(UI_AR,{
+"Home": "الرئيسية",
+"My exams": "امتحاناتي",
+"My results": "نتائجي",
+"Admin center": "مركز الإدارة",
+"Report bug": "الإبلاغ عن مشكلة",
+"Developers": "المطورون",
+"Settings": "الإعدادات",
+"Exams": "الامتحانات",
+"More": "المزيد",
+"Beta Version": "نسخة تجريبية",
+"Menu": "القائمة",
+"Open navigation menu": "فتح قائمة التنقل",
+"Active": "متاح",
+"Super Admin": "المشرف الأعلى",
+"CLASS": "الفصل",
+"Create an exam and share one link. Anyone with the link types their name and takes it - no account needed.": "اعمل امتحان وشارك لينك واحد. أي حد عنده اللينك يكتب اسمه ويدخل الامتحان، من غير حساب.",
+"Take an exam": "ادخل امتحان",
+"Open the link your examiner sent you, or type the exam code.": "افتح اللينك اللي المستر بعتهولك، أو اكتب كود الامتحان.",
+"Exam code": "كود الامتحان",
+"Create exams": "اعمل امتحانات",
+"Build an exam and share one link. See every submission and score.": "اعمل امتحان وشارك لينك واحد. شوف كل تسليم ودرجته.",
+"Create Exam": "اعمل امتحان",
+"＋ New exam": "＋ امتحان جديد",
+"⌘ Developers": "⌘ المطورون",
+"No exams yet. Create your first one.": "مفيش امتحانات لسه. اعمل أول واحد.",
+"Create an exam, share its link, and review what comes back.": "اعمل امتحان، شارك لينكه، وراجع اللي رجع.",
+"e.g. K7QM3P": "مثال: K7QM3P",
+"Exam activity · Live · Tap any log for details": "نشاط الامتحانات · مباشر · دوس على أي سجل للتفاصيل",
+"Overview": "نظرة عامة",
+"Accounts": "الحسابات",
+"Submissions": "التسليمات",
+"Reports": "البلاغات",
+"Activity": "النشاط",
+"Every account, exam and submission on the site.": "كل الحسابات والامتحانات والتسليمات على الموقع.",
+"admin": "مشرف",
+"open now": "شغال دلوقتي",
+"finished": "خلص",
+"Codes sent (24h)": "أكواد اتبعتت (24 ساعة)",
+"WhatsApp verification": "تأكيد واتساب",
+"Jump to": "روح لـ",
+"Last 24 hours": "آخر 24 ساعة",
+"Open activity": "افتح النشاط",
+"events": "أحداث",
+"activity": "نشاط",
+"accounts": "حسابات",
+"exams": "امتحانات",
+"attempts": "محاولات",
+"recent actions": "آخر الإجراءات",
+"Every creator and admin account.": "كل حسابات المنشئين والمشرفين.",
+"Every exam on the site, whoever made it.": "كل امتحان على الموقع، مهما كان صاحبه.",
+"Every attempt, newest first.": "كل المحاولات، الأحدث الأول.",
+"What happened on the site, newest first.": "اللي حصل على الموقع، الأحدث الأول.",
+"User reports sent from the site.": "بلاغات المستخدمين اللي اتبعتت من الموقع.",
+"Account": "الحساب",
+"Phone": "الرقم",
+"Role": "الدور",
+"Owner": "صاحب الامتحان",
+"Created": "اتعمل",
+"Taker": "الطالب",
+"Score": "الدرجة",
+"Started": "بدأ",
+"Submitted": "اتسلّم",
+"When": "إمتى",
+"Who": "مين",
+"Action": "الإجراء",
+"Target": "الهدف",
+"End session": "إنهاء الجلسة",
+"Nothing recorded yet.": "مفيش حاجة متسجلة لسه.",
+"Delete Submission": "حذف التسليم",
+"OPEN": "مفتوح",
+"IN PROGRESS": "قيد المعالجة",
+"RESOLVED": "تم الحل",
+"ACTIVE": "نشط",
+"ADMIN": "مشرف",
+"CREATOR": "منشئ",
+"TAKER": "طالب",
+"DEVELOPER": "مطور",
+"NEW EXAM": "امتحان جديد",
+"DRAFT": "مسودة",
+"CLOSED": "مقفول",
+"SUBMITTED": "اتسلّم",
+"STARTED": "بدأ",
+"LOCKED": "مقفول",
+"REVIEWED": "اتصحح",
+"SUPER ADMIN • SYSTEM": "المشرف الأعلى • النظام",
+"Not linked": "غير مربوط",
+"LOGIN": "تسجيل دخول",
+"LOGOUT": "تسجيل خروج",
+"SIGNUP": "حساب جديد",
+"SESSION ENDED": "جلسة انتهت",
+"SESSION_ENDED": "جلسة انتهت",
+"EXAM CREATED": "امتحان اتعمل",
+"EXAM_CREATED": "امتحان اتعمل",
+"EXAM UPDATED": "امتحان اتعدل",
+"EXAM_UPDATED": "امتحان اتعدل",
+"EXAM DELETED": "امتحان اتمسح",
+"EXAM_DELETED": "امتحان اتمسح",
+"EXAM SUBMITTED": "امتحان اتسلّم",
+"EXAM_SUBMITTED": "امتحان اتسلّم",
+"EXAM LOCKED": "امتحان اتقفل",
+"EXAM_LOCKED": "امتحان اتقفل",
+"EXAM UNLOCKED": "امتحان اتفتح",
+"EXAM_UNLOCKED": "امتحان اتفتح",
+"EXAM SUBMISSION DELETED": "تسليم اتمسح",
+"EXAM_SUBMISSION_DELETED": "تسليم اتمسح",
+"BUG REPORT CREATED": "بلاغ جديد",
+"BUG_REPORT_CREATED": "بلاغ جديد",
+"BUG REPORT DELETED": "بلاغ اتمسح",
+"BUG_REPORT_DELETED": "بلاغ اتمسح",
+"BUG REPORT STATUS CHANGED": "حالة بلاغ اتغيرت",
+"BUG_REPORT_STATUS_CHANGED": "حالة بلاغ اتغيرت",
+"DEVELOPER CREATED": "مطور اتضاف",
+"DEVELOPER_CREATED": "مطور اتضاف",
+"DEVELOPER UPDATED": "مطور اتعدل",
+"DEVELOPER_UPDATED": "مطور اتعدل",
+"DEVELOPER DELETED": "مطور اتمسح",
+"DEVELOPER_DELETED": "مطور اتمسح",
+"DEVELOPER BANNER UPDATED": "بانر المطورين اتعدل",
+"DEVELOPER_BANNER_UPDATED": "بانر المطورين اتعدل",
+"ACCOUNT CREATED": "حساب اتعمل",
+"ACCOUNT_CREATED": "حساب اتعمل",
+"ACCOUNT DELETED": "حساب اتمسح",
+"ACCOUNT_DELETED": "حساب اتمسح",
+"PERMISSIONS CHANGED": "صلاحيات اتغيرت",
+"PERMISSIONS_CHANGED": "صلاحيات اتغيرت",
+"GRADE UPDATED": "تصحيح اتعدل",
+"GRADE_UPDATED": "تصحيح اتعدل",
+"WHATSAPP PAIRED": "واتساب اتربط",
+"WHATSAPP_PAIRED": "واتساب اتربط",
+"system": "النظام",
+"Before you start": "قبل ما تبدأ",
+"Stay on this screen. If you leave, your attempt locks and your examiner has to unlock it. Your answers save as you type.": "خليك في الشاشة دي. لو خرجت، محاولتك هتتقفل ولازم صاحب الامتحان يفتحها. إجاباتك بتتحفظ وانت بتكتب.",
+"Your name": "اسمك",
+"Start exam": "ابدأ الامتحان",
+"How it works": "إزاي بيشتغل",
+"MCQ and True/False are graded automatically.": "الاختيار من متعدد وصح/غلط بيتصححوا لوحدهم.",
+"Short and Long answers are marked by your examiner.": "الإجابات القصيرة والطويلة بيصححها صاحب الامتحان.",
+"Your result appears as soon as you submit.": "نتيجتك بتظهر أول ما تسلّم.",
+"Full name": "الاسم بالكامل",
+"Prepare Exam": "تجهيز الامتحان",
+"Enter Full Screen before starting your attempt.": "ادخل ملء الشاشة قبل ما تبدأ.",
+"Press the button below to show the exam in Full Screen. Close any floating windows and leave Split Screen before continuing.": "دوس الزرار اللي تحت عشان الامتحان يفتح في ملء الشاشة. اقفل أي نافذة عايمة واطلع من تقسيم الشاشة قبل ما تكمل.",
+"Ready to start?": "جاهز تبدأ؟",
+"EXAM CENTER": "مركز الامتحانات",
+"Take Exam": "ادخل الامتحان",
+"Your answer": "إجابتك",
+"Write your long answer here…": "اكتب إجابتك الطويلة هنا…",
+"Or send a photo of your handwritten answer": "أو ابعت صورة لإجابتك المكتوبة بخط إيدك",
+"Open camera & take photo": "افتح الكاميرا وصوّر",
+"No photo uploaded yet": "مفيش صورة اترفعت لسه",
+"Your answers are saved when you submit the exam. Short and Long answers will be reviewed by the teacher.": "إجاباتك بتتحفظ لما تسلّم الامتحان. الإجابات القصيرة والطويلة هيراجعها صاحب الامتحان.",
+"True": "صح",
+"False": "غلط",
+"No time limit": "من غير وقت محدد",
+"Time left": "الوقت الباقي",
+"Time is up": "الوقت خلص",
+"Submit exam": "سلّم الامتحان",
+"Submit": "تسليم",
+"Skip": "تخطي",
+"Next": "التالي",
+"Previous": "السابق",
+"Review what you submitted and what was marked correct or incorrect.": "راجع اللي سلّمته وإيه اللي اتصحح صح أو غلط.",
+"No answer": "مفيش إجابة",
+"Teacher answer": "إجابة المستر",
+"Correct — no correction needed": "صح، مش محتاج تصحيح",
+"Wrong answer": "إجابة غلط",
+"Correct answer": "الإجابة الصح",
+"Your answer:": "إجابتك:",
+"Points": "الدرجة",
+"View answers": "شوف الإجابات",
+"Continue exam": "كمّل الامتحان",
+"Open exam": "افتح الامتحان",
+"Exam Closed": "الامتحان مقفول",
+"Exam Already Open": "الامتحان مفتوح بالفعل",
+"This attempt is active on another device.": "المحاولة دي شغالة على جهاز تاني.",
+"Edit exam": "تعديل الامتحان",
+"Title": "العنوان",
+"Description": "الوصف",
+"Deadline": "الموعد النهائي",
+"Time limit (minutes)": "مدة الامتحان (دقايق)",
+"Questions": "الأسئلة",
+"Add questions from the bottom": "ضيف الأسئلة من تحت",
+"Set correct": "حدد الصح",
+"＋ Add question": "＋ ضيف سؤال",
+"Write the question...": "اكتب السؤال...",
+"Option A": "اختيار أ",
+"Option B": "اختيار ب",
+"Option C": "اختيار ج",
+"Option D": "اختيار د",
+"Optional": "اختياري",
+"Increase value": "زيادة",
+"Decrease value": "تقليل",
+"Remove": "شيل",
+"Type": "النوع",
+"Choose date": "اختار تاريخ",
+"Classic": "عادي",
+"Timed": "بالوقت",
+"Exam Link": "لينك الامتحان",
+"Copy this link and send it to your students.": "انسخ اللينك ده وابعته للطلبة.",
+"Exam link copied ✓": "لينك الامتحان اتنسخ ✓",
+"Confirm action": "تأكيد الإجراء",
+"Confirm": "تأكيد",
+"Cancel": "إلغاء",
+"Done": "تم",
+"Close": "قفل",
+"Delete this developer?": "حذف المطور ده؟",
+"Delete report": "حذف البلاغ",
+"Could not load the sender": "مش قادر أجيب بيانات المرسل",
+"WhatsApp sender": "مرسل واتساب",
+"The number that sends the codes.": "الرقم اللي بيبعت الأكواد.",
+"Sender": "المرسل",
+"Connected": "متصل",
+"Not connected": "غير متصل",
+"Paired, reconnecting": "متربط، بيحاول يتوصل تاني",
+"Provider:": "المزود:",
+"Number:": "الرقم:",
+"Refresh": "تحديث",
+"Stub sender: codes are logged, nothing leaves the machine.": "مرسل تجريبي: الأكواد بتتكتب في لوج السيرفر بس، مفيش حاجة بتطلع.",
+"This provider only writes codes to the server log, nothing is sent to WhatsApp. Set WHATSAPP_PROVIDER=baileys and WHATSAPP_PHONE in .env to send for real.": "المزود ده بيكتب الأكواد في لوج السيرفر بس، مفيش حاجة بتتبعت على واتساب. حط WHATSAPP_PROVIDER=baileys و WHATSAPP_PHONE في .env عشان يبعت فعلاً.",
+"Pair a number": "اربط رقم",
+"Pairing is done once. Scan a QR code from WhatsApp, or ask for a pairing code to type.": "الربط مرة واحدة. امسح QR من واتساب، أو اطلب كود تكتبه.",
+"Show QR code": "وريني QR",
+"Use a pairing code": "استخدم كود الربط",
+"Pair WhatsApp": "ربط واتساب",
+"Getting a QR code from WhatsApp…": "بجيب QR من واتساب…",
+"Scan this code": "امسح الكود ده",
+"WhatsApp pairing QR code": "كود QR لربط واتساب",
+"Open WhatsApp on the number you want to link.": "افتح واتساب على الرقم اللي عايز تربطه.",
+"Settings → Linked devices → Link a device.": "الإعدادات ← الأجهزة المرتبطة ← ربط جهاز.",
+"Point the phone camera at the code above.": "وجّه كاميرا الموبايل على الكود اللي فوق.",
+"The code is replaced every few seconds. If it stops working, press Refresh.": "الكود بيتغير كل شوية. لو وقف، دوس تحديث.",
+"Use a pairing code instead": "استخدم كود الربط بدلًا من كده",
+"Use a QR code instead": "استخدم QR بدلًا من كده",
+"This number is already connected. There is nothing to scan.": "الرقم ده متصل بالفعل. مفيش حاجة تمسحها.",
+"Could not get a QR code": "مش قادر أجيب كود QR",
+"Check that WHATSAPP_PROVIDER=baileys and WHATSAPP_PHONE are set in .env, then read the server log for the reason.": "اتأكد إن WHATSAPP_PROVIDER=baileys و WHATSAPP_PHONE متظبطين في .env، وبص على لوج السيرفر تعرف السبب.",
+"Pairing code": "كود الربط",
+"Copy code": "انسخ الكود",
+"Copied ✓": "اتنسخ ✓",
+"Settings → Linked devices → Link with phone number.": "الإعدادات ← الأجهزة المرتبطة ← الربط برقم الموبايل.",
+"Type the code above. It expires after a few minutes.": "اكتب الكود اللي فوق. بيخلص بعد كام دقيقة.",
+"This number is already paired. There is nothing to type.": "الرقم ده متربط بالفعل. مفيش حاجة تكتبها.",
+"Could not start pairing": "مش قادر أبدأ الربط",
+"Could not get the QR code": "مش قادر أجيب كود QR",
+"the number": "الرقم",
+"A code was just sent to this number. Give it a moment before asking for another one.": "الكود اتبعت للرقم ده حالًا. استنى شوية قبل ما تطلب واحد تاني.",
+"Account is not active": "الحساب مش مفعّل",
+"Account not found": "الحساب مش موجود",
+"Add at least one question": "ضيف سؤال واحد على الأقل",
+"Add at least one valid question": "ضيف سؤال صحيح واحد على الأقل",
+"Authentication check failed": "فشل التحقق من الهوية",
+"Authorization check failed": "فشل التحقق من الصلاحية",
+"Choose a banner image first": "اختار صورة بانر الأول",
+"Choose a photo first": "اختار صورة الأول",
+"Correct answer must be one of the MCQ options": "الإجابة الصح لازم تكون واحدة من اختيارات السؤال",
+"Could not change the password": "مش قادر أغيّر كلمة السر",
+"Could not check the code": "مش قادر أتأكد من الكود",
+"Could not create the account": "مش قادر أعمل الحساب",
+"Could not delete this exam submission": "مش قادر أحذف التسليم ده",
+"Could not load class data": "مش قادر أجيب بيانات الفصل",
+"Could not load exam logs": "مش قادر أجيب سجلات الامتحانات",
+"Could not load the exam mode": "مش قادر أجيب نظام وقت الامتحان",
+"Could not load the numbers": "مش قادر أجيب الأرقام",
+"Could not lock this exam attempt": "مش قادر أقفل المحاولة دي",
+"Could not move to the next question": "مش قادر أنقل للسؤال اللي بعده",
+"Could not record exam security event": "مش قادر أسجل حدث أمان الامتحان",
+"Could not save exam answers": "مش قادر أحفظ إجابات الامتحان",
+"Could not save notification settings": "مش قادر أحفظ إعدادات الإشعارات",
+"Could not save the exam mode": "مش قادر أحفظ نظام وقت الامتحان",
+"Could not send the code": "مش قادر أبعت الكود",
+"Could not send the code right now. Try again in a moment.": "مش قادر أبعت الكود دلوقتي. جرب تاني بعد شوية.",
+"Could not send the report": "مش قادر أبعت البلاغ",
+"Could not start this exam": "مش قادر أبدأ الامتحان ده",
+"Could not submit the exam": "مش قادر أسلّم الامتحان",
+"Could not sync the Exam Center": "مش قادر أزامن مركز الامتحانات",
+"Could not unlock this exam attempt": "مش قادر أفتح المحاولة دي",
+"Current password is incorrect": "كلمة السر الحالية غلط",
+"Database connection failed": "فشل الاتصال بقاعدة البيانات",
+"Deadline must be after start time": "الموعد النهائي لازم يكون بعد وقت البداية",
+"Deadline must be after the current time": "الموعد النهائي لازم يكون بعد الوقت الحالي",
+"Developer name is required": "اسم المطور مطلوب",
+"Developer not found": "المطور مش موجود",
+"Display name is too short": "الاسم قصير جدًا",
+"Enter a valid email address or leave it empty": "اكتب بريد صحيح أو سيبه فاضي",
+"Enter your WhatsApp number with the country code": "اكتب رقم واتسابك مع كود الدولة",
+"Enter your phone, username or email": "اكتب رقمك أو اسم المستخدم أو بريدك",
+"Exam already submitted": "الامتحان اتسلّم بالفعل",
+"Exam attempt is locked or no longer editable": "المحاولة مقفولة أو مش قابلة للتعديل",
+"Exam attempt is not active": "المحاولة مش شغالة",
+"Exam attempt not found": "المحاولة مش موجودة",
+"Exam draft is too large": "مسودة الامتحان كبيرة جدًا",
+"Exam has not been submitted yet": "الامتحان ما اتسلّمش لسه",
+"Exam is active on another device": "الامتحان شغال على جهاز تاني",
+"Exam is locked. The exam owner must unlock it before submission.": "الامتحان مقفول. صاحب الامتحان لازم يفتحه قبل التسليم.",
+"Exam not found": "الامتحان مش موجود",
+"Exam state changed. Please reopen the Exam Center.": "حالة الامتحان اتغيرت. افتح مركز الامتحانات تاني.",
+"Exam title and questions are required": "عنوان الامتحان والأسئلة مطلوبين",
+"Exam title is required": "عنوان الامتحان مطلوب",
+"Give every question a time between 1 and 60 minutes": "حدد لكل سؤال وقت بين دقيقة و60 دقيقة",
+"Invalid account": "حساب غير صالح",
+"Invalid answers": "إجابات غير صالحة",
+"Invalid deadline": "موعد غير صالح",
+"Invalid developer": "مطور غير صالح",
+"Invalid exam": "امتحان غير صالح",
+"Invalid exam draft": "مسودة غير صالحة",
+"Invalid exam id": "رقم امتحان غير صالح",
+"Invalid exam or device session": "جلسة امتحان أو جهاز غير صالحة",
+"Invalid grading request": "طلب تصحيح غير صالح",
+"Invalid notification": "إشعار غير صالح",
+"Invalid or duplicate question id. Reload the exam and try again.": "رقم سؤال غير صالح أو مكرر. اعمل تحديث للامتحان وجرب تاني.",
+"Invalid push subscription": "اشتراك إشعارات غير صالح",
+"Invalid report": "بلاغ غير صالح",
+"Invalid report status": "حالة بلاغ غير صالحة",
+"Invalid security event": "حدث أمان غير صالح",
+"Invalid submission": "تسليم غير صالح",
+"Keep the bio and the stack under 300 characters": "خلي الوصف والمهارات أقل من 300 حرف",
+"Keep the name and titles under 120 characters": "خلي الاسم والمسميات أقل من 120 حرف",
+"Login required": "لازم تسجل دخول",
+"Long-answer question not found": "سؤال الإجابة الطويلة مش موجود",
+"MCQ needs at least two options": "سؤال الاختيار من متعدد محتاج اختيارين على الأقل",
+"New password must be at least 8 characters": "كلمة السر الجديدة لازم تكون 8 حروف على الأقل",
+"No account uses that number, username or email": "مفيش حساب بالرقم أو اسم المستخدم أو البريد ده",
+"No exam matches that code": "مفيش امتحان بالكود ده",
+"No exam submission yet": "مفيش تسليم للامتحان ده لسه",
+"Not logged in": "مش مسجل دخول",
+"Only Short and Long answers can be manually graded": "الإجابات القصيرة والطويلة بس هي اللي بتتصحح يدوي",
+"Only Super Admin can delete a Super Admin account": "المشرف الأعلى بس هو اللي يقدر يحذف حساب مشرف أعلى",
+"Only Super Admin can delete exam submissions": "المشرف الأعلى بس هو اللي يقدر يحذف التسليمات",
+"Only exam creators can do that": "منشئي الامتحانات بس هما اللي يقدروا يعملوا كده",
+"Only image and video attachments are allowed": "الصور والفيديوهات بس هي المسموح بيها",
+"Only the exam owner can grade submissions": "صاحب الامتحان بس هو اللي يصحح التسليمات",
+"Only the exam owner can unlock this attempt": "صاحب الامتحان بس هو اللي يفتح المحاولة دي",
+"Password must be at least 8 characters": "كلمة السر لازم تكون 8 حروف على الأقل",
+"Permission check failed": "فشل التحقق من الصلاحية",
+"Permission denied": "مفيش صلاحية",
+"Please describe the problem in 10 to 5000 characters": "اكتب وصف المشكلة في 10 لـ 5000 حرف",
+"Please enter the correct answer": "اكتب الإجابة الصح",
+"Please sign in again": "سجّل الدخول تاني",
+"Please take or choose a photo": "صوّر أو اختار صورة",
+"Push notifications are not configured on the server": "الإشعارات مش متظبطة على السيرفر",
+"Question answer not found": "إجابة السؤال مش موجودة",
+"Report not found": "البلاغ مش موجود",
+"Request a new code": "اطلب كود جديد",
+"Session expired": "الجلسة انتهت",
+"Session expired. Please log in again": "الجلسة انتهت. سجّل الدخول تاني",
+"Some removed questions already have student answers. Keep those questions in the exam to preserve submissions.": "فيه أسئلة اتشالت ليها إجابات طلبة. سيبها في الامتحان عشان التسليمات متضيعش.",
+"Student did not submit an answer": "الطالب ما سلّمش إجابة",
+"Submission not found": "التسليم مش موجود",
+"Super Admin access required": "محتاج صلاحية المشرف الأعلى",
+"That account has no WhatsApp number saved. Ask the site admin for help.": "الحساب ده مفيش رقم واتساب محفوظ. كلم مشرف الموقع.",
+"That code has expired. Request a new one.": "الكود ده انتهى. اطلب واحد جديد.",
+"That code is not correct": "الكود مش صح",
+"That display name is already in use": "الاسم ده مستخدم بالفعل",
+"That name has already submitted this exam": "الاسم ده سلّم الامتحان ده بالفعل",
+"That number already has an account. Sign in instead.": "الرقم ده ليه حساب بالفعل. سجّل دخول بدل كده.",
+"That username, email or number is already taken": "اسم المستخدم أو البريد أو الرقم ده مستخدم بالفعل",
+"The WhatsApp sender is not connected yet, so codes cannot be sent. The site owner has to pair it once.": "مرسل واتساب مش متوصل لسه، فالأكواد مش هتتبعت. صاحب الموقع لازم يربطه مرة واحدة.",
+"The database is empty and database/schema.sql was not found. Import it first: mysql -u USER -p DATABASE < database/schema.sql": "قاعدة البيانات فاضية وملف database/schema.sql مش موجود. استورده الأول.",
+"The link must start with http:// or https://": "اللينك لازم يبدأ بـ http:// أو https://",
+"The teacher grade was not saved": "درجة المستر ما اتحفظتش",
+"The two passwords do not match": "كلمتا السر مش زي بعض",
+"This attempt is no longer active": "المحاولة دي مش شغالة خلاص",
+"This attempt is not locked": "المحاولة دي مش مقفولة",
+"This exam does not use per-question timing": "الامتحان ده مش شغال بنظام وقت لكل سؤال",
+"This exam is active on another device.": "الامتحان شغال على جهاز تاني.",
+"This exam is already being opened for that name. Reload and try again.": "الامتحان بيتفتح للاسم ده دلوقتي. اعمل تحديث وجرب تاني.",
+"This exam is already open on another device for that name. Continue on the device where it was started.": "الامتحان مفتوح على جهاز تاني بنفس الاسم. كمّل من الجهاز اللي بدأ عليه.",
+"This exam is closed. You cannot start or submit it now.": "الامتحان مقفول. مش هتقدر تبدأه أو تسلّمه دلوقتي.",
+"This exam is locked or no longer editable": "الامتحان مقفول أو مش قابل للتعديل",
+"This exam is not open yet.": "الامتحان لسه مفتحش.",
+"This number asked for too many codes. Try again in a few minutes.": "الرقم ده طلب أكواد كتير. جرب تاني بعد كام دقيقة.",
+"Time is over. The exam was submitted automatically.": "الوقت خلص. الامتحان اتسلّم لوحده.",
+"Too many attempts on that code. Request a new one.": "محاولات كتير على الكود ده. اطلب واحد جديد.",
+"True/False questions must have TRUE or FALSE as the correct answer": "سؤال صح/غلط لازم تكون إجابته TRUE أو FALSE",
+"Type your name before starting": "اكتب اسمك قبل ما تبدأ",
+"Username: 3 to 32 characters, lowercase English letters, digits, underscore or hyphen only": "اسم المستخدم: من 3 لـ 32 حرف، حروف إنجليزي صغيرة وأرقام و_ و- بس",
+"Wrong number, username, email or password": "الرقم أو اسم المستخدم أو البريد أو كلمة السر غلط",
+"You can only manage your own exams": "تقدر تدير امتحاناتك بس",
+"You cannot delete your own account": "مش هتقدر تحذف حسابك",
+"Request failed": "الطلب فشل",
+"Could not load reports": "مش قادر أجيب البلاغات",
+"Could not update the report": "مش قادر أحدّث البلاغ",
+"Could not delete the report": "مش قادر أحذف البلاغ",
+"Report updated ✓": "البلاغ اتحدّث ✓",
+"Report deleted ✓": "البلاغ اتمسح ✓",
+"Could not load activity": "مش قادر أجيب النشاط",
+"Could not load the reports": "مش قادر أجيب البلاغات",
+"Only Super Admin can delete reports": "المشرف الأعلى بس هو اللي يقدر يحذف البلاغات",
+"Permanently delete this report and its attachments? This cannot be undone.": "حذف البلاغ ده نهائيًا مع مرفقاته؟ مفيش رجوع بعد كده.",
+"Permanently delete this student submission and its saved answers? This cannot be undone.": "حذف تسليم الطالب ده وإجاباته نهائيًا؟ مفيش رجوع بعد كده.",
+"Submission deleted ✓": "التسليم اتمسح ✓",
+"Could not delete the submission": "مش قادر أحذف التسليم",
+"Exam unlocked ✓": "الامتحان اتفتح ✓",
+"Unlock this exam attempt for the student?": "تفتح محاولة الامتحان دي للطالب؟",
+"Unlock this exam for the student? The student will receive a fresh attempt timer.": "تفتح الامتحان ده للطالب؟ هيدخل بوقت جديد.",
+"Answer marked correct ✓": "الإجابة اتصححت صح ✓",
+"Answer marked incorrect ✓": "الإجابة اتصححت غلط ✓",
+"Write the correct answer": "اكتب الإجابة الصح",
+"Question not found": "السؤال مش موجود",
+"MANUAL GRADING": "تصحيح يدوي",
+"Grade Answer": "صحح الإجابة",
+"Correct Answer": "الإجابة الصح",
+"Choose whether the student answer is correct. If it is incorrect, enter the correct answer so the student can see it.": "حدد إذا كانت إجابة الطالب صح. لو غلط، اكتب الإجابة الصح عشان الطالب يشوفها.",
+"Write the correct answer. This will be shown to the student.": "اكتب الإجابة الصح. هتظهر للطالب.",
+"Student answer": "إجابة الطالب",
+"Mark correct": "صح",
+"Mark incorrect": "غلط"
+});
+Object.assign(UI_AR,{"WhatsApp number": "رقم الواتساب", "Send code": "ابعت الكود", "I already have an account": "عندي حساب بالفعل", "Country code": "كود الدولة", "Attempts": "المحاولات", "Exam": "امتحان", "Enter the code": "اكتب الكود", "Your account": "حسابك", "Create account": "إنشاء حساب", "Sign in": "تسجيل الدخول", "Log in": "تسجيل الدخول", "Password": "كلمة السر", "New password": "كلمة السر الجديدة", "Current password": "كلمة السر الحالية", "Show password": "إظهار كلمة السر", "Hide password": "إخفاء كلمة السر", "Forgot password?": "نسيت كلمة السر؟", "Reset password": "إعادة تعيين كلمة السر", "Forgot my password": "نسيت كلمة السر", "Code": "الكود", "Verify": "تأكيد", "Continue": "كمّل", "Back": "رجوع", "Save": "حفظ", "Save changes": "حفظ التغييرات", "Email": "البريد الإلكتروني", "Name": "الاسم", "Display name": "الاسم الظاهر", "Search...": "ابحث...", "Search": "بحث", "Filter": "فلتر", "All": "الكل", "None": "مفيش", "Yes": "أهلًا", "No": "لأ", "We send a 4-digit code to your WhatsApp number to verify it. Your account is created after the code.": "بنبعت كود من 4 أرقام على واتساب للتأكيد. حسابك بيتعمل بعد الكود.", "Enter the 4-digit code we sent to your WhatsApp.": "اكتب الكود الـ4 أرقام اللي بعتناه على واتساب.", "Resend code": "ابعت الكود تاني", "Change number": "غيّر الرقم", "Wrong code. Try again.": "الكود غلط. جرب تاني."});
 const UI_AR_KEYS=Object.keys(UI_AR).sort((a,b)=>b.length-a.length);
+// Strings that carry a number or a name can't be listed one by one. Each pattern
+// rewrites the whole node, never a fragment, for the same reason as above.
+const UI_AR_PATTERNS=[
+  [/^(\d+) (?:report|reports)$/,m=>m[1]+' بلاغ'],
+  [/^(\d+) (?:exam|exams)$/,m=>m[1]+' امتحان'],
+  [/^(\d+) (?:account|accounts)$/,m=>m[1]+' حساب'],
+  [/^(\d+) (?:attempt|attempts)$/,m=>m[1]+' محاولة'],
+  [/^(\d+) (?:event|events)$/,m=>m[1]+' حدث'],
+  [/^(\d+) (?:question|questions)$/,m=>m[1]+' سؤال'],
+  [/^(\d+) admin$/,m=>m[1]+' مشرف'],
+  [/^(\d+) open now$/,m=>m[1]+' شغال دلوقتي'],
+  [/^(\d+) finished$/,m=>m[1]+' خلص'],
+  [/^(\d+) (?:questions?) · (\d+) (?:minutes?)$/,m=>m[1]+' أسئلة · '+m[2]+' دقيقة'],
+  [/^Question (\d+)$/,m=>'سؤال '+m[1]],
+  [/^(\d+) recorded actions\. The Activity tab has the full list\.$/,m=>m[1]+' إجراء متسجل. تاب النشاط فيه القائمة الكاملة.'],
+  [/^(.+) • Super Admin$/,m=>m[1]+' • المشرف الأعلى'],
+  [/^(.+) · (ADMIN|CREATOR|TAKER|DEVELOPER)$/,m=>m[1]+' · '+({ADMIN:'مشرف',CREATOR:'منشئ',TAKER:'طالب',DEVELOPER:'مطور'}[m[2]])],
+  [/^(user|exam|bug_report|bug report|developer|attempt) #(\d+)$/,m=>({user:'مستخدم',exam:'امتحان','bug_report':'بلاغ','bug report':'بلاغ',developer:'مطور',attempt:'محاولة'}[m[1]])+' #'+m[2]],
+  [/^(\d+) KB$/,m=>m[1]+' ك.ب'],
+  [/^(\d+(?:\.\d+)?) MB$/,m=>m[1]+' م.ب'],
+  [/^Overall correct answers \((\d+) \/ (\d+)\)$/,m=>'الإجابات الصح ('+m[1]+' / '+m[2]+')'],
+  [/^Points Score \((\d+(?:\.\d+)?) \/ (\d+(?:\.\d+)?) points\)$/,m=>'مجموع الدرجات ('+m[1]+' / '+m[2]+' درجة)'],
+  [/^MCQ & T\/F completion \((\d+) \/ (\d+)\)$/,m=>'إجابات الاختيار وصح/غلط ('+m[1]+' / '+m[2]+')'],
+];
 function translateUiText(value){
   if(S.lang!=='ar'||!value)return value;
   const original=String(value);
@@ -38,28 +472,45 @@ function translateUiText(value){
   const translated=UI_AR[trimmed];
   // Translate a complete UI text node only. Replacing fragments inside a sentence
   // can leave Arabic and English words glued together or corrupt user content.
-  return translated===undefined?original:original.replace(trimmed,translated);
+  if(translated!==undefined)return original.replace(trimmed,translated);
+  for(const [re,fn] of UI_AR_PATTERNS){
+    const m=trimmed.match(re);
+    if(m)return original.replace(trimmed,fn(m));
+  }
+  return original;
 }
-function translateUiElement(el){
-  if(!el||el.nodeType!==1)return;
+function translateAttrs(el){
+  if(!el||el.nodeType!==1||!el.getAttribute)return;
   for(const attr of ['placeholder','title','aria-label']){
     const value=el.getAttribute(attr);
     if(value){const translated=translateUiText(value);if(translated!==value)el.setAttribute(attr,translated);}
   }
-  if(el.matches('input[type="button"],input[type="submit"]')&&el.value){
+  if(el.matches?.('input[type="button"],input[type="submit"]')&&el.value){
     const translated=translateUiText(el.value);if(translated!==el.value)el.value=translated;
   }
-  const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+}
+function translateTextUnder(root){
+  if(!root)return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   let node;
   while((node=walker.nextNode())){
     const translated=translateUiText(node.nodeValue);
     if(translated!==node.nodeValue)node.nodeValue=translated;
   }
 }
+function translateUiElement(el){
+  if(!el||el.nodeType!==1)return;
+  // A whole screen or modal arrives as one inserted block, so its own attributes
+  // and every text node below it are translated in one linear pass.
+  const nodes=[el,...(el.querySelectorAll?el.querySelectorAll('*'):[])];
+  for(const node of nodes)translateAttrs(node);
+  translateTextUnder(el);
+}
 function applyArabicUiTranslations(root=document.body){
   if(S.lang!=='ar'||!root)return;
-  if(root.nodeType===1)translateUiElement(root);
-  root.querySelectorAll?.('*').forEach(translateUiElement);
+  const scope=root.nodeType===1?root:(root.parentElement||document.body);
+  if(!scope)return;
+  translateUiElement(scope);
 }
 const uiTranslationObserver=new MutationObserver(records=>{
   if(S.lang!=='ar')return;
@@ -355,14 +806,15 @@ function isAdminAccount(user=S.me){
   return !!user && (Number(user.is_super_admin)===1 || String(user.role||'')==='ADMIN' || can('VIEW_ADMIN_CENTER'));
 }
 function buildNav(){
-  let a='<button data-v="home" class="'+(S.view==='home'?'active':'')+'">⌂ <span>Home</span></button>';
+  const ar=S.lang==='ar';
+  let a='<button data-v="home" class="'+(S.view==='home'?'active':'')+'">⌂ <span>'+(ar?'الرئيسية':'Home')+'</span></button>';
   if(!S.me)return a;
   const isTaker=String(S.me.role||'')==='TAKER';
-  if(!isTaker)a+='<button data-v="exams" class="'+(S.view==='exams'?'active':'')+'">⌁ <span>My exams</span></button>';
-  a+='<button data-v="results" class="'+(S.view==='results'?'active':'')+'">◎ <span>My results</span></button>';
-  if(isAdminAccount())a+='<button data-v="admin" class="'+(s_viewAdmin()?'active':'')+'">✧ <span>Admin center</span></button>';
-  a+='<button data-v="reportBug" class="'+(S.view==='reportBug'?'active':'')+'">⚑ <span>Report bug</span></button>';
-  a+='<button data-v="developers" class="'+(S.view==='developers'?'active':'')+'">⌘ <span>Developers</span></button>';
+  if(!isTaker)a+='<button data-v="exams" class="'+(S.view==='exams'?'active':'')+'">⌁ <span>'+(ar?'امتحاناتي':'My exams')+'</span></button>';
+  a+='<button data-v="results" class="'+(S.view==='results'?'active':'')+'">◎ <span>'+(ar?'نتائجي':'My results')+'</span></button>';
+  if(isAdminAccount())a+='<button data-v="admin" class="'+(s_viewAdmin()?'active':'')+'">✧ <span>'+(ar?'مركز الإدارة':'Admin center')+'</span></button>';
+  a+='<button data-v="reportBug" class="'+(S.view==='reportBug'?'active':'')+'">⚑ <span>'+(ar?'الإبلاغ عن مشكلة':'Report bug')+'</span></button>';
+  a+='<button data-v="developers" class="'+(S.view==='developers'?'active':'')+'">⌘ <span>'+(ar?'المطورون':'Developers')+'</span></button>';
   return a;
 }
 function s_viewAdmin(){return String(S.view||'').startsWith('admin:')||S.view==='admin'}
@@ -941,9 +1393,9 @@ if(!window.__b4OutboxOnlineBound){
   window.__b4OutboxOnlineBound=true;
   }
 
-const ADMIN_TABS=[['admin','Overview'],['admin:accounts','Accounts'],['admin:exams','Exams'],['admin:submissions','Submissions'],['admin:reports','Reports'],['admin:developers','Developers'],['admin:activity','Activity'],['admin:whatsapp','WhatsApp']];
+const ADMIN_TABS=[['admin','Overview','نظرة عامة'],['admin:accounts','Accounts','الحسابات'],['admin:exams','Exams','الامتحانات'],['admin:submissions','Submissions','التسليمات'],['admin:reports','Reports','البلاغات'],['admin:developers','Developers','المطورون'],['admin:activity','Activity','النشاط'],['admin:whatsapp','WhatsApp','WhatsApp']];
 function adminTabs(active){
-  return '<div class="admin-tabs">'+ADMIN_TABS.map(([v,l])=>'<button class="admin-tab'+(v===active?' active':'')+'" onclick="go(\''+v+'\')">'+l+'</button>').join('')+'</div>';
+  return '<div class="admin-tabs">'+ADMIN_TABS.map(([v,l,a])=>'<button class="admin-tab'+(v===active?' active':'')+'" onclick="go(\''+v+'\')">'+(S.lang==='ar'?(a||l):l)+'</button>').join('')+'</div>';
 }
 function adminV(){
   if(!isAdminAccount())return title('Admin center','This page is for admins only.')+adminEmpty('Ask the owner of the site to make your account an admin.');
@@ -1498,7 +1950,8 @@ function flagImg(iso){
 }
 function countryOptions(selected){
   const iso=selected||'EG';
-  return COUNTRIES.map(c=>'<option value="'+c[0]+'" data-iso="'+c[0].toLowerCase()+'" data-ar="'+esc(c[3]||'')+'" data-en="'+esc(c[2])+'" data-dial="'+esc(c[1])+'"'+(c[0]===iso?' selected':'')+'>'+esc(c[2])+' '+c[1]+'</option>').join('');
+  const ar=S.lang==='ar';
+  return COUNTRIES.map(c=>'<option value="'+c[0]+'" data-iso="'+c[0].toLowerCase()+'" data-ar="'+esc(c[3]||'')+'" data-en="'+esc(c[2])+'" data-dial="'+esc(c[1])+'"'+(c[0]===iso?' selected':'')+'>'+esc(ar?(c[3]||c[2]):c[2])+' '+c[1]+'</option>').join('');
 }
 // Country names people actually type are Arabic, so the picker shows them and the search matches both scripts.
 const COUNTRY_ALIASES={US:'أمريكا امريكا',GB:'بريطانيا انجلترا بريطانية'};
@@ -2376,7 +2829,8 @@ function adminDate(v){
   if(!v)return '—';
   const d=new Date(v);
   if(isNaN(d))return '—';
-  return d.toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+  const locale=S.lang==='ar'?'ar-EG-u-nu-latn':'en-GB';
+  return d.toLocaleString(locale,{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
 }
 function adminEmpty(text){return '<div class="card empty">'+esc(text)+'</div>'}
 async function loadAccounts(options={}){
@@ -3234,7 +3688,17 @@ function toggleTheme(){setTheme(resolvedTheme()==='dark'?'light':'dark')}
 if(typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').addEventListener){
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(S.theme==='system')applyTheme()});
 }
-function setLang(lang){S.lang=lang==='ar'?'ar':'en';localStorage.b4Lang=S.lang;document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';if($('#lang span'))$('#lang span').textContent=S.lang==='ar'?'EN':'عربي';if($('#install span'))$('#install span').textContent=S.lang==='ar'?'تثبيت التطبيق':'Install App';render();if(S.lang==='ar')requestAnimationFrame(()=>applyArabicUiTranslations());}
+function setLang(lang){
+  S.lang=lang==='ar'?'ar':'en';
+  localStorage.b4Lang=S.lang;
+  document.documentElement.lang=S.lang;
+  document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
+  // The static shell (sidebar, dock, tab labels) is translated in place, so a
+  // switch back to English would leave it Arabic. Reload with the new language
+  // saved instead: the view is restored and every screen renders in one language.
+  try{window.b4SaveView?.(S.view)}catch{}
+  location.reload();
+}
 function toggleLang(){setLang(S.lang==='ar'?'en':'ar')}
 function commandCenter(){modal('<div class="modalhead"><div><span class="eyebrow">امتحني شكرا</span><h2>More</h2></div><button class="close" onclick="b4Close()">×</button></div><div class="more-menu"><button class="more-option" onclick="b4Close();go(\'exams\')"><span class="more-icon">⌁</span><span><b>Exam Center</b><small>Exams, submissions and results</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'results\')"><span class="more-icon">◎</span><span><b>My results</b><small>Exams you sat and your grades</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'reportBug\')"><span class="more-icon">⚑</span><span><b>Report bug</b><small>Tell us what went wrong</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'developers\')"><span class="more-icon">⌘</span><span><b>Developers</b><small>The people behind the site</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'settings\')"><span class="more-icon">'+icon('gear')+'</span><span><b>Settings</b><small>Account and preferences</small></span><i>›</i></button><button class="more-option" onclick="b4Close();logout()"><span class="more-icon">'+icon('logout')+'</span><span><b>Log out</b><small>End this session</small></span><i>›</i></button></div>')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
@@ -3286,7 +3750,7 @@ window.addEventListener('popstate',event=>{
   try{S.view=target;window.b4SaveView?.(target);render();window.scrollTo({top:0,behavior:'smooth'});}
   finally{window.b4HandlingPopState=false;}
 });
-setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme();document.documentElement.classList.toggle('dark',resolvedTheme()==='dark');{const devBtn=$('#developersBtn');if(devBtn)devBtn.onclick=()=>go('developers')}$('#settingsBtn').onclick=()=>go('settings');$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});const bellBtn=$('#bell');if(bellBtn)bellBtn.onclick=openNotifications;const alertsBtn=$('#mobileAlerts');if(alertsBtn)alertsBtn.onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
+setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme();if(S.lang==='ar')applyArabicUiTranslations(document.body);document.documentElement.classList.toggle('dark',resolvedTheme()==='dark');{const devBtn=$('#developersBtn');if(devBtn)devBtn.onclick=()=>go('developers')}$('#settingsBtn').onclick=()=>go('settings');$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});const bellBtn=$('#bell');if(bellBtn)bellBtn.onclick=openNotifications;const alertsBtn=$('#mobileAlerts');if(alertsBtn)alertsBtn.onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
 
 
 /* ===== PREMIUM CUSTOM CURSOR ===== */
