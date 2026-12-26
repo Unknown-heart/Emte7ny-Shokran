@@ -1028,7 +1028,7 @@ function homeV(){
       ?'<div class="card"><h3>My results</h3><p class="muted">Every exam you sat, with its grade.</p>'+
         '<div class="actions-row"><button class="btn primary" onclick="go(\'results\')">My results</button></div></div>'
       :'<div class="card"><h3>Create exams</h3><p class="muted">Build an exam and share one link. See every submission and score.</p>'+
-        '<div class="actions-row"><button class="btn primary" onclick="go(\'exams\')">My exams</button></div></div>')
+        '<div class="actions-row"><button class="btn primary" onclick="createExamFromHome()">Create Exam</button></div></div>')
     :'<div class="card"><h3>Create exams</h3><p class="muted">Sign in to build exams, share them and see every submission and score.</p>'+
       '<div class="actions-row"><button class="btn primary" onclick="loginModal()">Sign in</button><button class="btn ghost" onclick="signupModal()">Create account</button></div></div>';
   const stats='<div class="home-stats">'
@@ -1075,6 +1075,12 @@ function countUpTo(el,to){
     else{done();el._b4CountRaf=0}
   };
   el._b4CountRaf=requestAnimationFrame(tick);
+}
+
+// From Home: open My exams and put the create-exam form in front of the person.
+function createExamFromHome(){
+  go('exams');
+  setTimeout(()=>{try{examEdit()}catch(e){toast(e.message||'Could not open the exam form')}},80);
 }
 
 function joinV(){
@@ -1771,7 +1777,7 @@ function render(){
   const previousView=lastAnimatedView;let v=S.view;
   if(window.b4TeacherExamLogsTimer){clearInterval(window.b4TeacherExamLogsTimer);window.b4TeacherExamLogsTimer=null}
   morphHtml($('#nav'),buildNav());
-  let html=v==='home'?(S.me?examsV():homeV())
+  let html=v==='home'?homeV()
     :v==='join'?joinV()
     :v==='reset'?resetV()
     :v==='teacher:exam-logs'?title(S.lang==='ar'?'سجلات الامتحانات':'Exam Logs',S.lang==='ar'?'سجل أنشطة الامتحانات فقط.':'Exam-related activity only.')+'<div id="teacherExamLogsRoot"></div>'
