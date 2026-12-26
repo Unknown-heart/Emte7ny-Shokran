@@ -142,7 +142,7 @@ async function ensureNotificationSettings(userId){
     return defaults;
   }
 }
-async function sendPushToUser(userId,{title='امتحني — Test Notification',body='If you can see this, device Push Notifications are working ✓',url='/?view=settings',type='system'}={}){
+async function sendPushToUser(userId,{title='امتحني شكرا — Test Notification',body='If you can see this, device Push Notifications are working ✓',url='/?view=settings',type='system'}={}){
   if(!userId)return {ok:false,code:'NO_USER',message:'No user selected'};
   if(!VAPID_READY)return {ok:false,code:'VAPID_NOT_CONFIGURED',message:'VAPID keys are not configured on the server'};
   const settings=await ensureNotificationSettings(userId);
@@ -1553,7 +1553,7 @@ app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
 
 configureWhatsApp({ query: q });
 ensureBaseSchema().then(()=>ensurePermissionSchema()).then(()=>migratePushDefaultOff()).then(()=>app.listen(PORT,()=>{
-  console.log('امتحني backend + frontend listening on '+PORT);
+  console.log('امتحني شكرا backend + frontend listening on '+PORT);
   console.log('WhatsApp provider: '+providerName()+(isConfigured()?'':' (not configured)'));
   startWhatsApp().catch(e=>console.error('[whatsapp] start failed:',e.message));
 })).catch(e=>{console.error('Startup schema/migration failed:',e);process.exit(1)});

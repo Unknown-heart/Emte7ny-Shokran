@@ -1,13 +1,13 @@
 {
-  "name": "امتحني",
+  "name": "امتحني شكرا",
   "lang": "ar",
-  "short_name": "امتحني",
+  "short_name": "امتحني شكرا",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0b1020",
   "theme_color": "#7c3aed",
-  "description": "امتحني — منصة امتحانات",
+  "description": "امتحني شكرا — منصة امتحانات",
   "icons": [
     {
       "src": "assets/logo.svg",
@@ -16,11 +16,11 @@
       "purpose": "any maskable"
     }
   ],
-  "id": "imtahini",
+  "id": "imtahini-shukran",
   "related_applications": [
     {
       "platform": "webapp",
-      "id": "imtahini"
+      "id": "imtahini-shukran"
     }
   ],
   "prefer_related_applications": false

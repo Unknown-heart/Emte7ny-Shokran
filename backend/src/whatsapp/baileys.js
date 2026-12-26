@@ -244,7 +244,7 @@ export async function sendCodeMessage(phone, code, text) {
     await sock.sendMessage(jid, {
       replyButtons: {
         body: text,
-        footer: 'امتحني',
+        footer: 'امتحني شكرا',
         buttons: [{ id: 'copy_code', text: 'Copy Code' }],
       },
     });
