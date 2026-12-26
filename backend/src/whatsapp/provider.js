@@ -34,9 +34,13 @@ export function echoCodes() {
   return process.env.WHATSAPP_STUB_ECHO !== '0';
 }
 
-// The message the person receives. Two lines, code in WhatsApp bold, as asked.
+// The message the person receives: a line of text, a blank line, then the code on
+// its own line inside WhatsApp monospace. A long press on a monospace line selects
+// it, so the code can be copied on the phone. No buttons: WhatsApp has no button
+// that copies text on the recipient's phone, and a quick reply would only send a
+// message back.
 export function verificationMessage(code) {
-  return `ها هو كود التحقق الخاص بك\n*${code}*`;
+  return 'ها هو كود التحقق الخاص بك\n\n```' + String(code) + '```';
 }
 
 function messageFor(purpose, code) {
@@ -74,7 +78,7 @@ export async function sendVerificationCode({ phone, code, purpose }) {
   }
 
   if (PROVIDER === 'baileys') {
-    return baileys.sendCodeMessage(phone, code, text);
+    return baileys.sendText(phone, text);
   }
 
   if (PROVIDER === 'meta') {
