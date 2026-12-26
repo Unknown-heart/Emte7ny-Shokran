@@ -10,9 +10,15 @@
   "description": "امتحني شكرا — منصة امتحانات",
   "icons": [
     {
-      "src": "assets/logo.svg",
+      "src": "assets/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ],

@@ -4638,6 +4638,16 @@ nav#nav{grid-auto-rows:min-content;align-content:start}
 
 /* ===== Top bar: the site name sits in the middle, no search field ===== */
 header{position:relative;justify-content:space-between}
+/* ===== Brand marks (Answer Sheet logo) ===== */
+.brand img.brand-mark{width:44px;height:44px;object-fit:contain;display:block}
+.topbar-title .wm{height:40px;width:auto;display:block}
+.topbar-title .wm-dark{display:none}
+html[data-theme="dark"] .topbar-title .wm-dark{display:block}
+html[data-theme="dark"] .topbar-title .wm-light{display:none}
+@media(max-width:800px){
+  .topbar-title .wm{height:28px}
+  .brand img.brand-mark{width:42px;height:42px}
+}
 .topbar-title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2;max-width:46vw}
 .topbar-title b{font-size:30px;line-height:1.15;white-space:nowrap;color:var(--t)}
 header .search{display:none!important}

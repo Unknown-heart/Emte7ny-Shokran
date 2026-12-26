@@ -1,5 +1,5 @@
-const CACHE='imtahini-v1';
-const FILES=['./','./index.html','./style.css','./liquid-glass.css','./mobile-dock-glass.css','./mobile-dock-glass.js','./app.js','./manifest.webmanifest','./assets/logo.svg','./assets/notification-icon.svg','./assets/notification-badge.svg'];
+const CACHE='imtahini-v2';
+const FILES=['./','./index.html','./style.css','./liquid-glass.css','./mobile-dock-glass.css','./mobile-dock-glass.js','./app.js','./manifest.webmanifest','./assets/icon.svg','./assets/icon-1024.png','./assets/wordmark-tight.svg','./assets/wordmark-on-dark-tight.svg','./assets/notification-icon.svg','./assets/notification-badge.svg'];
 self.addEventListener('install',function(event){
   event.waitUntil(caches.open(CACHE).then(function(cache){return cache.addAll(FILES);}).then(function(){return self.skipWaiting();}));
 });
@@ -11,7 +11,7 @@ self.addEventListener('push',function(event){
   var title=data.title||'امتحني شكرا';
   // Keep the original large icon inside the notification. Use the custom
   // notification artwork only as the small Android status-bar/badge icon.
-  var options={body:data.body||'',icon:'/assets/logo.svg',badge:'/assets/notification-icon.svg?v=2',tag:'b4-'+(data.type||'notification')+'-'+Date.now(),data:{url:data.url||'/'},renotify:true};
+  var options={body:data.body||'',icon:'/assets/icon-1024.png?v=2',badge:'/assets/notification-icon.svg?v=3',tag:'b4-'+(data.type||'notification')+'-'+Date.now(),data:{url:data.url||'/'},renotify:true};
   event.waitUntil(self.registration.showNotification(title,options));
 });
 self.addEventListener('notificationclick',function(event){

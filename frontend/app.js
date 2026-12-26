@@ -157,7 +157,7 @@ function openInstallModal(state='ready'){
   const action=installed?(ar?'تم':'Done'):(unavailable?(ar?'حسنًا':'Got it'):(ar?'تثبيت الآن':'Install now'));
   modal(
     '<div class="install-modal">'+
-      '<div class="install-modal-icon"><img src="/assets/logo.svg" alt="امتحني شكرا"></div>'+
+      '<div class="install-modal-icon"><img src="/assets/icon.svg?v=2" alt="امتحني شكرا"></div>'+
       '<div class="install-modal-copy">'+
         '<div class="install-modal-kicker" dir="rtl">امتحني شكرا</div>'+
         '<h2>'+esc(title)+'</h2>'+
