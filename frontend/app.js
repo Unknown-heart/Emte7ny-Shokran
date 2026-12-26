@@ -707,7 +707,7 @@ const close=(fromPopstate=false)=>{
   else captureModalDraft();
   $('#back')?.classList.remove('show');
   activeModalDraftKey='';
-  if(!fromPopstate&&history.state?.b4Modal)history.back()
+  if(!fromPopstate){window.b4SignupReturnToLogin=false;if(history.state?.b4Modal)history.back()}
 };
 window.b4Close=close;
 document.addEventListener('click',e=>{const back=$('#back');if(back?.classList.contains('show')&&e.target===back)close()});
@@ -2043,7 +2043,8 @@ function identifierFrom(prefix){
   return raw;
 }
 
-function signupModal(){
+function signupModal(fromLogin){
+  window.b4SignupReturnToLogin=!!fromLogin;
   window.b4Signup={step:1,phone:'',code:'',devCode:''};
   signupStep();
 }
@@ -2055,7 +2056,7 @@ function signupStep(){
       +'<p class="muted">We send a 4-digit code to your WhatsApp number to verify it. Your account is created after the code.</p>'
       +'<label>WhatsApp number'+phoneRow('signup',st.country||'EG')+'</label>'
       +'<button class="btn primary">Send code</button></form>'
-      +'<button class="btn ghost" onclick="b4Close();loginModal()">I already have an account</button>');
+      +'<button class="btn ghost" onclick="loginModal()">I already have an account</button>');
     return;
   }
   if(st.step===2){
@@ -2338,7 +2339,7 @@ async function loadExams(){
 
 
 async function login(e){e.preventDefault();try{const who=e164OrRaw($('#loginNumber')?.value||'');await api('/api/auth/login',{method:'POST',body:JSON.stringify({login:who,password:$('#loginPassword').value})});close();await loadMe();toast('Login successful ✓');if(S.pendingExamId)startExam(S.pendingExamId)}catch(x){toast(x.message)}}
-function loginModal(){modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Phone, username or email<input id="loginNumber" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="btn primary">'+t('login')+' →</button></form><button class="btn ghost" onclick="b4Close();window.b4Reset=null;go(\'reset\')">Forgot password?</button><button class="btn ghost" onclick="b4Close();signupModal()">Create account</button>')}
+function loginModal(){window.b4SignupReturnToLogin=false;modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Phone, username or email<input id="loginNumber" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="btn primary">'+t('login')+' →</button></form><button class="btn ghost" onclick="b4Close();window.b4Reset=null;go(\'reset\')">Forgot password?</button><button class="btn ghost" onclick="signupModal(true)">Create account</button>')}
 
 
 
@@ -3807,7 +3808,7 @@ const params=new URLSearchParams(location.search);const accountLinkToken=params.
 // Establish the current page as the starting point, then restore prior in-app views on browser Back.
 history.replaceState({...(history.state||{}),b4View:S.view},'',location.href);
 window.addEventListener('popstate',event=>{
-  if($('#back')?.classList.contains('show')){close(true);return}
+  if($('#back')?.classList.contains('show')){const backToLogin=!!window.b4SignupReturnToLogin;window.b4SignupReturnToLogin=false;close(true);if(backToLogin)loginModal();return}
   const route=b4ReadRoute(location.pathname);
   const target=typeof event.state?.b4View==='string'?event.state.b4View:route.view;
   if(typeof target!=='string')return;
