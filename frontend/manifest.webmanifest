@@ -1,0 +1,26 @@
+{
+  "name": "B4 Exams",
+  "short_name": "B4 Exams",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#7c3aed",
+  "description": "B4 exam center",
+  "icons": [
+    {
+      "src": "assets/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "b4-exams",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "id": "b4-exams"
+    }
+  ],
+  "prefer_related_applications": false
+}
