@@ -819,7 +819,13 @@ function buildNav(){
 }
 function s_viewAdmin(){return String(S.view||'').startsWith('admin:')||S.view==='admin'}
 
-function title(h,p,b=''){const ar=/[\u0600-\u06FF]/.test(String(h));const head=ar?'<span dir="rtl" lang="ar">'+h+'</span>':h;return '<div class="title"><div><div class="eyebrow"><span dir="rtl" lang="ar">امتحني شكرا</span></div><h1'+(ar?' class="ruqaa"':'')+'>'+head+'</h1>'+(p?'<p>'+p+'</p>':'')+'</div><div class="actions">'+b+'</div></div>'}
+function title(h,p,b=''){
+  const ar=/[\u0600-\u06FF]/.test(String(h));
+  const head=ar?'<span dir="rtl" lang="ar">'+h+'</span>':h;
+  // An Arabic title keeps its own side of the page even when the site runs in
+  // English, so the name reads from the right edge instead of the left.
+  return '<div class="title'+(ar?' title-ar':'')+'"><div><h1'+(ar?' class="ruqaa"':'')+'>'+head+'</h1>'+(p?'<p>'+p+'</p>':'')+'</div><div class="actions">'+b+'</div></div>';
+}
 
 function isSuperAdminAccount(user=S.me){
   const flag=user?.is_super_admin;
