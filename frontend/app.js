@@ -1108,7 +1108,10 @@ async function joinByCode(event){
 async function joinLookup(code){
   try{
     const d=await api('/api/public/exams/'+encodeURIComponent(String(code).toUpperCase()));
-    S.joinExam=d.exam; S.joinCode=String(d.exam.code||code).toUpperCase(); S.view='join';
+    // The server also returns the viewer's own attempt, if they already sat this
+    // exam: keep it on the exam so the page shows the result instead of the name form.
+    const exam=d.exam||{};
+    S.joinExam={...exam,attempt:d.attempt||exam.attempt||null}; S.joinCode=String(exam.code||code).toUpperCase(); S.view='join';
     history.replaceState({...(history.state||{}),b4View:'join'},'','/e/'+S.joinCode);
     render();
   }catch(e){ toast(e.message||'No exam matches that code'); }
@@ -1132,7 +1135,7 @@ function joinAttemptV(e,a){
   }else if(status==='LOCKED'){
     body='<div class="card notice">'+(ar?'المحاولة دي مقفولة. كلّم المدرس يفتحها لك.':'This attempt is locked. Ask your examiner to unlock it.')+'</div><div class="actions-row"><button class="btn ghost" onclick="go(\'results\')">'+(ar?'نتائجي':'My results')+'</button></div>';
   }else{
-    body='<div class="card notice">'+(ar?'انت بدأت الامتحان ده ولسه ما سلمتوش.':'You started this exam and have not submitted it yet.')+'</div><div class="actions-row"><button class="btn primary" onclick="startExam('+Number(e.id)+')">'+(ar?'كمّل الامتحان':'Continue exam')+'</button><button class="btn ghost" onclick="go(\'results\')">'+(ar?'نتائجي':'My results')+'</button></div>';
+    body='<div class="card notice">'+(ar?'انت بدأت الامتحان ده ولسه ما سلمتوش.':'You started this exam and have not submitted it yet.')+'</div><div class="actions-row"><button class="btn primary" onclick="startExam('+Number(e.id)+',\''+String(a.taker_name||'').replace(/'/g,'')+'\')">'+(ar?'كمّل الامتحان':'Continue exam')+'</button><button class="btn ghost" onclick="go(\'results\')">'+(ar?'نتائجي':'My results')+'</button></div>';
   }
   return title(esc(e.title||'Exam'),esc(e.description||''))+'<div class="join-attempt">'+badge+body+'</div>';
 }
