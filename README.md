@@ -87,6 +87,10 @@ FRONTEND_URL=https://your-domain
 
 Permissions live in MySQL; `MANAGE_EXAMS` gates exam creation, grading and unlocking. The Super Admin flag grants every permission.
 
+## Sessions and cookies
+
+The session cookie is `SameSite=Lax` on a plain http site and `SameSite=None; Secure` once the site is https (production, or an https `FRONTEND_URL`). Browsers reject `SameSite=None` without `Secure`, which is why a local run on http must not ask for it. Production must be served over https, otherwise the browser will not keep the cookie.
+
 ## Hosting
 
 Needs a long-running Node 20+ process and MySQL 8 (SSE live updates and MySQL-backed sessions rule out static hosting). `GET /api/health` checks the database. Nothing is deployed yet.

@@ -65,6 +65,12 @@ const corsOptions = frontend
   ? { origin: frontend, credentials: true }
   : { origin: true, credentials: true };
 
+// A SameSite=None cookie is only accepted by browsers when it is also Secure, so
+// pairing it with a plain http site (localhost, a LAN address) silently threw the
+// session cookie away: sign-in succeeded and the page still said Guest. Use None
+// only where the cookie really is Secure, which means https.
+const secureCookie = process.env.NODE_ENV === 'production' || /^https:\/\//i.test(frontend);
+
 app.set('trust proxy', 1);
 app.use(cors(corsOptions));
 app.use(express.json({ limit: '2mb' }));
@@ -96,8 +102,8 @@ app.use(session({
   }, pool),
   cookie: {
     httpOnly: true,
-    sameSite: process.env.FRONTEND_URL ? 'none' : 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    sameSite: secureCookie ? 'none' : 'lax',
+    secure: secureCookie,
     maxAge: 1000 * 60 * 60 * 24 * 30
   }
 }));
