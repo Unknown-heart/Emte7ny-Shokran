@@ -4456,6 +4456,21 @@ header>.search{display:flex;align-items:center;min-height:44px;overflow:visible}
 .code-hint{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--s2);border:1px dashed var(--line);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--muted)}
 .code-hint b{font-size:16px;letter-spacing:2px;color:var(--t)}
 
+/* Exam mode picker + per-question runner */
+.exam-mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:6px 0 4px}
+.exam-mode-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start;padding:20px 18px;border-radius:18px;border:1px solid var(--line);background:var(--s2);color:var(--t);cursor:pointer;transition:border-color .18s,transform .18s,box-shadow .18s}
+.exam-mode-card:hover{border-color:var(--p);transform:translateY(-2px);box-shadow:0 18px 40px color-mix(in srgb,var(--p) 14%,transparent)}
+.exam-mode-ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--p) 15%,transparent);color:var(--p2)}
+.exam-mode-ico .ui-ic{width:22px;height:22px}
+.exam-mode-card b{font-size:16px}
+.exam-mode-card span.muted{font-size:13px;line-height:1.5}
+.exam-mode-card em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--p2)}
+@media(max-width:640px){.exam-mode-grid{grid-template-columns:1fr}}
+.exam-timer-stack{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.exam-timer-total{font-size:12px;opacity:.72}
+.pq-progress{height:6px;border-radius:999px;background:var(--s2);overflow:hidden;margin:0 0 14px}
+.pq-progress-bar{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--p),var(--p2));transition:width .3s ease}
+
 /* Home: the three counters */
 .home-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 18px}
 .home-stat{display:flex;align-items:center;gap:14px;padding:16px 18px}

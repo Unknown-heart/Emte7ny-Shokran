@@ -1410,8 +1410,48 @@ setInterval(async()=>{
   finally{examDraftCleanupBusy=false}
 },10*60*1000);
 
+// --- Per-question timing ---------------------------------------------------
+// The server owns the clock: every question has its own window, the taker can
+// never go back, and a closed tab keeps losing time because the state is
+// recomputed from the attempt start on every request.
+async function examModeOf(examId){
+  try{
+    const [rows]=await q('SELECT mode FROM exams WHERE id=? LIMIT 1',[examId]);
+    return rows[0]?.mode==='PER_QUESTION'?'PER_QUESTION':'NORMAL';
+  }catch(e){return 'NORMAL'}
+}
+function questionSeconds(question){
+  const n=Number(question?.time_limit_seconds||0);
+  return Number.isFinite(n)&&n>0?Math.round(n):0;
+}
+async function perQuestionState(attempt,questions){
+  const list=questions||[];
+  const total=list.length;
+  if(!total)return {index:0,deadlineMs:null,finished:true,total:0};
+  let index=Math.max(0,Math.min(total-1,Number(attempt.current_index)||0));
+  let startedMs=Number(attempt.question_started_ms)||0;
+  const now=Date.now();
+  if(!startedMs)startedMs=now;
+  // Catch up: whole question windows may have passed while nobody was looking.
+  let guard=0;
+  while(guard++<total+2){
+    const secs=questionSeconds(list[index]);
+    const endMs=startedMs+secs*1000;
+    if(secs>0&&now>=endMs&&index<total-1){startedMs=endMs;index+=1;continue}
+    break;
+  }
+  const secs=questionSeconds(list[index]);
+  const deadlineMs=secs>0?startedMs+secs*1000:null;
+  const finished=index>=total-1&&secs>0&&now>=(deadlineMs||0);
+  if(Number(attempt.current_index)!==index||Number(attempt.question_started_ms)!==startedMs){
+    await q('UPDATE exam_attempts SET current_index=?,question_started_ms=? WHERE id=?',[index,startedMs,attempt.id]);
+    attempt.current_index=index;
+    attempt.question_started_ms=startedMs;
+  }
+  return {index,deadlineMs,finished,total};
+}
 async function sendExamStart(res,exam,attempt){
-  const [questions]=await q('SELECT id,question_text,question_type,options_json,points,sort_order FROM exam_questions WHERE exam_id=? ORDER BY sort_order',[exam.id]);
+  const [questions]=await q('SELECT id,question_text,question_type,options_json,points,sort_order,time_limit_seconds FROM exam_questions WHERE exam_id=? ORDER BY sort_order',[exam.id]);
   const start=new Date(attempt.started_at).getTime();
   const durationDeadline=exam.duration_minutes?start+Number(exam.duration_minutes)*60000:null;
   const endDeadline=cairoEpoch(exam.ends_at);
@@ -1420,8 +1460,80 @@ async function sendExamStart(res,exam,attempt){
   const [savedRows]=await q('SELECT question_id,answer_text,image_size_bytes FROM exam_answers WHERE attempt_id=?',[attempt.id]);
   const savedAnswers=Object.fromEntries(savedRows.map(x=>[String(x.question_id),String(x.answer_text??'')]));
   const savedImageIds=savedRows.filter(x=>Number(x.image_size_bytes)>0).map(x=>String(x.question_id));
-  res.json({exam,attempt:{id:attempt.id,started_at:attempt.started_at,deadline},answers:savedAnswers,imageQuestionIds:savedImageIds,questions:questions.map(q=>({...q,options_json:typeof q.options_json==='string'?(JSON.parse(q.options_json||'[]')):(q.options_json||[])}))});
+  const mode=await examModeOf(exam.id);
+  let perQuestion=null;
+  if(mode==='PER_QUESTION'){
+    const state=await perQuestionState(attempt,questions);
+    perQuestion={index:state.index,total:questions.length,questionDeadlineMs:state.deadlineMs,finished:!!state.finished};
+  }
+  res.json({exam:{...exam,mode},attempt:{id:attempt.id,started_at:attempt.started_at,deadline},answers:savedAnswers,imageQuestionIds:savedImageIds,perQuestion,questions:questions.map(q=>({...q,options_json:typeof q.options_json==='string'?(JSON.parse(q.options_json||'[]')):(q.options_json||[])}))});
 }
+
+// Move a per-question attempt to the next question (Skip, Next, or the timer running out).
+app.post('/api/exams/:id/advance',requireAuth,async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id))return res.status(400).json({error:'Invalid exam'});
+  try{
+    const mode=await examModeOf(id);
+    if(mode!=='PER_QUESTION')return res.status(400).json({error:'This exam does not use per-question timing'});
+    const [rows]=await q('SELECT * FROM exam_attempts WHERE exam_id=? AND user_id=? LIMIT 1',[id,req.session.userId]);
+    const attempt=rows[0];
+    if(!attempt)return res.status(404).json({error:'Exam attempt not found'});
+    if(attempt.status!=='STARTED')return res.status(409).json({error:'This attempt is no longer active',examLocked:attempt.status==='LOCKED'});
+    const [device]=await q('SELECT session_id FROM exam_attempt_devices WHERE attempt_id=? LIMIT 1',[attempt.id]);
+    if(device[0]&&device[0].session_id!==String(req.sessionID||''))return res.status(409).json({error:'This exam is active on another device.',examInUse:true});
+    const [questions]=await q('SELECT id,time_limit_seconds FROM exam_questions WHERE exam_id=? ORDER BY sort_order',[id]);
+    const state=await perQuestionState(attempt,questions);
+    const last=questions.length-1;
+    if(state.index>=last&&state.finished)return res.json({ok:true,index:state.index,total:questions.length,deadlineMs:null,finished:true});
+    const nextIndex=Math.min(last,state.index+1);
+    const started=Date.now();
+    await q('UPDATE exam_attempts SET current_index=?,question_started_ms=? WHERE id=?',[nextIndex,started,attempt.id]);
+    const secs=questionSeconds(questions[nextIndex]);
+    res.json({ok:true,index:nextIndex,total:questions.length,deadlineMs:secs>0?started+secs*1000:null,finished:false});
+  }catch(e){
+    console.error('Exam advance failed:',e.message);
+    res.status(500).json({error:'Could not move to the next question'});
+  }
+});
+
+// The exam owner picks the timing style and, for per-question exams, the seconds per question.
+app.get('/api/exams/:id/mode',requireCreator,async(req,res)=>{
+  const id=Number(req.params.id);
+  try{await assertOwner(req,'exams',id)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}
+  try{
+    const mode=await examModeOf(id);
+    const [rows]=await q('SELECT id,time_limit_seconds FROM exam_questions WHERE exam_id=? ORDER BY sort_order',[id]);
+    res.json({mode,seconds:rows.map(r=>Number(r.time_limit_seconds)||0)});
+  }catch(e){
+    console.error('Exam mode read failed:',e.message);
+    res.status(500).json({error:'Could not load the exam mode'});
+  }
+});
+app.post('/api/exams/:id/mode',requireCreator,async(req,res)=>{
+  const id=Number(req.params.id);
+  try{await assertOwner(req,'exams',id)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}
+  const mode=String(req.body?.mode||'').toUpperCase()==='PER_QUESTION'?'PER_QUESTION':'NORMAL';
+  const seconds=Array.isArray(req.body?.seconds)?req.body.seconds:[];
+  try{
+    const [rows]=await q('SELECT id FROM exam_questions WHERE exam_id=? ORDER BY sort_order',[id]);
+    if(mode==='PER_QUESTION'){
+      for(let i=0;i<rows.length;i++){
+        const raw=Number(seconds[i]);
+        if(!Number.isFinite(raw)||raw<5||raw>3600)return res.status(400).json({error:'Give every question a time between 5 and 3600 seconds'});
+      }
+    }
+    await q('UPDATE exams SET mode=? WHERE id=?',[mode,id]);
+    for(let i=0;i<rows.length;i++){
+      const secs=mode==='PER_QUESTION'?Math.round(Number(seconds[i])):null;
+      await q('UPDATE exam_questions SET time_limit_seconds=? WHERE id=?',[secs,rows[i].id]);
+    }
+    res.json({ok:true,mode});
+  }catch(e){
+    console.error('Exam mode save failed:',e.message);
+    res.status(500).json({error:'Could not save the exam mode'});
+  }
+});
 
 app.post('/api/exams/:id/security-event',requireAuth,async(req,res)=>{
   const examId=Number(req.params.id),eventType=String(req.body?.eventType||'').toUpperCase(),source=String(req.body?.source||'').slice(0,60);
@@ -1890,8 +2002,26 @@ app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
   res.sendFile(path.join(frontendPath, 'index.html'));
 });
 
+// Columns the per-question exam mode needs. Added in place so an existing
+// database keeps working without a manual migration.
+async function ensureExamModeSchema(){
+  const columnsOf=async(table)=>{
+    try{const [rows]=await q('SHOW COLUMNS FROM '+table);return new Set(rows.map(r=>String(r.Field)))}catch(e){return new Set()}
+  };
+  try{
+    const examCols=await columnsOf('exams');
+    if(!examCols.has('mode'))await q("ALTER TABLE exams ADD COLUMN mode ENUM('NORMAL','PER_QUESTION') NOT NULL DEFAULT 'NORMAL'");
+    const questionCols=await columnsOf('exam_questions');
+    if(!questionCols.has('time_limit_seconds'))await q('ALTER TABLE exam_questions ADD COLUMN time_limit_seconds SMALLINT UNSIGNED NULL');
+    const attemptCols=await columnsOf('exam_attempts');
+    if(!attemptCols.has('current_index'))await q('ALTER TABLE exam_attempts ADD COLUMN current_index INT NOT NULL DEFAULT 0');
+    if(!attemptCols.has('question_started_ms'))await q('ALTER TABLE exam_attempts ADD COLUMN question_started_ms BIGINT UNSIGNED NULL');
+    console.log('Per-question exam mode schema ready');
+  }catch(e){console.error('Per-question exam mode migration failed:',e.message)}
+}
+
 configureWhatsApp({ query: q });
-ensureBaseSchema().then(()=>ensurePermissionSchema()).then(()=>migratePushDefaultOff()).then(()=>app.listen(PORT,()=>{
+ensureBaseSchema().then(()=>ensurePermissionSchema()).then(()=>migratePushDefaultOff()).then(()=>ensureExamModeSchema()).then(()=>app.listen(PORT,()=>{
   console.log('امتحني شكرا backend + frontend listening on '+PORT);
   console.log('WhatsApp provider: '+providerName()+(isConfigured()?'':' (not configured)'));
   startWhatsApp().catch(e=>console.error('[whatsapp] start failed:',e.message));
