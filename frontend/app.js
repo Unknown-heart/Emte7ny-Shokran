@@ -3,6 +3,7 @@ const BROKEN_IMAGE_FALLBACK='data:image/svg+xml;charset=UTF-8,'+encodeURICompone
 document.addEventListener('error',e=>{const img=e.target;if(img instanceof HTMLImageElement&&!img.dataset.b4Fallback){img.dataset.b4Fallback='1';img.removeAttribute('srcset');img.classList.add('b4-image-fallback');img.src=BROKEN_IMAGE_FALLBACK;}},true);
 const API=(window.B4_API_URL||'').replace(/\/$/,'');
 const B4_THEME_MIGRATION='dark-default-v2';if(localStorage.getItem('b4ThemeMigration')!==B4_THEME_MIGRATION){localStorage.setItem('b4Theme','dark');localStorage.setItem('b4ThemeMigration',B4_THEME_MIGRATION)}
+const COUNTRIES=[["AF","+93","Afghanistan"],["AL","+355","Albania"],["DZ","+213","Algeria"],["AS","+1684","American Samoa"],["AD","+376","Andorra"],["AO","+244","Angola"],["AI","+1264","Anguilla"],["AG","+1268","Antigua and Barbuda"],["AR","+54","Argentina"],["AM","+374","Armenia"],["AW","+297","Aruba"],["AU","+61","Australia"],["AT","+43","Austria"],["AZ","+994","Azerbaijan"],["BS","+1242","Bahamas"],["BH","+973","Bahrain"],["BD","+880","Bangladesh"],["BB","+1246","Barbados"],["BY","+375","Belarus"],["BE","+32","Belgium"],["BZ","+501","Belize"],["BJ","+229","Benin"],["BM","+1441","Bermuda"],["BT","+975","Bhutan"],["BO","+591","Bolivia"],["BA","+387","Bosnia and Herzegovina"],["BW","+267","Botswana"],["BV","+47","Bouvet Island"],["BR","+55","Brazil"],["IO","+246","British Indian Ocean Territory"],["VG","+1284","British Virgin Islands"],["BN","+673","Brunei"],["BG","+359","Bulgaria"],["BF","+226","Burkina Faso"],["BI","+257","Burundi"],["KH","+855","Cambodia"],["CM","+237","Cameroon"],["CA","+1","Canada"],["CV","+238","Cape Verde"],["BQ","+599","Caribbean Netherlands"],["KY","+1345","Cayman Islands"],["CF","+236","Central African Republic"],["TD","+235","Chad"],["CL","+56","Chile"],["CN","+86","China"],["CX","+61","Christmas Island"],["CC","+61","Cocos (Keeling) Islands"],["CO","+57","Colombia"],["KM","+269","Comoros"],["CG","+242","Congo"],["CK","+682","Cook Islands"],["CR","+506","Costa Rica"],["HR","+385","Croatia"],["CU","+53","Cuba"],["CW","+599","Curaçao"],["CY","+357","Cyprus"],["CZ","+420","Czechia"],["CD","+243","DR Congo"],["DK","+45","Denmark"],["DJ","+253","Djibouti"],["DM","+1767","Dominica"],["DO","+1","Dominican Republic"],["EC","+593","Ecuador"],["EG","+20","Egypt"],["SV","+503","El Salvador"],["GQ","+240","Equatorial Guinea"],["ER","+291","Eritrea"],["EE","+372","Estonia"],["SZ","+268","Eswatini"],["ET","+251","Ethiopia"],["FK","+500","Falkland Islands"],["FO","+298","Faroe Islands"],["FJ","+679","Fiji"],["FI","+358","Finland"],["FR","+33","France"],["GF","+594","French Guiana"],["PF","+689","French Polynesia"],["TF","+262","French Southern and Antarctic Lands"],["GA","+241","Gabon"],["GM","+220","Gambia"],["GE","+995","Georgia"],["DE","+49","Germany"],["GH","+233","Ghana"],["GI","+350","Gibraltar"],["GR","+30","Greece"],["GL","+299","Greenland"],["GD","+1473","Grenada"],["GP","+590","Guadeloupe"],["GU","+1671","Guam"],["GT","+502","Guatemala"],["GG","+44","Guernsey"],["GN","+224","Guinea"],["GW","+245","Guinea-Bissau"],["GY","+592","Guyana"],["HT","+509","Haiti"],["HN","+504","Honduras"],["HK","+852","Hong Kong"],["HU","+36","Hungary"],["IS","+354","Iceland"],["IN","+91","India"],["ID","+62","Indonesia"],["IR","+98","Iran"],["IQ","+964","Iraq"],["IE","+353","Ireland"],["IM","+44","Isle of Man"],["IL","+972","Israel"],["IT","+39","Italy"],["CI","+225","Ivory Coast"],["JM","+1876","Jamaica"],["JP","+81","Japan"],["JE","+44","Jersey"],["JO","+962","Jordan"],["KZ","+7","Kazakhstan"],["KE","+254","Kenya"],["KI","+686","Kiribati"],["XK","+383","Kosovo"],["KW","+965","Kuwait"],["KG","+996","Kyrgyzstan"],["LA","+856","Laos"],["LV","+371","Latvia"],["LB","+961","Lebanon"],["LS","+266","Lesotho"],["LR","+231","Liberia"],["LY","+218","Libya"],["LI","+423","Liechtenstein"],["LT","+370","Lithuania"],["LU","+352","Luxembourg"],["MO","+853","Macau"],["MG","+261","Madagascar"],["MW","+265","Malawi"],["MY","+60","Malaysia"],["MV","+960","Maldives"],["ML","+223","Mali"],["MT","+356","Malta"],["MH","+692","Marshall Islands"],["MQ","+596","Martinique"],["MR","+222","Mauritania"],["MU","+230","Mauritius"],["YT","+262","Mayotte"],["MX","+52","Mexico"],["FM","+691","Micronesia"],["MD","+373","Moldova"],["MC","+377","Monaco"],["MN","+976","Mongolia"],["ME","+382","Montenegro"],["MS","+1664","Montserrat"],["MA","+212","Morocco"],["MZ","+258","Mozambique"],["MM","+95","Myanmar"],["NA","+264","Namibia"],["NR","+674","Nauru"],["NP","+977","Nepal"],["NL","+31","Netherlands"],["NC","+687","New Caledonia"],["NZ","+64","New Zealand"],["NI","+505","Nicaragua"],["NE","+227","Niger"],["NG","+234","Nigeria"],["NU","+683","Niue"],["NF","+672","Norfolk Island"],["KP","+850","North Korea"],["MK","+389","North Macedonia"],["MP","+1670","Northern Mariana Islands"],["NO","+47","Norway"],["OM","+968","Oman"],["PK","+92","Pakistan"],["PW","+680","Palau"],["PS","+970","Palestine"],["PA","+507","Panama"],["PG","+675","Papua New Guinea"],["PY","+595","Paraguay"],["PE","+51","Peru"],["PH","+63","Philippines"],["PN","+64","Pitcairn Islands"],["PL","+48","Poland"],["PT","+351","Portugal"],["PR","+1","Puerto Rico"],["QA","+974","Qatar"],["RO","+40","Romania"],["RU","+7","Russia"],["RW","+250","Rwanda"],["RE","+262","Réunion"],["BL","+590","Saint Barthélemy"],["SH","+2","Saint Helena, Ascension and Tristan da Cunha"],["KN","+1869","Saint Kitts and Nevis"],["LC","+1758","Saint Lucia"],["MF","+590","Saint Martin"],["PM","+508","Saint Pierre and Miquelon"],["VC","+1784","Saint Vincent and the Grenadines"],["WS","+685","Samoa"],["SM","+378","San Marino"],["SA","+966","Saudi Arabia"],["SN","+221","Senegal"],["RS","+381","Serbia"],["SC","+248","Seychelles"],["SL","+232","Sierra Leone"],["SG","+65","Singapore"],["SX","+1721","Sint Maarten"],["SK","+421","Slovakia"],["SI","+386","Slovenia"],["SB","+677","Solomon Islands"],["SO","+252","Somalia"],["ZA","+27","South Africa"],["GS","+500","South Georgia"],["KR","+82","South Korea"],["SS","+211","South Sudan"],["ES","+34","Spain"],["LK","+94","Sri Lanka"],["SD","+249","Sudan"],["SR","+597","Suriname"],["SJ","+4779","Svalbard and Jan Mayen"],["SE","+46","Sweden"],["CH","+41","Switzerland"],["SY","+963","Syria"],["ST","+239","São Tomé and Príncipe"],["TW","+886","Taiwan"],["TJ","+992","Tajikistan"],["TZ","+255","Tanzania"],["TH","+66","Thailand"],["TL","+670","Timor-Leste"],["TG","+228","Togo"],["TK","+690","Tokelau"],["TO","+676","Tonga"],["TT","+1868","Trinidad and Tobago"],["TN","+216","Tunisia"],["TM","+993","Turkmenistan"],["TC","+1649","Turks and Caicos Islands"],["TV","+688","Tuvalu"],["TR","+90","Türkiye"],["UG","+256","Uganda"],["UA","+380","Ukraine"],["AE","+971","United Arab Emirates"],["GB","+44","United Kingdom"],["US","+1","United States"],["UM","+1808","United States Minor Outlying Islands"],["VI","+1340","United States Virgin Islands"],["UY","+598","Uruguay"],["UZ","+998","Uzbekistan"],["VU","+678","Vanuatu"],["VA","+3","Vatican City"],["VE","+58","Venezuela"],["VN","+84","Vietnam"],["WF","+681","Wallis and Futuna"],["EH","+2","Western Sahara"],["YE","+967","Yemen"],["ZM","+260","Zambia"],["ZW","+263","Zimbabwe"],["AX","+35818","Åland Islands"]];
 const S={lang:localStorage.b4Lang||'en',theme:localStorage.b4Theme||'dark',view:'home',me:null,students:[],teachers:[],subjects:[],exams:[],accounts:[],permissions:[],users:[],notifications:[],notificationSettings:{exam_notifications:1,exam_results:1,system_notifications:1,push_enabled:0},examReview:null,examRun:null,examResult:null,examAnswers:null,serverNowMs:0,serverClockOffsetMs:0,serverTimeZone:'Africa/Cairo',error:'',offlineMode:false};
 const L={en:{dashboard:'Dashboard',students:'Students',teachers:'Teachers',subjects:'Subjects',schedule:'Schedule',assignments:'Assignments',resources:'Resources',exams:'Exam Center',announcements:'Announcements',chat:'Class Chat',teacherChat:'Teacher Chat',admin:'Admin Center',teacherCenter:'Teacher Center',settings:'Settings',developers:'Developers',reportBug:'Report Bug',login:'Login',logout:'Log out',activate:'Activation Key',ai:'B4 AI',search:'Search...',guest:'Guest',save:'Save',add:'Add',edit:'Edit',delete:'Delete',open:'Open resource',light:'Light mode',dark:'Dark mode',english:'English',arabic:'Arabic',administrator:'Administrator — all permissions',superAdmin:'Super Admin',classRole:'Class role',systemAccess:'System access'},ar:{dashboard:'الرئيسية',students:'الطلاب',teachers:'المدرسين',subjects:'المواد',schedule:'الجدول',assignments:'الواجبات',resources:'المصادر',exams:'الامتحانات',announcements:'الإعلانات',chat:'شات الفصل',teacherChat:'شات المدرسين',admin:'مركز الإدارة',teacherCenter:'مركز المدرس',settings:'الإعدادات',developers:'المطورون',reportBug:'الإبلاغ عن مشكلة',login:'تسجيل الدخول',logout:'تسجيل الخروج',activate:'مفتاح التفعيل',ai:'مساعد B4',search:'ابحث...',guest:'زائر',save:'حفظ',add:'إضافة',edit:'تعديل',delete:'حذف',open:'فتح المصدر',light:'الوضع النهاري',dark:'الوضع الليلي',english:'الإنجليزية',arabic:'العربية',administrator:'مدير النظام — كل الصلاحيات',superAdmin:'المشرف الأعلى',classRole:'دور الحساب',systemAccess:'صلاحية النظام'}};
 const t=k=>L[S.lang][k]||k;
@@ -904,24 +905,41 @@ function settingsV(){
     ['exam_results','🏆',ar?'نتائج الامتحانات':'Exam results'],
     ['system_notifications','⚙',ar?'إشعارات النظام':'System notifications']
   ];
+  const seg=(options,current,handler)=>'<div class="seg">'+options.map(([value,label])=>
+    '<button type="button" class="seg-btn'+(String(current)===String(value)?' active':'')+'" onclick="'+handler+'(\''+value+'\')">'+label+'</button>').join('')+'</div>';
+  const row=(title,sub,control)=>'<div class="setting-row"><div class="setting-text"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>'+control+'</div>';
   const alertRows=alerts.map(([key,icon,label])=>{
     const on=Number(ns[key])===1;
-    return '<div class="settings-lang notification-setting-row"><div><b>'+icon+' '+esc(label)+'</b><small class="muted" style="display:block;margin-top:3px">'+(ar?'تنبيه داخل الموقع ويمكن إرساله لجهازك عند تفعيل إشعارات الجهاز':'Shows in Alerts and can be pushed to your device when Device Notifications are enabled')+'</small></div><button type="button" class="btn '+(on?'primary':'ghost')+'" onclick="toggleNotificationSetting(\''+key+'\','+(!on)+')">'+(on?(ar?'مفعّل':'On'):(ar?'مقفول':'Off'))+'</button></div>'
+    return row(icon+' '+esc(label),ar?'يظهر في التنبيهات':'Shows in Alerts',
+      '<button type="button" class="switch'+(on?' on':'')+'" role="switch" aria-checked="'+(on?'true':'false')+'" onclick="toggleNotificationSetting(\''+key+'\','+(!on)+')"><span></span><em>'+(on?(ar?'مفعّل':'On'):(ar?'مقفول':'Off'))+'</em></button>');
   }).join('');
-  return title(t('settings'),ar?'إعدادات الحساب واللغة والمظهر والتنبيهات.':'Account, language, theme and alerts.')+
-  '<div class="grid c2"><div class="card"><h3>'+(ar?'الحساب':'Account')+'</h3><p class="muted">'+esc(S.me?.display_name||'')+' · '+esc(S.me?.role||'')+'</p><div class="actions-row"><button class="btn ghost" onclick="passwordModal()">'+(ar?'تغيير كلمة السر':'Change password')+'</button><button class="btn danger" onclick="logout()">'+t('logout')+'</button></div></div>'+
-  '<div class="card"><h3>'+(ar?'التفضيلات':'Preferences')+'</h3><div class="settings-lang"><span class="muted">'+t('arabic')+' / '+t('english')+'</span><div><button class="btn '+(S.lang==='en'?'primary':'ghost')+'" onclick="setLang(\'en\')">EN</button><button class="btn '+(S.lang==='ar'?'primary':'ghost')+'" onclick="setLang(\'ar\')">عربي</button></div></div><button class="btn ghost" onclick="toggleTheme()">'+(S.theme==='dark'?t('light'):t('dark'))+'</button></div></div>'+
-  '<div class="card" style="margin-top:16px"><div class="head"><div><h3>🔔 '+(ar?'التنبيهات':'Alerts')+'</h3><p class="muted">'+(ar?'الاختيارات دي تتحكم في التنبيهات اللي تظهر داخل الموقع':'These control the Alerts shown inside the site.')+'</p></div></div>'+
-  '<div class="settings-lang notification-setting-row" style="margin-top:8px"><div><b>📱 '+(ar?'إشعارات الجهاز':'Device Notifications')+'</b><small class="muted" style="display:block;margin-top:3px">'+(ar?'تظهر حتى لو الموقع مقفول':'Can appear even when the site is closed')+'</small></div><div class="actions-row"><button type="button" class="btn '+(pushOn?'primary':'ghost')+'" onclick="togglePushNotifications()">'+(pushOn?(ar?'مفعّلة':'Enabled'):(ar?'تفعيل':'Enable'))+'</button></div></div>'+alertRows+
+
+  return title(t('settings'),ar?'المظهر واللغة والحساب والتنبيهات.':'Appearance, language, account and alerts.')+
+  '<div class="grid c2 settings-grid">'+
+
+  '<article class="card settings-card"><div class="settings-head"><span class="settings-ico">🎨</span><div><h3>'+(ar?'المظهر':'Appearance')+'</h3><p class="muted">'+(ar?'اختر شكل الموقع':'Pick how the site looks')+'</p></div></div>'+
+    row(ar?'الوضع':'Theme',ar?'فاتح أو غامق أو حسب جهازك':'Light, dark, or follow your device',
+      seg([['dark',ar?'غامق':'Dark'],['light',ar?'فاتح':'Light'],['system',ar?'النظام':'System']],S.theme,'setTheme'))+
+  '</article>'+
+
+  '<article class="card settings-card"><div class="settings-head"><span class="settings-ico">🌐</span><div><h3>'+(ar?'اللغة':'Language')+'</h3><p class="muted">'+(ar?'لغة الواجهة':'Interface language')+'</p></div></div>'+
+    row(ar?'اللغة':'Language',ar?'العربية بتخلي الصفحة من اليمين للشمال':'Arabic flips the page right to left',
+      seg([['ar','العربية'],['en','English']],S.lang,'setLang'))+
+  '</article>'+
+
+  '<article class="card settings-card"><div class="settings-head"><span class="settings-ico">👤</span><div><h3>'+(ar?'الحساب':'Account')+'</h3><p class="muted">'+esc(S.me?.display_name||'')+' · '+esc(S.me?.role||'')+'</p></div></div>'+
+    row(ar?'الاسم':'Name',esc(S.me?.username?('@'+S.me.username):''),'<span class="badge">'+esc(S.me?.role||'')+'</span>')+
+    '<div class="actions-row" style="margin-top:12px"><button class="btn ghost" onclick="passwordModal()">'+(ar?'تغيير كلمة السر':'Change password')+'</button><button class="btn danger" onclick="logout()">'+t('logout')+'</button></div>'+
+  '</article>'+
+
+  '<article class="card settings-card"><div class="settings-head"><span class="settings-ico">🔔</span><div><h3>'+(ar?'التنبيهات':'Alerts')+'</h3><p class="muted">'+(ar?'ما يصلك داخل الموقع':'What reaches you inside the site')+'</p></div></div>'+
+    row('📱 '+(ar?'إشعارات الجهاز':'Device Notifications'),ar?'تظهر حتى لو الموقع مقفول':'Can appear even when the site is closed',
+      '<button type="button" class="switch'+(pushOn?' on':'')+'" role="switch" aria-checked="'+(pushOn?'true':'false')+'" onclick="togglePushNotifications()"><span></span><em>'+(pushOn?(ar?'مفعّلة':'On'):(ar?'تفعيل':'Enable'))+'</em></button>')+
+    alertRows+
+  '</article>'+
+
   '</div>';
 }
-
-
-
-
-
-
-
 
 let lastAnimatedView=null;
 function animatePageEntrance(force=false){
@@ -1080,6 +1098,50 @@ async function copyCode(code){
   }catch{toast('Could not copy. Select the code and copy it.')}
 }
 
+
+// Phone entry: a country picker plus the local number, combined into E.164.
+function flagOf(iso){
+  return String(iso||'').toUpperCase().replace(/[^A-Z]/g,'').split('').map(ch=>String.fromCodePoint(127397+ch.charCodeAt(0))).join('');
+}
+function dialOf(iso){
+  const row=COUNTRIES.find(c=>c[0]===iso);
+  return row?row[1]:'+20';
+}
+function countryOptions(selected){
+  const iso=selected||'EG';
+  return COUNTRIES.map(c=>'<option value="'+c[0]+'"'+(c[0]===iso?' selected':'')+'>'+flagOf(c[0])+' '+esc(c[2])+' '+c[1]+'</option>').join('');
+}
+function phoneRow(prefix,iso){
+  return '<div class="phone-row" style="display:flex;gap:8px;align-items:stretch;width:100%">'
+    +'<select id="'+prefix+'Country" aria-label="Country code" style="flex:0 0 190px;width:190px;max-width:190px;min-height:50px;background:var(--s2);color:var(--t);border:1px solid var(--line);border-radius:14px;padding:0 10px;font-size:13px;outline:0">'+countryOptions(iso)+'</select>'
+    +'<input id="'+prefix+'Number" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="100 000 0000" style="flex:1 1 0%;width:100%;min-width:120px"></div>';
+}
+function phoneFromRow(prefix){
+  const sel=$('#'+prefix+'Country');
+  const num=$('#'+prefix+'Number');
+  const dial=dialOf(sel?sel.value:'EG').replace('+','');
+  let digits=String(num?num.value:'').replace(/[^0-9]/g,'');
+  if(digits.startsWith('00'))digits=digits.slice(2);
+  if(digits.startsWith(dial))return '+'+digits;
+  digits=digits.replace(/^0+/,'');
+  return digits?'+'+dial+digits:'';
+}
+// A login field can be a username, an email or a number; only the number gets a country code.
+function identifierFrom(prefix){
+  const raw=$('#'+prefix+'Number')?$('#'+prefix+'Number').value.trim():'';
+  const sel=$('#'+prefix+'Country');
+  if(!raw)return '';
+  if(/^[0-9+\s()\-]+$/.test(raw)){
+    const dial=dialOf(sel?sel.value:'EG').replace('+','');
+    let digits=raw.replace(/[^0-9]/g,'');
+    if(digits.startsWith('00'))digits=digits.slice(2);
+    if(raw.trim().startsWith('+'))return '+'+digits;
+    if(digits.startsWith(dial))return '+'+digits;
+    return '+'+dial+digits.replace(/^0+/,'');
+  }
+  return raw;
+}
+
 function signupModal(){
   window.b4Signup={step:1,phone:'',code:'',devCode:''};
   signupStep();
@@ -1090,7 +1152,7 @@ function signupStep(){
   if(st.step===1){
     modal(head+'<form class="form" onsubmit="signupSendCode(event)">'
       +'<p class="muted">We send a 4-digit code to your WhatsApp number to verify it. Your account is created after the code.</p>'
-      +'<label>WhatsApp number<input id="signupPhone" type="tel" required placeholder="+20 100 000 0000" autocomplete="tel" value="'+esc(st.phone||'')+'"></label>'
+      +'<label>WhatsApp number'+phoneRow('signup',st.country||'EG')+'</label>'
       +'<button class="btn primary">Send code</button></form>'
       +'<button class="btn ghost" onclick="b4Close();loginModal()">I already have an account</button>');
     return;
@@ -1119,8 +1181,9 @@ function signupStep(){
 async function signupSendCode(e,again){
   if(e&&e.preventDefault)e.preventDefault();
   const st=window.b4Signup||(window.b4Signup={step:1});
-  const phone=$('#signupPhone')?$('#signupPhone').value.trim():(st.phone||'');
-  if(!phone){toast('Enter your WhatsApp number');return}
+  const phone=$('#signupNumber')?phoneFromRow('signup'):(st.phone||'');
+  if($('#signupCountry'))st.country=$('#signupCountry').value;
+  if(!phone||phone.replace(/[^0-9]/g,'').length<8){toast('Enter your WhatsApp number');return}
   try{
     const d=await api('/api/auth/signup/start',{method:'POST',body:JSON.stringify({phone})});
     st.phone=phone; st.step=2; st.devCode=d.devCode||''; st.code='';
@@ -1157,7 +1220,7 @@ async function signupVerify(e){
 function resetV(){
   return title('Reset password','Enter the code we send on WhatsApp, then choose a new password.')
     +'<div class="grid c2"><article class="card"><form class="form" onsubmit="resetPassword(event)">'
-    +'<label>Phone, username or email<input id="resetLogin" required autocomplete="username"></label>'
+    +'<label>Phone, username or email'+phoneRow('reset',S.resetCountry||'EG')+'</label>'
     +'<button class="btn ghost" type="button" onclick="sendResetCode()">Send code on WhatsApp</button>'
     +'<div><b>Code</b>'+otpBoxes('rs')+'</div><div class="otp-msg" id="rsMsg" role="status" aria-live="polite"></div>'
     +'<div id="resetCodeHint"></div>'
@@ -1168,7 +1231,8 @@ function resetV(){
     +'</form></article><article class="card"><h3>How it works</h3><p class="muted">The code goes to the WhatsApp number saved on the account. It is valid for a few minutes and can be used once. If you no longer have that number, ask the site admin to help.</p></article></div>';
 }
 async function sendResetCode(){
-  const login=$('#resetLogin').value.trim();
+  const login=identifierFrom('reset');
+  if($('#resetCountry'))S.resetCountry=$('#resetCountry').value;
   if(!login){toast('Enter your phone, username or email');return}
   try{
     const d=await api('/api/auth/password/forgot',{method:'POST',body:JSON.stringify({login})});
@@ -1186,7 +1250,7 @@ async function resetPassword(e){
   const code=otpValue('rs');
   if(code.length!==4){otpSetError('rs','Enter the 4-digit code');return}
   try{
-    await api('/api/auth/password/reset',{method:'POST',body:JSON.stringify({phone:$('#resetLogin').value.trim(),code,password:p1,confirmPassword:p1})});
+    await api('/api/auth/password/reset',{method:'POST',body:JSON.stringify({phone:identifierFrom('reset'),code,password:p1,confirmPassword:p1})});
     otpClearError('rs');
     toast('Password changed. Sign in with the new one.');
     go('home'); loginModal();
@@ -1199,10 +1263,11 @@ function render(){
   if(!window.b4HandlingPopState && S.view && history.state?.b4View!==S.view){
     history.pushState({...(history.state||{}),b4View:S.view},'',b4PathForView(S.view));
   }
-  document.documentElement.dataset.theme=S.theme;
-  document.documentElement.classList.toggle('dark',S.theme==='dark');
+  const themeNow=resolvedTheme();
+  document.documentElement.dataset.theme=themeNow;
+  document.documentElement.classList.toggle('dark',themeNow==='dark');
   document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
-  if($('#lang span'))$('#lang span').textContent=S.lang==='ar'?'EN':'عربي';
+  
   const previousView=lastAnimatedView;let v=S.view;
   if(window.b4TeacherExamLogsTimer){clearInterval(window.b4TeacherExamLogsTimer);window.b4TeacherExamLogsTimer=null}
   morphHtml($('#nav'),buildNav());
@@ -1286,16 +1351,16 @@ async function loadExams(){
 }
 
 
-async function login(e){e.preventDefault();try{await api('/api/auth/login',{method:'POST',body:JSON.stringify({login:$('#loginName').value.trim(),password:$('#loginPassword').value})});close();await loadMe();toast('Login successful ✓');if(S.pendingExamId)startExam(S.pendingExamId)}catch(x){toast(x.message)}}
-function loginModal(){modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Phone, username or email<input id="loginName" required autocomplete="username"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="btn primary">'+t('login')+' →</button></form><button class="btn ghost" onclick="b4Close();go(\'reset\')">Forgot password?</button><button class="btn ghost" onclick="b4Close();signupModal()">Create account</button>')}
+async function login(e){e.preventDefault();try{const who=identifierFrom('login');if($('#loginCountry'))S.loginCountry=$('#loginCountry').value;await api('/api/auth/login',{method:'POST',body:JSON.stringify({login:who,password:$('#loginPassword').value})});close();await loadMe();toast('Login successful ✓');if(S.pendingExamId)startExam(S.pendingExamId)}catch(x){toast(x.message)}}
+function loginModal(){modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Phone, username or email'+phoneRow('login',S.loginCountry||'EG')+'</label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="btn primary">'+t('login')+' →</button></form><button class="btn ghost" onclick="b4Close();go(\'reset\')">Forgot password?</button><button class="btn ghost" onclick="b4Close();signupModal()">Create account</button>')}
 
 
 
 function notificationPermissionModal(){
   const ar=S.lang==='ar',alreadyEnabled=typeof Notification!=='undefined'&&Notification.permission==='granted'&&Number(S.notificationSettings?.push_enabled)===1;
   modal(
-    '<div class="modalhead"><div><h2>🔔 '+(ar?(alreadyEnabled?'تأكيد بيانات الجهاز':'تفعيل إشعارات امتحني شكرا'):(alreadyEnabled?'Confirm Device Details':'Enable B4 Notifications'))+'</h2><p class="muted">'+(ar?'فعّل الإشعارات عشان توصلك الرسائل والامتحانات والواجبات حتى لو B4 مقفول':'Allow notifications so you can receive messages, exams and assignments even when B4 is closed.')+'</p></div><button class="close" onclick="b4Close()">×</button></div>'+
-    '<div class="card" style="margin:12px 0"><b>📱 '+(ar?'بيانات الجهاز والإشعارات':'Device notifications and details')+'</b><p class="muted" style="margin:6px 0 0">'+(ar?'بموافقتك، هيتسجل نوع الجهاز والمتصفح ونظام التشغيل واللغة والمنطقة الزمنية ودقة الشاشة ووقت التفعيل. البيانات دي هيشوفها الـ Super Admin فقط.':'With your consent, B4 will save your device type, browser, operating system, language, timezone, screen resolution and activation time. Only the Super Admin can view these details.')+'</p></div>'+
+    '<div class="modalhead"><div><h2>🔔 '+(ar?(alreadyEnabled?'تأكيد بيانات الجهاز':'تفعيل إشعارات امتحني شكرا'):(alreadyEnabled?'Confirm Device Details':'Enable notifications'))+'</h2><p class="muted">'+(ar?'فعّل الإشعارات عشان توصلك الرسائل والامتحانات والواجبات حتى لو B4 مقفول':'Allow notifications so you can receive exam and result alerts even when the site is closed.')+'</p></div><button class="close" onclick="b4Close()">×</button></div>'+
+    '<div class="card" style="margin:12px 0"><b>📱 '+(ar?'بيانات الجهاز والإشعارات':'Device notifications and details')+'</b><p class="muted" style="margin:6px 0 0">'+(ar?'بموافقتك، هيتسجل نوع الجهاز والمتصفح ونظام التشغيل واللغة والمنطقة الزمنية ودقة الشاشة ووقت التفعيل. البيانات دي هيشوفها الـ Super Admin فقط.':'With your consent, we save your device type, browser, operating system, language, timezone and screen resolution so alerts reach the right device. Only the site admin can view these details.')+'</p></div>'+
     '<div class="actions-row"><button class="btn ghost" onclick="b4Close()">'+(ar?'لاحقًا':'Later')+'</button><button class="btn primary" onclick="requestDeviceNotificationPermission({fromUser:true,closePrompt:true})">'+(ar?(alreadyEnabled?'موافق ومتابعة':'السماح بالإشعارات'):(alreadyEnabled?'Confirm & Continue':'Allow Notifications'))+' →</button></div>'
   );
 }
@@ -1319,7 +1384,7 @@ async function requestDeviceNotificationPermission({fromUser=false,closePrompt=f
     if(closePrompt)b4Close();
     toast(S.lang==='ar'?'تم تفعيل إشعارات الجهاز ✓':'Device notifications enabled ✓');
     return true;
-  }catch(e){console.error('B4 device notifications:',e);toast((S.lang==='ar'?'فشل تفعيل الإشعارات: ':'Could not enable notifications: ')+(e?.message||'Unknown error'));return false;}
+  }catch(e){console.error('Device notifications:',e);toast((S.lang==='ar'?'فشل تفعيل الإشعارات: ':'Could not enable notifications: ')+(e?.message||'Unknown error'));return false;}
 }
 async function reconcileDeviceNotificationState(){
   try{
@@ -2359,8 +2424,22 @@ async function deleteExamSubmission(examId,attemptId){
 async function delAPI(path,msg){if(!await confirmAction('Are you sure?'))return;try{await api(path,{method:'DELETE'});await loadData();render();toast(msg+' ✓')}catch(e){toast(e.message)}}
 
 
-function applyTheme(){render()}
-function toggleTheme(){S.theme=S.theme==='dark'?'light':'dark';localStorage.b4Theme=S.theme;if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.startViewTransition(()=>applyTheme())}else applyTheme()}
+function resolvedTheme(){return S.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):(S.theme==='light'?'light':'dark')}
+function applyTheme(){
+  const t=resolvedTheme();
+  document.documentElement.dataset.theme=t;
+  document.documentElement.classList.toggle('dark',t==='dark');
+  render();
+}
+function setTheme(mode){
+  S.theme=['dark','light','system'].includes(mode)?mode:'dark';
+  localStorage.b4Theme=S.theme;
+  if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.startViewTransition(()=>applyTheme())}else applyTheme();
+}
+function toggleTheme(){setTheme(resolvedTheme()==='dark'?'light':'dark')}
+if(typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').addEventListener){
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(S.theme==='system')applyTheme()});
+}
 function setLang(lang){S.lang=lang==='ar'?'ar':'en';localStorage.b4Lang=S.lang;document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';if($('#lang span'))$('#lang span').textContent=S.lang==='ar'?'EN':'عربي';if($('#install span'))$('#install span').textContent=S.lang==='ar'?'تثبيت التطبيق':'Install App';render();if(S.lang==='ar')requestAnimationFrame(()=>applyArabicUiTranslations());}
 function toggleLang(){setLang(S.lang==='ar'?'en':'ar')}
 function commandCenter(){modal('<div class="modalhead"><div><span class="eyebrow">B4</span><h2>More</h2></div><button class="close" onclick="b4Close()">×</button></div><div class="more-menu"><button class="more-option" onclick="b4Close();go(\'exams\')"><span class="more-icon">⌁</span><span><b>Exam Center</b><small>Exams, submissions and results</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'settings\')"><span class="more-icon">⚙</span><span><b>Settings</b><small>Account and preferences</small></span><i>›</i></button><button class="more-option" onclick="b4Close();logout()"><span class="more-icon">⎋</span><span><b>Log out</b><small>End this session</small></span><i>›</i></button></div>')}
@@ -2413,7 +2492,7 @@ window.addEventListener('popstate',event=>{
   try{S.view=target;window.b4SaveView?.(target);render();window.scrollTo({top:0,behavior:'smooth'});}
   finally{window.b4HandlingPopState=false;}
 });
-setupMobileDockAutoHide();document.documentElement.dataset.theme=S.theme;document.documentElement.classList.toggle('dark',S.theme==='dark');$('#lang').onclick=toggleLang;$('#install').onclick=installB4;$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});$('#bell').onclick=openNotifications;$('#mobileAlerts').onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
+setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme();document.documentElement.classList.toggle('dark',resolvedTheme()==='dark');$('#install').onclick=installB4;$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});$('#bell').onclick=openNotifications;$('#mobileAlerts').onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
 
 
 /* ===== PREMIUM CUSTOM CURSOR ===== */
@@ -2833,11 +2912,25 @@ setupMobileDockAutoHide();document.documentElement.dataset.theme=S.theme;documen
       const menu=document.createElement('div');menu.className='b4-select-menu';menu.setAttribute('role','listbox');menu.addEventListener('click',e=>e.stopPropagation());
       const build=()=>{
         menu.innerHTML='';
+        const many=select.options.length>25;
+        let searchInput=null;
+        if(many){
+          const bar=document.createElement('div');bar.className='b4-select-searchbar';
+          searchInput=document.createElement('input');searchInput.type='search';searchInput.className='b4-select-search';
+          searchInput.placeholder=(S.lang==='ar'?'ابحث…':'Search…');searchInput.setAttribute('aria-label',searchInput.placeholder);
+          bar.appendChild(searchInput);menu.appendChild(bar);
+        }
+        const list=document.createElement('div');list.className='b4-select-list';menu.appendChild(list);
         Array.from(select.options).forEach((o,i)=>{
           if(o.hidden)return;
           const opt=document.createElement('button');opt.type='button';opt.className='b4-select-option'+(o.selected?' selected':'')+(o.disabled?' disabled':'');opt.textContent=o.textContent.trim();opt.disabled=o.disabled;opt.setAttribute('role','option');opt.setAttribute('aria-selected',o.selected?'true':'false');
-          opt.addEventListener('click',()=>{select.selectedIndex=i;emit(select);removePopup();button.focus()});menu.appendChild(opt);
+          opt.addEventListener('click',()=>{select.selectedIndex=i;emit(select);removePopup();button.focus()});list.appendChild(opt);
         });
+        if(searchInput){
+          searchInput.addEventListener('input',()=>{const q=searchInput.value.trim().toLowerCase();list.querySelectorAll('.b4-select-option').forEach(b=>{b.hidden=!!q&&!b.textContent.toLowerCase().includes(q)})});
+          setTimeout(()=>searchInput.focus(),30);
+        }
+        const sel=list.querySelector('.b4-select-option.selected');if(sel)sel.scrollIntoView({block:'center'});
       };
       build();document.body.appendChild(menu);menu.classList.add('b4-select-menu');positionPopup(menu,button);button.classList.add('b4-select-open');
       menu.addEventListener('keydown',e=>{if(e.key==='Escape'){removePopup();button.focus()}});

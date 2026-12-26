@@ -622,7 +622,7 @@ async function lastCodeAge(phone, purpose) {
 async function issueCode(phone, purpose) {
   const age = await lastCodeAge(phone, purpose);
   if (age !== null && age < 45) {
-    return { ok: false, status: 429, error: `Wait ${45 - age} seconds before asking for another code` };
+    return { ok: false, status: 429, error: 'A code was just sent to this number. Give it a moment before asking for another one.' };
   }
   if ((await recentCodeCount(phone, purpose, 60)) >= 6) {
     return { ok: false, status: 429, error: 'Too many codes for this number. Try again in an hour.' };
