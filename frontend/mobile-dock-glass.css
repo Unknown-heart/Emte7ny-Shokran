@@ -46,12 +46,12 @@
     mask-composite:exclude;
   }
   /* the one raised element: a soft glass circle behind the active icon */
-  .mobile-dock{--dock-pad:12px;--dock-bubble:48px}
+  .mobile-dock{--dock-pad:12px;--dock-bubble:56px;--dock-col:33.3333%;--dock-x:50%}
   .mobile-dock .dock-bubble{
-    position:absolute;top:50%;left:var(--dock-pad);z-index:0;pointer-events:none;
+    position:absolute;top:50%;left:var(--dock-x);z-index:0;pointer-events:none;
     width:var(--dock-bubble);height:var(--dock-bubble);border-radius:50%;
-    margin-left:calc(var(--dock-bubble) / -2);margin-top:calc(var(--dock-bubble) / -2);
-    background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.34),rgba(255,255,255,.17) 55%,rgba(255,255,255,.10));
+    transform:translate(-50%,-50%);
+    background:radial-gradient(circle at 50% 26%,rgba(255,255,255,.58),rgba(255,255,255,.32) 52%,rgba(255,255,255,.18));
     box-shadow:
       inset 0 1px 0 rgba(255,255,255,.55),
       inset 0 -1px 0 rgba(0,0,0,.18),
@@ -73,16 +73,12 @@
   }
   /* the bubble's slot: items share the bar equally, so the active index alone
      decides where it sits. Mirrored for right-to-left. */
-  .mobile-dock[data-i="0"] .dock-bubble{left:calc(var(--dock-pad) + (100% - 2 * var(--dock-pad)) / 6)}
-  .mobile-dock[data-i="1"] .dock-bubble{left:calc(var(--dock-pad) + (100% - 2 * var(--dock-pad)) / 2)}
-  .mobile-dock[data-i="2"] .dock-bubble{left:calc(var(--dock-pad) + (100% - 2 * var(--dock-pad)) * 5 / 6)}
-  html[dir="rtl"] .mobile-dock[data-i="0"] .dock-bubble{left:calc(var(--dock-pad) + (100% - 2 * var(--dock-pad)) * 5 / 6)}
-  html[dir="rtl"] .mobile-dock[data-i="1"] .dock-bubble{left:calc(var(--dock-pad) + (100% - 2 * var(--dock-pad)) / 2)}
-  html[dir="rtl"] .mobile-dock[data-i="2"] .dock-bubble{left:calc(var(--dock-pad) + (100% - 2 * var(--dock-pad)) / 6)}
+  /* the bubble's slot is set from the active item's own box (--dock-x), so it
+     lands on the item in both directions and at every width. */
   .mobile-dock.dock-dragging .dock-bubble{transition:none}
   .mobile-dock>button{
     position:relative!important;z-index:1!important;
-    flex:1 1 0!important;min-width:0!important;height:100%!important;
+    flex:0 0 var(--dock-col)!important;min-width:0!important;height:100%!important;
     display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
     gap:5px!important;padding:0!important;margin:0!important;
     border:0!important;border-radius:0!important;background:transparent!important;
@@ -94,6 +90,9 @@
     transition:color .18s ease!important;
     -webkit-tap-highlight-color:transparent;
   }
+  /* the last item takes any leftover pixels so every edge lands on a whole
+     pixel; a fractional edge shows up as a 1px seam in the translucent fill. */
+  .mobile-dock>button:last-of-type{flex:1 1 auto!important}
   .mobile-dock>button::before,.mobile-dock>button::after{content:none!important;display:none!important}
   .mobile-dock>button:hover,.mobile-dock>button:active{
     background:transparent!important;border-color:transparent!important;
@@ -131,7 +130,7 @@ html[data-theme="light"] .mobile-dock::after{
 }
 html[data-theme="light"] .mobile-dock>button{color:rgba(24,26,34,.82)!important}
 html[data-theme="light"] .mobile-dock .dock-bubble{
-  background:radial-gradient(circle at 50% 30%,rgba(124,58,237,.16),rgba(124,58,237,.08) 55%,rgba(124,58,237,.04));
+  background:radial-gradient(circle at 50% 28%,rgba(124,58,237,.26),rgba(124,58,237,.14) 55%,rgba(124,58,237,.07));
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.98),
     inset 0 -1px 0 rgba(15,23,42,.05),
@@ -147,7 +146,7 @@ html[data-theme="light"] .mobile-dock .dock-bubble::before{
 html[data-theme="light"] .mobile-dock>button.is-active{color:#0f1116!important}
 html[data-theme="light"] .mobile-dock>button:focus-visible{outline-color:var(--p)!important}
 @media(max-width:380px){
-  .mobile-dock{left:8px!important;right:8px!important;height:66px!important;padding:5px 8px 8px!important;--dock-pad:8px;--dock-bubble:45px}
+  .mobile-dock{left:8px!important;right:8px!important;height:66px!important;padding:5px 8px 8px!important;--dock-pad:8px;--dock-bubble:52px}
   .mobile-dock .dock-svg{width:31px!important;height:31px!important}
   .mobile-dock .dock-label{font-size:12.5px!important}
 }
