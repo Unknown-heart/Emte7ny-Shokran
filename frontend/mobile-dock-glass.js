@@ -43,13 +43,18 @@
     return item.offsetLeft + item.offsetWidth / 2;
   }
 
+  /* No dock item is active on some views (the home page is not one of the
+     three), and then there is nothing for the bubble to mark: it stays hidden
+     rather than sitting on a tab the page is not on. */
   function place(item){
     if (!item) {
-      bubble.style.opacity = '0';
+      dock.classList.remove('dock-live');
+      bubble.style.opacity = '';
       return;
     }
-    bubble.style.opacity = '1';
     dock.style.setProperty('--dock-x', centreOf(item) + 'px');
+    dock.classList.add('dock-live');
+    bubble.style.opacity = '';
   }
 
   /* Public hook: app.js calls this after every render of the dock. */
@@ -88,7 +93,7 @@
     if (!hold.moved && Math.abs(event.clientX - hold.startX) < 6) return;
     hold.moved = true;
     dock.classList.add('dock-dragging');
-    bubble.style.opacity = '1';
+    dock.classList.add('dock-live');
     dragTo(pointerX(event));
     var index = nearest(pointerX(event));
     items.forEach(function(item, i){

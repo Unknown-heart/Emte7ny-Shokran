@@ -50,14 +50,15 @@
   .mobile-dock .dock-bubble{
     position:absolute;top:50%;left:var(--dock-x);z-index:0;pointer-events:none;
     width:var(--dock-bubble);height:var(--dock-bubble);border-radius:50%;
-    transform:translate(-50%,-50%);
+    transform:translate(-50%,-50%) scale(.8);
+    opacity:0;
     background:radial-gradient(circle at 50% 26%,rgba(255,255,255,.58),rgba(255,255,255,.32) 52%,rgba(255,255,255,.18));
     box-shadow:
       inset 0 1px 0 rgba(255,255,255,.55),
       inset 0 -1px 0 rgba(0,0,0,.18),
       0 0 20px rgba(255,255,255,.16),
       0 5px 14px rgba(0,0,0,.28);
-    transition:left .34s cubic-bezier(.34,1.4,.64,1),opacity .18s ease;
+    transition:left .34s cubic-bezier(.34,1.4,.64,1),opacity .2s ease,transform .2s ease;
     will-change:left;
   }
   /* faint refraction on the bubble's edge: green on one side, violet on the other */
@@ -75,6 +76,7 @@
      decides where it sits. Mirrored for right-to-left. */
   /* the bubble's slot is set from the active item's own box (--dock-x), so it
      lands on the item in both directions and at every width. */
+  .mobile-dock.dock-live .dock-bubble{opacity:1;transform:translate(-50%,-50%) scale(1)}
   .mobile-dock.dock-dragging .dock-bubble{transition:none}
   .mobile-dock>button{
     position:relative!important;z-index:1!important;
