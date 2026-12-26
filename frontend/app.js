@@ -26,7 +26,7 @@ Object.assign(UI_AR,{
 });
 
 Object.assign(UI_AR,{
-"Developers":"المطورون","The people behind امتحني شكرا.":"الناس اللي بيعملوا امتحني شكرا.","No developers yet":"لا يوجد مطورون بعد","The team shows up here as soon as it is added.":"الفريق هيظهر هنا أول ما يتضاف.","Add developer":"إضافة مطور","Edit developer":"تعديل مطور","Title / Role":"المسمى / الدور","Title / Role 2":"المسمى / الدور 2","Profile / Discord / GitHub link":"رابط الملف الشخصي / Discord / GitHub","Save developer":"حفظ","Open profile ↗":"فتح الملف الشخصي ↗","The people behind the site":"الناس اللي بيعملوا الموقع","Name, title, photo and profile link. What you add here appears on the Developers page.":"الاسم والمسمى والصورة والرابط. اللي تضيفه هنا يظهر في صفحة المطورين.","The people behind the site, shown on the Developers page.":"الناس اللي بيعملوا الموقع، بيظهروا في صفحة المطورين.","Photo":"الصورة"
+"Developers":"المطورون","The people behind امتحني شكرا.":"الناس اللي بيعملوا امتحني شكرا.","Joined":"انضم","Profile":"الملف الشخصي","Team member":"عضو الفريق","No link yet":"لا يوجد رابط","Choose a photo and crop it":"اختر صورة واقصها","Photo ready":"الصورة جاهزة كده","Adjust":"تعديل القص","Crop the photo":"اقص الصورة","Use photo":"استخدم الصورة","No developers yet":"لا يوجد مطورون بعد","The team shows up here as soon as it is added.":"الفريق هيظهر هنا أول ما يتضاف.","Add developer":"إضافة مطور","Edit developer":"تعديل مطور","Title / Role":"المسمى / الدور","Title / Role 2":"المسمى / الدور 2","Profile / Discord / GitHub link":"رابط الملف الشخصي / Discord / GitHub","Save developer":"حفظ","Open profile ↗":"فتح الملف الشخصي ↗","The people behind the site":"الناس اللي بيعملوا الموقع","Name, title, photo and profile link. What you add here appears on the Developers page.":"الاسم والمسمى والصورة والرابط. اللي تضيفه هنا يظهر في صفحة المطورين.","The people behind the site, shown on the Developers page.":"الناس اللي بيعملوا الموقع، بيظهروا في صفحة المطورين.","Photo":"الصورة"
 });
 
 const UI_AR_KEYS=Object.keys(UI_AR).sort((a,b)=>b.length-a.length);
@@ -1076,16 +1076,29 @@ async function loadResults(){
 }
 
 /* ===== Developers: the people behind the site ===== */
-function developerCardHTML(d,manage=false){
+function developerLinkHost(url){
+  try{return String(new URL(url).hostname||'').replace(/^www\./,'')}catch{return ''}
+}
+function developerJoined(value){
+  const d=new Date(value);
+  if(!Number.isFinite(d.getTime()))return '—';
+  return d.toLocaleDateString(S.lang==='ar'?'ar-EG':'en-GB',{month:'short',year:'numeric'});
+}
+function developerCardHTML(d,manage=false,index=0){
   const photo=d.avatar_url||BROKEN_IMAGE_FALLBACK;
-  return '<article class="card developer-card"><div class="developer-photo"><img class="avatar xl" src="'+esc(photo)+'" alt="'+esc(d.name||'Developer')+'" loading="lazy"></div>'+
-    '<div class="developer-info"><span class="badge">DEVELOPER</span>'+
-    (d.title?'<span class="developer-title">'+esc(d.title)+'</span>':'')+
-    (d.title2?'<span class="developer-title">'+esc(d.title2)+'</span>':'')+
-    '<h3>'+esc(d.name||'')+'</h3>'+
-    (d.link_url?'<a class="btn ghost developer-link" href="'+esc(d.link_url)+'" target="_blank" rel="noopener">Open profile ↗</a>':'')+
-    (manage?'<div class="actions-row"><button class="btn ghost" onclick="developerEdit('+Number(d.id)+')">Edit</button><button class="btn danger" onclick="developerDelete('+Number(d.id)+')">Delete</button></div>':'')+
-    '</div></article>';
+  const roles=[d.title,d.title2].filter(Boolean);
+  const host=developerLinkHost(d.link_url);
+  const ordinal='#'+String(index+1).padStart(2,'0');
+  return '<article class="dev-card">'+
+    '<div class="dev-band"><span class="dev-ord">'+ordinal+'</span></div>'+
+    '<div class="dev-avatar-ring"><img class="dev-avatar" src="'+esc(photo)+'" alt="'+esc(d.name||'Developer')+'" loading="lazy"><i class="dev-dot" title="Active"></i></div>'+
+    '<span class="dev-tag">DEVELOPER</span>'+
+    '<h3 class="dev-name">'+esc(d.name||'')+'</h3>'+
+    (roles.length?'<div class="dev-roles">'+roles.map(r=>'<span>'+esc(r)+'</span>').join('')+'</div>':'<div class="dev-roles"><span>Team member</span></div>')+
+    '<div class="dev-meta"><div><small>Joined</small><b>'+esc(developerJoined(d.created_at))+'</b></div><div><small>Profile</small><b dir="ltr">'+esc(host||'—')+'</b></div></div>'+
+    (d.link_url?'<a class="dev-cta" href="'+esc(d.link_url)+'" target="_blank" rel="noopener">Open profile ↗</a>':'<span class="dev-cta dev-cta-off">No link yet</span>')+
+    (manage?'<div class="dev-actions"><button class="btn ghost" onclick="developerEdit('+Number(d.id)+')">Edit</button><button class="btn danger" onclick="developerDelete('+Number(d.id)+')">Delete</button></div>':'')+
+    '</article>';
 }
 function developersV(){
   const ar=S.lang==='ar';
@@ -1097,7 +1110,7 @@ async function loadDevelopersPublic(){
   try{
     const d=await api('/api/developers',{cache:'no-store'});
     S.developers=d.developers||[];
-    r.innerHTML=S.developers.length?'<div class="grid developers-grid">'+S.developers.map(x=>developerCardHTML(x)).join('')+'</div>'
+    r.innerHTML=S.developers.length?'<div class="dev-grid">'+S.developers.map((x,i)=>developerCardHTML(x,false,i)).join('')+'</div>'
       :'<div class="card empty"><h3>'+(ar?'لا يوجد مطورون بعد':'No developers yet')+'</h3><p class="muted">'+(ar?'الفريق هيظهر هنا أول ما يتضاف.':'The team shows up here as soon as it is added.')+'</p></div>';
   }catch(e){r.innerHTML='<div class="card notice">'+esc(e.message||'Could not load the developers')+'</div>'}
 }
@@ -1108,45 +1121,122 @@ async function adminDevelopers(){
     const d=await api('/api/admin/developers',{cache:'no-store'});
     S.developers=d.developers||[];
     r.innerHTML='<div class="head"><div><h3>'+(ar?'المطورون':'Developers')+'</h3><p class="muted">'+(ar?'الاسم والمسمى والصورة والرابط. اللي تضيفه هنا يظهر في صفحة Developers.':'Name, title, photo and profile link. What you add here appears on the Developers page.')+'</p></div><button class="btn primary" onclick="developerEdit()">＋ '+(ar?'إضافة مطور':'Add developer')+'</button></div>'+
-      (S.developers.length?'<div class="grid developers-grid">'+S.developers.map(x=>developerCardHTML(x,true)).join('')+'</div>'
+      (S.developers.length?'<div class="dev-grid">'+S.developers.map((x,i)=>developerCardHTML(x,true,i)).join('')+'</div>'
         :'<div class="card empty">'+(ar?'لا يوجد مطورون بعد.':'No developers yet.')+'</div>');
   }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load the developers')+'</div>'}
 }
-function developerEdit(id){
+function developerEdit(id,draft=null){
   const x=(S.developers||[]).find(d=>Number(d.id)===Number(id))||{};
+  const v=draft||{title:x.title||'',title2:x.title2||'',name:x.name||'',linkUrl:x.link_url||''};
   const ar=S.lang==='ar';
-  modal('<div class="modalhead"><h2>'+(id?(ar?'تعديل مطور':'Edit developer'):(ar?'إضافة مطور':'Add developer'))+'</h2><button class="close" onclick="b4Close()">×</button></div>'+
+  const ready=window.devPhotoDraft?URL.createObjectURL(window.devPhotoDraft):'';
+  const preview=ready?'<div class="dev-photo-ready"><img src="'+ready+'" alt=""><span>'+(ar?'الصورة جاهزة كده':'Photo ready')+'</span><button class="btn ghost" type="button" onclick="pickDeveloperPhotoStart('+(id||'null')+')">'+(ar?'تعديل القص':'Adjust')+'</button></div>':'';
+  modal('<div class="modalhead"><h2>'+(id?(ar?'تعديل مطور':'Edit developer'):(ar?'إضافة مطور':'Add developer'))+'</h2><button class="close" onclick="closeDeveloperEdit()">×</button></div>'+
     '<form class="form" onsubmit="saveDeveloper(event,'+(id||'null')+')">'+
-    '<label>'+(ar?'المسمى / الدور':'Title / Role')+'<input id="devTitle" value="'+esc(x.title||'')+'" placeholder="Main Dev"></label>'+
-    '<label>'+(ar?'المسمى / الدور 2':'Title / Role 2')+'<input id="devTitle2" value="'+esc(x.title2||'')+'" placeholder="Frontend Developer"></label>'+
-    '<label>'+(ar?'الاسم':'Name')+'<input id="devName" value="'+esc(x.name||'')+'" placeholder="KAREEM" required></label>'+
-    '<label>'+(ar?'رابط الملف الشخصي / Discord / GitHub':'Profile / Discord / GitHub link')+'<input id="devLink" type="url" value="'+esc(x.link_url||'')+'" placeholder="https://..."></label>'+
-    '<label>'+(ar?'الصورة':'Photo')+'<input id="devAvatar" type="file" accept="image/jpeg,image/png,image/webp"></label>'+
+    '<label>'+(ar?'المسمى / الدور':'Title / Role')+'<input id="devTitle" value="'+esc(v.title||'')+'" placeholder="Main Dev"></label>'+
+    '<label>'+(ar?'المسمى / الدور 2':'Title / Role 2')+'<input id="devTitle2" value="'+esc(v.title2||'')+'" placeholder="Frontend Developer"></label>'+
+    '<label>'+(ar?'الاسم':'Name')+'<input id="devName" value="'+esc(v.name||'')+'" placeholder="KAREEM" required></label>'+
+    '<label>'+(ar?'رابط الملف الشخصي / Discord / GitHub':'Profile / Discord / GitHub link')+'<input id="devLink" type="url" value="'+esc(v.linkUrl||'')+'" placeholder="https://..."></label>'+
+    '<label>'+(ar?'الصورة':'Photo')+'<span class="dev-photo-pick"><input id="devAvatar" type="file" accept="image/jpeg,image/png,image/webp" onchange="pickDeveloperPhotoStart('+(id||'null')+',this)"><b>'+(ar?'اختر صورة واقصها':'Choose a photo and crop it')+'</b></span></label>'+
+    preview+
     '<button class="btn primary">'+(ar?'حفظ':'Save developer')+'</button></form>');
 }
-async function compressDeveloperPhoto(file){
-  const bitmap=await createImageBitmap(file);
-  const scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height));
-  const canvas=document.createElement('canvas');
-  canvas.width=Math.max(1,Math.round(bitmap.width*scale));
-  canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-  canvas.getContext('2d',{alpha:false}).drawImage(bitmap,0,0,canvas.width,canvas.height);
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
-  bitmap.close?.();
-  if(!blob)throw new Error('Could not read that photo');
-  return new File([blob],'developer.jpg',{type:'image/jpeg',lastModified:Date.now()});
+function closeDeveloperEdit(){
+  if(!window.devPhotoDraft)return close();
+  window.devPhotoDraft=null;
+  close();
+}
+function developerFormDraft(){
+  return {title:($('#devTitle')?.value||'').trim(),title2:($('#devTitle2')?.value||'').trim(),name:($('#devName')?.value||'').trim(),linkUrl:($('#devLink')?.value||'').trim()};
+}
+async function pickDeveloperPhotoStart(id,input=null){
+  const ar=S.lang==='ar';
+  const draft=developerFormDraft();
+  const file=input?.files?.[0];
+  if(!file&&!window.devPhotoDraft)return;
+  if(file&&!String(file.type||'').startsWith('image/')){toast(ar?'اختار صورة':'Choose an image file');return}
+  let img=null;
+  try{
+    if(file)img=await createImageBitmap(file);
+    else{img=await createImageBitmap(window.devPhotoDraft)}
+  }catch(e){toast(ar?'مش قادر أقرا الصورة دي':'Could not read that image');return}
+  window.devCrop={img,zoom:1,dx:0,dy:0,id:Number(id)||null,draft};
+  openDeveloperCropModal();
+}
+function openDeveloperCropModal(){
+  const ar=S.lang==='ar';
+  if(!window.devCrop)return;
+  modal('<div class="modalhead"><div><h2>'+(ar?'اقص الصورة':'Crop the photo')+'</h2><p class="muted" style="margin:4px 0 0">'+(ar?'اسحب الصورة عشان تحركها، والزرار اللي تحت يكبّرها. خلي الوش في النص.':'Drag the photo to move it and use the slider to zoom. Keep the face inside the circle.')+'</p></div><button class="close" onclick="cancelDeveloperCrop()">×</button></div>'+
+    '<div class="dev-crop-stage"><canvas id="devCropCanvas" width="300" height="300"></canvas><div class="dev-crop-mask"></div></div>'+
+    '<input id="devCropZoom" class="dev-crop-zoom" type="range" min="1" max="3" step="0.01" value="'+Number(window.devCrop.zoom||1)+'" oninput="devCropZoom(this.value)">'+
+    '<div class="actions-row"><button class="btn ghost" type="button" onclick="cancelDeveloperCrop()">'+(ar?'إلغاء':'Cancel')+'</button><button class="btn primary" type="button" onclick="applyDeveloperCrop()">'+(ar?'استخدم الصورة':'Use photo')+'</button></div>');
+  bindDeveloperCrop();
+  drawDeveloperCrop();
+}
+function bindDeveloperCrop(){
+  const c=$('#devCropCanvas');if(!c||!window.devCrop)return;
+  let dragging=false,lastX=0,lastY=0;
+  c.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;c.setPointerCapture?.(e.pointerId);c.classList.add('dragging')});
+  c.addEventListener('pointermove',e=>{
+    if(!dragging||!window.devCrop)return;
+    window.devCrop.dx+=(e.clientX-lastX);window.devCrop.dy+=(e.clientY-lastY);
+    lastX=e.clientX;lastY=e.clientY;
+    drawDeveloperCrop();
+  });
+  const stop=e=>{dragging=false;c.classList.remove('dragging');try{c.releasePointerCapture?.(e.pointerId)}catch{}};
+  c.addEventListener('pointerup',stop);
+  c.addEventListener('pointercancel',stop);
+  c.addEventListener('pointerleave',()=>{if(dragging)return});
+}
+function devCropZoom(value){
+  if(!window.devCrop)return;
+  window.devCrop.zoom=Math.min(3,Math.max(1,Number(value)||1));
+  drawDeveloperCrop();
+}
+function drawDeveloperCrop(){
+  const c=$('#devCropCanvas'),st=window.devCrop;
+  if(!c||!st||!st.img)return;
+  const S=c.width,img=st.img;
+  const base=Math.max(S/img.width,S/img.height);
+  const scale=base*st.zoom;
+  const w=img.width*scale,h=img.height*scale;
+  const maxX=Math.max(0,(w-S)/2),maxY=Math.max(0,(h-S)/2);
+  st.dx=Math.max(-maxX,Math.min(maxX,st.dx));
+  st.dy=Math.max(-maxY,Math.min(maxY,st.dy));
+  const ctx=c.getContext('2d');
+  ctx.clearRect(0,0,S,S);
+  ctx.drawImage(img,S/2+st.dx-w/2,S/2+st.dy-h/2,w,h);
+}
+function cancelDeveloperCrop(){
+  const st=window.devCrop;
+  window.devCrop=null;
+  if(st)developerEdit(st.id,st.draft);
+}
+function applyDeveloperCrop(){
+  const st=window.devCrop,c=$('#devCropCanvas');
+  if(!st||!c)return;
+  const OUT=512,S=c.width,k=OUT/S,img=st.img;
+  const out=document.createElement('canvas');out.width=OUT;out.height=OUT;
+  const base=Math.max(S/img.width,S/img.height),scale=base*st.zoom;
+  const w=img.width*scale*k,h=img.height*scale*k;
+  out.getContext('2d',{alpha:false}).drawImage(img,OUT/2+st.dx*k-w/2,OUT/2+st.dy*k-h/2,w,h);
+  out.toBlob(blob=>{
+    if(!blob){toast('Could not prepare the photo');return}
+    window.devPhotoDraft=new File([blob],'developer.jpg',{type:'image/jpeg'});
+    window.devCrop=null;
+    developerEdit(st.id,st.draft);
+  },'image/jpeg',0.9);
 }
 async function saveDeveloper(e,id){
   e.preventDefault();
   const ar=S.lang==='ar';
   try{
     const d=await api(id?'/api/admin/developers/'+id:'/api/admin/developers',{method:id?'PATCH':'POST',body:JSON.stringify({title:$('#devTitle').value.trim(),title2:$('#devTitle2').value.trim(),name:$('#devName').value.trim(),linkUrl:$('#devLink').value.trim()})});
-    const file=$('#devAvatar')?.files?.[0];
-    if(file){
-      const compressed=await compressDeveloperPhoto(file);
-      const fd=new FormData();fd.append('file',compressed);
+    if(window.devPhotoDraft){
+      const fd=new FormData();fd.append('file',window.devPhotoDraft);
       const response=await fetch(API+'/api/admin/developers/'+(id||d.id)+'/avatar',{method:'POST',credentials:'include',body:fd});
       if(!response.ok){let msg='Could not upload the photo';try{const j=await response.json();msg=j.error||msg}catch{}throw Error(msg)}
+      window.devPhotoDraft=null;
     }
     close();
     toast(ar?'تم الحفظ ✓':'Developer saved ✓');
@@ -2803,7 +2893,7 @@ window.addEventListener('popstate',event=>{
   try{S.view=target;window.b4SaveView?.(target);render();window.scrollTo({top:0,behavior:'smooth'});}
   finally{window.b4HandlingPopState=false;}
 });
-setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme();document.documentElement.classList.toggle('dark',resolvedTheme()==='dark');$('#install').onclick=installB4;$('#settingsBtn').onclick=()=>go('settings');$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});$('#bell').onclick=openNotifications;$('#mobileAlerts').onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
+setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme();document.documentElement.classList.toggle('dark',resolvedTheme()==='dark');$('#install').onclick=installB4;$('#settingsBtn').onclick=()=>go('settings');$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});const bellBtn=$('#bell');if(bellBtn)bellBtn.onclick=openNotifications;const alertsBtn=$('#mobileAlerts');if(alertsBtn)alertsBtn.onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
 
 
 /* ===== PREMIUM CUSTOM CURSOR ===== */
