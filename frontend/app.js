@@ -2482,7 +2482,7 @@ let examDraftRestoreCache=null;
 function currentExamBuilderDraft(){
   if(!$('#et'))return null;
   collectExamQuestions();
-  return {title:$('#et')?.value||'',subjectId:$('#es')?.value||'',description:$('#ed')?.value||'',endsAt:$('#een')?.value||'',duration:$('#dur')?.value||'',questions:examDraft,updatedAt:Date.now()};
+  return {title:$('#et')?.value||'',description:$('#ed')?.value||'',endsAt:$('#een')?.value||'',duration:$('#dur')?.value||'',questions:examDraft,updatedAt:Date.now()};
 }
 function saveExamBuilderDraft(){
   const draft=currentExamBuilderDraft();
@@ -2613,9 +2613,9 @@ async function examEdit(id,mode){
     }catch(e){console.warn('Could not load the exam mode:',e.message)}
   }
   const savedDraft=!id?await restoreExamBuilderDraft():null;
-  if(savedDraft){x={...x,title:savedDraft.title,description:savedDraft.description,subject_id:savedDraft.subjectId,ends_at:savedDraft.endsAt,duration_minutes:savedDraft.duration};questions=savedDraft.questions}
+  if(savedDraft){x={...x,title:savedDraft.title,description:savedDraft.description,ends_at:savedDraft.endsAt,duration_minutes:savedDraft.duration};questions=savedDraft.questions}
   examDraft=questions.length?questions:[{questionText:'',questionType:'MCQ',options:['','','',''],correctAnswer:'',points:1,timeLimitMinutes:1}];
-  modal('<div class="modalhead"><h2>'+(id?'Edit exam':'Create exam')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="saveExam(event,'+(id||'null')+')"><label>Title<input id="et" value="'+esc(x.title||'')+'" required></label><label>Subject<select id="es">'+S.subjects.map(s=>'<option value="'+s.id+'" '+(Number(s.id)===Number(x.subject_id)?'selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label><label>Description<textarea id="ed" rows="3">'+esc(x.description||'')+'</textarea></label><label>Deadline<input id="een" type="datetime-local" value="'+examInputDate(x.ends_at)+'"></label>'+(examMode==='PER_QUESTION'?'':'<label>Time limit (minutes)<input id="dur" type="number" min="1" value="'+esc(x.duration_minutes||'')+'" placeholder="Optional"></label>')+'<div class="head"><h3>Questions</h3><span class="muted">Add questions from the bottom</span></div><div id="examQuestions"></div><button class="btn primary">Save exam</button></form>');
+  modal('<div class="modalhead"><h2>'+(id?'Edit exam':'Create exam')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="saveExam(event,'+(id||'null')+')"><label>Title<input id="et" value="'+esc(x.title||'')+'" required></label><label>Description<textarea id="ed" rows="3">'+esc(x.description||'')+'</textarea></label><label>Deadline<input id="een" type="datetime-local" value="'+examInputDate(x.ends_at)+'"></label>'+(examMode==='PER_QUESTION'?'':'<label>Time limit (minutes)<input id="dur" type="number" min="1" value="'+esc(x.duration_minutes||'')+'" placeholder="Optional"></label>')+'<div class="head"><h3>Questions</h3><span class="muted">Add questions from the bottom</span></div><div id="examQuestions"></div><button class="btn primary">Save exam</button></form>');
   renderExamQuestions();
   if(!id)bindExamBuilderDraftAutosave();
 }
@@ -2633,7 +2633,7 @@ async function saveExam(e,id){
   if(qs.some(q=>q.questionType==='MCQ'&&(!q.options||q.options.length<2||!q.correctAnswer)))return toast('Each MCQ needs at least 2 options and a correct answer');
   if(qs.some(q=>q.questionType==='TRUE_FALSE'&&!['TRUE','FALSE'].includes(String(q.correctAnswer||'').trim().toUpperCase())))return toast('Choose TRUE or FALSE for every true/false question');
   if(examMode==='PER_QUESTION'&&qs.some(q=>!(Number(q.timeLimitSeconds)>=60&&Number(q.timeLimitSeconds)<=3600)))return toast('Give every question a time between 1 and 60 minutes');
-  const b={title:$('#et').value.trim(),description:$('#ed').value,subjectId:Number($('#es').value)||null,endsAt:$('#een').value||null,durationMinutes:examMode==='PER_QUESTION'?null:(Number($('#dur')?.value)||null),questions:qs};
+  const b={title:$('#et').value.trim(),description:$('#ed').value,endsAt:$('#een').value||null,durationMinutes:examMode==='PER_QUESTION'?null:(Number($('#dur')?.value)||null),questions:qs};
   try{
     const saved=await api(id?'/api/admin/exams/'+id:'/api/admin/exams',{method:id?'PATCH':'POST',body:JSON.stringify(b)});
     const savedId=Number(id||saved?.id||0);
@@ -2748,7 +2748,7 @@ function perQuestionRunV(){
     '<div class="pq-progress"><div class="pq-progress-bar" style="width:'+Math.round(((i+1)/Math.max(1,total))*100)+'%"></div></div>'+
     '<article class="exam-run-question"><div class="exam-question-top"><span class="question-number">Question '+(i+1)+' of '+total+'</span><span class="badge">'+esc(type==='TRUE_FALSE'?'TRUE / FALSE':type)+'</span></div><h3>'+esc(q.question_text||'')+'</h3>'+examQuestionBody(q,r,saved)+'</article>'+
     '<div class="exam-submit-row"><p class="muted">'+(last?'This is the last question.':'You cannot return to a question once it is done.')+'</p>'+
-    (last?'<button id="examSubmitBtn" class="btn primary">Finish exam</button>':'<button class="btn ghost" type="button" onclick="advancePerQuestion(\'skip\')">Skip →</button><button class="btn primary">Next question →</button>')+
+    (last?'<button id="examSubmitBtn" class="btn primary">Finish exam</button>':'<button class="btn primary">Next question →</button>')+
     '</div></form></div>';
 }
 function startPerQuestionTimer(){
