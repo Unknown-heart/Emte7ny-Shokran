@@ -308,7 +308,7 @@ function b4ReadRoute(pathname){
 }
 
 function go(v){
-  const guestOk=['home','join','login','signup','reset','developers'].includes(v);
+  const guestOk=['home','join','login','signup','reset','developers','settings'].includes(v);
   if(!S.me&&!guestOk){loginModal();return}
   if(S.view==='exam-run'&&v!=='exam-run'&&isExamCameraCaptureActive())return;
   if(S.view==='exam-run'&&v!=='exam-run'&&!window.examExitAllowed)lockActiveExam('LEFT_EXAM');
@@ -323,9 +323,9 @@ function isAdminAccount(user=S.me){
   return !!user && (Number(user.is_super_admin)===1 || String(user.role||'')==='ADMIN' || can('VIEW_ADMIN_CENTER'));
 }
 function buildNav(){
-  if(!S.me)return '';
+  let a='<button data-v="home" class="'+(S.view==='home'?'active':'')+'">⌂ <span>Home</span></button>';
+  if(!S.me)return a;
   const isTaker=String(S.me.role||'')==='TAKER';
-  let a='';
   if(!isTaker)a+='<button data-v="exams" class="'+(S.view==='exams'?'active':'')+'">⌁ <span>My exams</span></button>';
   a+='<button data-v="results" class="'+(S.view==='results'?'active':'')+'">◎ <span>My results</span></button>';
   if(isAdminAccount())a+='<button data-v="admin" class="'+(s_viewAdmin()?'active':'')+'">✧ <span>Admin center</span></button>';
@@ -937,10 +937,15 @@ function settingsV(){
       seg([['ar','العربية'],['en','English']],S.lang,'setLang'))+
   '</article>'+
 
-  '<article class="card settings-card"><div class="settings-head"><span class="settings-ico">👤</span><div><h3>'+(ar?'الحساب':'Account')+'</h3><p class="muted">'+esc(S.me?.display_name||'')+' · '+esc(S.me?.role||'')+'</p></div></div>'+
-    row(ar?'الاسم':'Name',esc(S.me?.username?('@'+S.me.username):''),'<span class="badge">'+esc(S.me?.role||'')+'</span>')+
-    '<div class="actions-row" style="margin-top:12px"><button class="btn ghost" onclick="passwordModal()">'+(ar?'تغيير كلمة السر':'Change password')+'</button><button class="btn danger" onclick="logout()">'+t('logout')+'</button></div>'+
-  '</article>'+
+  (S.me
+    ?'<article class="card settings-card"><div class="settings-head"><span class="settings-ico">👤</span><div><h3>'+(ar?'الحساب':'Account')+'</h3><p class="muted">'+esc(S.me.display_name||'')+' · '+esc(S.me.role||'')+'</p></div></div>'+
+      row(ar?'الاسم':'Name',esc(S.me.username?('@'+S.me.username):''),'<span class="badge">'+esc(S.me.role||'')+'</span>')+
+      '<div class="actions-row" style="margin-top:12px"><button class="btn ghost" onclick="passwordModal()">'+(ar?'تغيير كلمة السر':'Change password')+'</button><button class="btn danger" onclick="logout()">'+t('logout')+'</button></div>'+
+    '</article>'
+    :'<article class="card settings-card"><div class="settings-head"><span class="settings-ico">👤</span><div><h3>'+(ar?'الحساب':'Account')+'</h3><p class="muted">'+(ar?'مش مسجل دخول':'You are not signed in')+'</p></div></div>'+
+      row(ar?'الحساب':'Account',ar?'سجّل دخولك عشان تحفظ امتحاناتك ونتايجك.':'Sign in to keep your exams and results.',(ar?'ضيف':'Guest'))+
+      '<div class="actions-row" style="margin-top:12px"><button class="btn primary" onclick="loginModal()">'+(ar?'تسجيل الدخول':'Sign in')+'</button><button class="btn ghost" onclick="signupModal()">'+(ar?'إنشاء حساب':'Create account')+'</button></div>'+
+    '</article>')+
 
   '</div>';
 }
@@ -984,12 +989,19 @@ function morphHtml(root,html){
   children(root,template.content);
 }
 function homeV(){
-  if(S.me)return examsV();
+  const isTaker=!!S.me&&String(S.me.role||'')==='TAKER';
+  const takeCard='<div class="card"><h3>Take an exam</h3><p class="muted">Open the link your examiner sent you, or type the exam code.</p>'+
+  '<form class="form" onsubmit="joinByCode(event)"><label>Exam code<input id="joinCode" placeholder="e.g. K7QM3P" autocomplete="off" required></label><button class="btn primary">Open exam</button></form></div>';
+  const sideCard=S.me
+    ?(isTaker
+      ?'<div class="card"><h3>My results</h3><p class="muted">Every exam you sat, with its grade.</p>'+
+        '<div class="actions-row"><button class="btn primary" onclick="go(\'results\')">My results</button></div></div>'
+      :'<div class="card"><h3>Create exams</h3><p class="muted">Build an exam and share one link. See every submission and score.</p>'+
+        '<div class="actions-row"><button class="btn primary" onclick="go(\'exams\')">My exams</button></div></div>')
+    :'<div class="card"><h3>Create exams</h3><p class="muted">Sign in to build exams, share them and see every submission and score.</p>'+
+      '<div class="actions-row"><button class="btn primary" onclick="loginModal()">Sign in</button><button class="btn ghost" onclick="signupModal()">Create account</button></div></div>';
   return title('امتحني شكرا','Create an exam and share one link. Anyone with the link types their name and takes it - no account needed.')+
-  '<div class="grid c2"><div class="card"><h3>Take an exam</h3><p class="muted">Open the link your examiner sent you, or type the exam code.</p>'+
-  '<form class="form" onsubmit="joinByCode(event)"><label>Exam code<input id="joinCode" placeholder="e.g. K7QM3P" autocomplete="off" required></label><button class="btn primary">Open exam</button></form></div>'+
-  '<div class="card"><h3>Create exams</h3><p class="muted">Sign in to build exams, share them and see every submission and score.</p>'+
-  '<div class="actions-row"><button class="btn primary" onclick="loginModal()">Sign in</button><button class="btn ghost" onclick="signupModal()">Create account</button></div></div></div>'+
+  '<div class="grid c2">'+takeCard+sideCard+'</div>'+
   '<div class="home-footer-link"><button class="btn ghost" onclick="go(\'developers\')">⌘ Developers</button><span class="muted">The people behind امتحني شكرا</span></div>';
 }
 
@@ -1620,7 +1632,7 @@ async function loadMe(){
     ensureGlobalRealtime();
   }catch(error){
     S.me=null;S.offlineMode=false;S.notificationSettings={exam_notifications:1,exam_results:1,system_notifications:1,push_enabled:0};S.vapidPublicKey='';
-    if(!['join','home','developers'].includes(S.view))S.view='home';
+    if(!['join','home','developers','settings'].includes(S.view))S.view='home';
   }
   await loadData();render();updateNotificationBadge();liveDataLoop();
   if(S.me)maybeEnableDeviceNotifications();
@@ -2914,7 +2926,7 @@ window.addEventListener('popstate',event=>{
   try{S.view=target;window.b4SaveView?.(target);render();window.scrollTo({top:0,behavior:'smooth'});}
   finally{window.b4HandlingPopState=false;}
 });
-setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme();document.documentElement.classList.toggle('dark',resolvedTheme()==='dark');$('#install').onclick=installB4;$('#settingsBtn').onclick=()=>go('settings');$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});const bellBtn=$('#bell');if(bellBtn)bellBtn.onclick=openNotifications;const alertsBtn=$('#mobileAlerts');if(alertsBtn)alertsBtn.onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
+setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme();document.documentElement.classList.toggle('dark',resolvedTheme()==='dark');{const devBtn=$('#developersBtn');if(devBtn)devBtn.onclick=()=>go('developers')}$('#settingsBtn').onclick=()=>go('settings');$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});const bellBtn=$('#bell');if(bellBtn)bellBtn.onclick=openNotifications;const alertsBtn=$('#mobileAlerts');if(alertsBtn)alertsBtn.onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
 
 
 /* ===== PREMIUM CUSTOM CURSOR ===== */
