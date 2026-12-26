@@ -4627,6 +4627,14 @@ header .search{display:none!important}
 .dev-name{margin:10px 0 0;font-size:24px;line-height:1.25;text-align:center;color:var(--t)}
 .dev-roles{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:9px}
 .dev-roles span{font-size:11px;font-weight:800;padding:6px 12px;border-radius:999px;background:var(--s2);border:1px solid var(--line);color:var(--m)}
+.ui-ic{width:1em;height:1em;display:inline-block;vertical-align:-.14em;flex:0 0 auto}
+.settings-ico .ui-ic{width:20px;height:20px}
+.side-bottom .ui-ic{width:14px;height:14px;vertical-align:-.2em}
+.more-icon .ui-ic{width:17px;height:17px}
+.notification-heading-icon .ui-ic{width:20px;height:20px}
+.notification-empty .ui-ic{width:30px;height:30px;opacity:.6}
+.exam-lock-icon .ui-ic{width:44px;height:44px}
+.notification-row .ui-ic{width:16px;height:16px}
 .dev-bio{margin:16px 0 0;max-width:290px;font-size:12.5px;line-height:1.6;text-align:center;color:var(--m)}
 .dev-stack{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}
 .dev-stack span{font-size:10px;font-weight:800;letter-spacing:.03em;padding:5px 10px;border-radius:8px;background:#7c3aed10;border:1px solid #7c3aed24;color:var(--p)}
