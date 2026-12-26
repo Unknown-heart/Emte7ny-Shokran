@@ -2271,6 +2271,7 @@ function render(){
   if(v==='admin')adminLoad('');else if(v.startsWith('admin:'))adminLoad(v.slice(6));
   if(v==='exam-answers')examAnswersLoop(S.examAnswers?.examId);
   if(S.lang==='ar')applyArabicUiTranslations($('#content')||document.body);
+  if(S.view==='exam-run'){window.examTimerTick?.();window.pqTimerTick?.();}
 }
 
 function adminPage(p){
@@ -2716,26 +2717,62 @@ async function adminWhatsapp(){
   }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load the sender')+'</div>'}
 }
 async function adminPairQr(){
-  const shell=(inner)=>'<div class="modalhead"><h2>Pair WhatsApp</h2><button class="close" onclick="b4Close()">×</button></div>'+inner;
-  const actions='<div class="actions-row"><button class="btn ghost" onclick="adminPairQr()">Refresh</button><button class="btn ghost" onclick="adminPairWhatsapp()">Use a pairing code instead</button><button class="btn primary" onclick="b4Close();adminWhatsapp()">Done</button></div>';
-  try{
-    modal(shell('<p class="muted">Getting a QR code from WhatsApp…</p>'));
-    const d=await api('/api/admin/whatsapp/qr',{cache:'no-store'});
-    const st=d.whatsapp||{};
-    if(d.ok&&d.qr){
-      modal(shell('<h3 class="pair-code-title">Scan this code</h3>'+
-        '<div class="pair-qr-wrap"><img class="pair-qr" src="'+esc(d.qr)+'" alt="WhatsApp pairing QR code"></div>'+
-        '<ol class="muted pair-steps"><li>Open WhatsApp on the number you want to link.</li><li>Settings → Linked devices → Link a device.</li><li>Point the phone camera at the code above.</li></ol>'+
-        '<p class="muted">The code is replaced every few seconds. If it stops working, press Refresh.</p>'+actions));
-      return;
-    }
-    if(d.alreadyConnected||st.connected){
-      modal(shell('<div class="card notice">This number is already connected. There is nothing to scan.</div>'+actions));
-      return;
-    }
-    modal(shell('<div class="card notice">'+esc(d.error||st.lastError||'Could not get a QR code')+'</div>'+
-      '<p class="muted">Check that WHATSAPP_PROVIDER=baileys and WHATSAPP_PHONE are set in .env, then read the server log for the reason.</p>'+actions));
-  }catch(e){toast(e.message||'Could not get the QR code')}
+  // The first QR only exists a moment after the socket starts, so the dialog
+  // opens with a live "preparing" panel and polls until the code is ready.
+  // That is what made it look empty the first time it was opened.
+  clearInterval(window.b4QrPoll);clearInterval(window.b4QrRefresh);
+  const ar=S.lang==='ar';
+  const shell=(inner)=>'<div class="modalhead"><h2>'+(ar?'ربط واتساب':'Pair WhatsApp')+'</h2><button class="close" onclick="b4Close()">×</button></div>'+inner;
+  const actions='<div class="actions-row"><button class="btn ghost" onclick="adminPairQr()">'+(ar?'تحديث':'Refresh')+'</button><button class="btn ghost" onclick="adminPairWhatsapp()">'+(ar?'استخدم كود الربط بدلًا من كده':'Use a pairing code instead')+'</button><button class="btn primary" onclick="b4Close();adminWhatsapp()">'+(ar?'تم':'Done')+'</button></div>';
+  const closed=()=>{const back=document.getElementById('back');return !back||!back.classList.contains('show')};
+  const stop=()=>{clearInterval(window.b4QrPoll);clearInterval(window.b4QrRefresh);window.b4QrPoll=null;window.b4QrRefresh=null};
+  const pendingHtml=()=>'<div class="pair-qr-wrap"><div class="pair-qr-spin" aria-hidden="true"></div></div>'+
+    '<p class="muted">'+(ar?'بجهز كود QR من واتساب… أول مرة ممكن تاخد كام ثانية.':'Getting a QR code from WhatsApp… the first time can take a few seconds.')+'</p>';
+  const qrHtml=(qr)=>'<h3 class="pair-code-title">'+(ar?'امسح الكود ده':'Scan this code')+'</h3>'+
+    '<div class="pair-qr-wrap"><img class="pair-qr" id="pairQrImg" src="'+esc(qr)+'" alt="'+(ar?'كود QR لربط واتساب':'WhatsApp pairing QR code')+'"></div>'+
+    '<ol class="muted pair-steps"><li>'+(ar?'افتح واتساب على الرقم اللي عايز تربطه.':'Open WhatsApp on the number you want to link.')+'</li><li>'+(ar?'الإعدادات ← الأجهزة المرتبطة ← ربط جهاز.':'Settings → Linked devices → Link a device.')+'</li><li>'+(ar?'وجّه كاميرا الموبايل على الكود اللي فوق.':'Point the phone camera at the code above.')+'</li></ol>'+
+    '<p class="muted">'+(ar?'الكود بيتجدد لوحده. لو وقف، دوس تحديث.':'The code refreshes by itself. If it stops working, press Refresh.')+'</p>';
+  const notice=(html)=>'<div class="card notice">'+html+'</div>'+actions;
+
+  modal(shell('<div id="qrLive">'+pendingHtml()+'</div>'+actions));
+  const live=()=>document.getElementById('qrLive');
+  const poll=async()=>{
+    if(closed())return stop();
+    const box=live();if(!box)return stop();
+    try{
+      const d=await api('/api/admin/whatsapp/qr',{cache:'no-store'});
+      if(closed())return stop();
+      if(d.ok&&d.qr){
+        box.innerHTML=qrHtml(d.qr);
+        clearInterval(window.b4QrPoll);window.b4QrPoll=null;
+        // Keep the code fresh while the dialog stays open.
+        window.b4QrRefresh=setInterval(async()=>{
+          if(closed())return stop();
+          try{
+            const r=await api('/api/admin/whatsapp/qr',{cache:'no-store'});
+            if(closed())return stop();
+            if(r.ok&&r.qr){const img=document.getElementById('pairQrImg');if(img&&img.getAttribute('src')!==r.qr)img.setAttribute('src',r.qr)}
+            else if(r.alreadyConnected||r.whatsapp?.connected){stop();box.innerHTML=notice(ar?'الرقم ده اتوصل بالفعل.':'This number is now connected.')}
+          }catch{}
+        },12000);
+        return;
+      }
+      if(d.alreadyConnected||d.whatsapp?.connected){
+        stop();
+        box.innerHTML=notice(ar?'الرقم ده متصل بالفعل. مفيش حاجة تمسحها.':'This number is already connected. There is nothing to scan.');
+        return;
+      }
+      if(d.error&&!d.pending){
+        stop();
+        box.innerHTML=notice(esc(d.error||(ar?'مش قادر أجيب كود QR':'Could not get a QR code')))+
+          '<p class="muted">'+(ar?'اتأكد إن WHATSAPP_PROVIDER=baileys و WHATSAPP_PHONE متظبطين في .env، وبص على لوج السيرفر تعرف السبب.':'Check that WHATSAPP_PROVIDER=baileys and WHATSAPP_PHONE are set in .env, then read the server log for the reason.')+'</p>';
+        return;
+      }
+      const p=box.querySelector('.pair-qr-wrap');if(!p)box.innerHTML=pendingHtml();
+    }catch(e){stop();const b=live();if(b)b.innerHTML=notice(esc(e.message||(ar?'مش قادر أجيب كود QR':'Could not get the QR code')))}
+  };
+  poll();
+  window.b4QrPoll=setInterval(poll,1500);
 }
 async function adminPairWhatsapp(){
   try{
@@ -3283,6 +3320,7 @@ function startPerQuestionTimer(){
     box.classList.toggle('danger',left<=5000);
     if(left<=0){clearInterval(window.pqTimer);advancePerQuestion('time')}
   };
+  window.pqTimerTick=tick;
   tick();
   window.pqTimer=setInterval(tick,500);
 }
@@ -3332,16 +3370,20 @@ function examRunV(){
 }
 function startExamTimer(deadline,id){
   clearInterval(window.examTimer);clearInterval(window.examAnswersTimer);
-  const box=$('#examTimer');
   const raw=deadline?new Date(deadline).getTime():NaN;
   const duration=Number(S.examRun?.exam?.duration_minutes||0);
   const started=Number(S.examRun?.attempt?.started_at?new Date(S.examRun.attempt.started_at).getTime():NaN);
   const end=Number.isFinite(raw)?raw:(duration>0&&Number.isFinite(started)?started+duration*60000:null);
   const tick=()=>{
-    if(!box)return clearInterval(window.examTimer);
+    // Look the element up on every tick: a re-render replaces it, and the old
+    // captured node left the clock blank until the next second - the "freeze"
+    // people saw on a phone right after the exam opened.
+    const box=$('#examTimer');
+    if(!box)return;
     if(!end){box.textContent='No time limit';return}
     const left=Math.max(0,end-Date.now()),sec=Math.floor(left/1000),m=Math.floor(sec/60),s=sec%60;
-    box.textContent='Time remaining • '+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+    const text='Time remaining • '+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+    if(box.textContent!==text)box.textContent=text;
     box.classList.toggle('warn',left<=60000&&left>15000);
     box.classList.toggle('danger',left<=15000);
     if(left<=0){
@@ -3351,8 +3393,11 @@ function startExamTimer(deadline,id){
       if(form)submitExam({preventDefault:()=>{}},id,true);
     }
   };
+  window.examTimerTick=tick;
   tick();
-  window.examTimer=setInterval(tick,1000);
+  // 250ms beats 1000ms here: mobile browsers throttle timers, and recomputing
+  // from the deadline keeps the clock honest even when a tick is late.
+  window.examTimer=setInterval(tick,250);
 }
 function cancelExamCameraCapture(){
   finishExamCameraCapture(false);
@@ -3708,6 +3753,7 @@ function setLang(lang){
 function toggleLang(){setLang(S.lang==='ar'?'en':'ar')}
 function commandCenter(){modal('<div class="modalhead"><div><span class="eyebrow">امتحني شكرا</span><h2>More</h2></div><button class="close" onclick="b4Close()">×</button></div><div class="more-menu"><button class="more-option" onclick="b4Close();go(\'exams\')"><span class="more-icon">⌁</span><span><b>Exam Center</b><small>Exams, submissions and results</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'results\')"><span class="more-icon">◎</span><span><b>My results</b><small>Exams you sat and your grades</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'reportBug\')"><span class="more-icon">⚑</span><span><b>Report bug</b><small>Tell us what went wrong</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'developers\')"><span class="more-icon">⌘</span><span><b>Developers</b><small>The people behind the site</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'settings\')"><span class="more-icon">'+icon('gear')+'</span><span><b>Settings</b><small>Account and preferences</small></span><i>›</i></button><button class="more-option" onclick="b4Close();logout()"><span class="more-icon">'+icon('logout')+'</span><span><b>Log out</b><small>End this session</small></span><i>›</i></button></div>')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.view==='exam-run'){window.examTimerTick?.();window.pqTimerTick?.();}});
 function setupMobileDockAutoHide(){
   let lastY=window.scrollY||0;
   let ticking=false;

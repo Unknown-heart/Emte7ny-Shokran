@@ -4741,4 +4741,5 @@ header .search{display:none!important}
 /* Admin Center: WhatsApp QR pairing */
 .pair-qr-wrap{display:grid;place-items:center;margin:6px 0 4px}
 .pair-qr{width:270px;height:270px;display:block;border-radius:14px;background:#fff;padding:10px}
+.pair-qr-spin{width:54px;height:54px;border-radius:50%;border:4px solid #7c3aed33;border-top-color:#7c3aed;animation:spin 900ms linear infinite}
 @media(max-width:520px){.pair-qr{width:220px;height:220px}}

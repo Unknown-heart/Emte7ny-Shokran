@@ -1754,8 +1754,9 @@ app.get('/api/admin/whatsapp',requireSuperAdmin,async(req,res)=>{
 // The QR code to scan from WhatsApp (Admin Center -> WhatsApp -> Pair number).
 app.get('/api/admin/whatsapp/qr',requireSuperAdmin,async(req,res)=>{
   try{
-    const out=await whatsappQrImage();
-    res.json({ok:Boolean(out.ok),qr:out.qr||null,error:out.error||null,alreadyConnected:Boolean(out.alreadyConnected),whatsapp:whatsappStatus()});
+    const wait=String(req.query.wait||'')==='1';
+    const out=await whatsappQrImage(wait?15000:0);
+    res.json({ok:Boolean(out.ok),qr:out.qr||null,error:out.error||null,pending:Boolean(out.pending),alreadyConnected:Boolean(out.alreadyConnected),whatsapp:whatsappStatus()});
   }catch(e){
     console.error('WhatsApp QR failed:',e.message);
     res.status(500).json({error:'Could not get the QR code'});

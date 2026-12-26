@@ -264,9 +264,12 @@ export function currentQr() {
 export async function waitForQr(timeoutMs = 15000) {
   if (lastQr) return lastQr;
   if (!sock) {
+    // Start the socket without waiting for it: the first QR arrives a moment later.
+    if (timeoutMs <= 0) { connect().catch(() => {}); return null; }
     await connect();
     if (!sock) return null;
   }
+  if (timeoutMs <= 0) return lastQr || null;
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (lastQr) return lastQr;

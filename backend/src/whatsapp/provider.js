@@ -64,9 +64,14 @@ export async function whatsappQrImage(timeoutMs = 15000) {
   }
   const st = baileys.status();
   if (st.connected) return { ok: false, provider: PROVIDER, error: 'This number is already connected.', alreadyConnected: true, status: st };
-  const raw = await baileys.waitForQr(timeoutMs);
+  // timeoutMs 0 means "answer now": the caller polls instead of holding a request
+  // open while WhatsApp generates the first code, which is what made the dialog
+  // look empty the first time it was opened.
+  const raw = timeoutMs > 0 ? await baileys.waitForQr(timeoutMs) : await baileys.waitForQr(0);
   if (!raw) {
-    return { ok: false, provider: PROVIDER, error: st.lastError || 'No QR code yet. Press Refresh in a few seconds.', status: baileys.status() };
+    const after = baileys.status();
+    if (after.connected) return { ok: false, provider: PROVIDER, error: 'This number is already connected.', alreadyConnected: true, status: after };
+    return { ok: false, provider: PROVIDER, pending: true, error: after.lastError || null, status: after };
   }
   let QRCode = null;
   try { QRCode = (await import('qrcode')).default; } catch (e) { QRCode = null; }
