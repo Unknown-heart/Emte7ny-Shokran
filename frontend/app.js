@@ -303,7 +303,7 @@ function confirmAction(message,options={}){
       '<div class="confirm-modal">'+
         '<div class="confirm-icon '+(danger?'danger':'')+'">'+(danger?'!':'✓')+'</div>'+
         '<div class="confirm-content">'+
-          '<div class="confirm-kicker">B4 CLASS</div>'+
+          '<div class="confirm-kicker" dir="rtl">امتحني شكرا</div>'+
           '<h2>'+esc(title)+'</h2>'+
           '<p>'+esc(message)+'</p>'+
         '</div>'+
@@ -2217,8 +2217,18 @@ async function adminReports(){
     const rows=d.reports||[];
     const badge=st=>'<span class="badge '+(st==='RESOLVED'?'good':st==='IN_PROGRESS'?'warn':'')+'">'+esc(String(st||'OPEN').replace('_',' '))+'</span>';
     r.innerHTML='<div class="admin-summary"><b>'+rows.length+'</b> <span class="muted">'+(ar?'بلاغات':'reports')+'</span></div>'+
-      (rows.length?rows.map(x=>'<article class="card report-admin-card"><div class="report-admin-head"><div><b>'+esc(x.reporter_name||'—')+'</b><small class="muted">'+esc(adminDate(x.created_at))+' · '+esc(x.reporter_role||'')+'</small></div>'+badge(x.status)+'</div><p class="report-admin-body">'+esc(x.description||'')+'</p>'+((x.files&&x.files.length)?'<div class="report-files">'+x.files.map(f=>'<a class="btn ghost" href="'+API+'/api/admin/reports/'+Number(x.id)+'/files/'+Number(f.id)+'" target="_blank" rel="noopener">↗ '+esc(f.filename)+' <small>'+Math.max(1,Math.round(Number(f.size_bytes||0)/1024))+' KB</small></a>').join('')+'</div>':'')+'<div class="actions-row"><button class="btn ghost" onclick="setReportStatus('+Number(x.id)+',\'OPEN\')">'+(ar?'مفتوح':'Open')+'</button><button class="btn ghost" onclick="setReportStatus('+Number(x.id)+',\'IN_PROGRESS\')">'+(ar?'قيد المعالجة':'In progress')+'</button><button class="btn primary" onclick="setReportStatus('+Number(x.id)+',\'RESOLVED\')">'+(ar?'تم الحل':'Resolved')+'</button></div></article>').join(''):'<div class="card empty">'+(ar?'لا توجد بلاغات حتى الآن.':'No reports yet.')+'</div>');
+      (rows.length?rows.map(x=>'<article class="card report-admin-card"><div class="report-admin-head"><div><b>'+esc(x.reporter_name||'—')+'</b><small class="muted">'+esc(adminDate(x.created_at))+' · '+esc(x.reporter_role||'')+'</small></div>'+badge(x.status)+'</div><p class="report-admin-body">'+esc(x.description||'')+'</p>'+((x.files&&x.files.length)?'<div class="report-files">'+x.files.map(f=>'<a class="btn ghost" href="'+API+'/api/admin/reports/'+Number(x.id)+'/files/'+Number(f.id)+'" target="_blank" rel="noopener">↗ '+esc(f.filename)+' <small>'+Math.max(1,Math.round(Number(f.size_bytes||0)/1024))+' KB</small></a>').join('')+'</div>':'')+'<div class="actions-row"><button class="btn ghost" onclick="setReportStatus('+Number(x.id)+',\'OPEN\')">'+(ar?'مفتوح':'Open')+'</button><button class="btn ghost" onclick="setReportStatus('+Number(x.id)+',\'IN_PROGRESS\')">'+(ar?'قيد المعالجة':'In progress')+'</button><button class="btn primary" onclick="setReportStatus('+Number(x.id)+',\'RESOLVED\')">'+(ar?'تم الحل':'Resolved')+'</button><button class="btn danger" onclick="deleteReport('+Number(x.id)+')">'+(ar?'حذف':'Delete')+'</button></div></article>').join(''):'<div class="card empty">'+(ar?'لا توجد بلاغات حتى الآن.':'No reports yet.')+'</div>');
   }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load reports')+'</div>'}
+}
+async function deleteReport(id){
+  if(Number(S.me?.is_super_admin)!==1)return toast('Only Super Admin can delete reports');
+  const ar=S.lang==='ar';
+  if(!await confirmAction(ar?'حذف البلاغ ده نهائيًا مع مرفقاته؟ مفيش رجوع بعد كده.':'Permanently delete this report and its attachments? This cannot be undone.',{title:ar?'حذف البلاغ':'Delete report',confirmText:ar?'حذف':'Delete',cancelText:ar?'إلغاء':'Cancel'}))return;
+  try{
+    await api('/api/admin/reports/'+Number(id),{method:'DELETE'});
+    toast(ar?'تم حذف البلاغ ✓':'Report deleted ✓');
+    adminReports();
+  }catch(e){toast(e.message||'Could not delete the report')}
 }
 async function setReportStatus(id,status){
   const ar=S.lang==='ar';

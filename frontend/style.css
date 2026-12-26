@@ -624,6 +624,7 @@ body{overflow-x:hidden}
   text-transform:uppercase;
   margin-bottom:5px;
 }
+.confirm-kicker[dir="rtl"]{font-family:'Aref Ruqaa','Segoe UI',serif;font-weight:700;font-size:13px;letter-spacing:0;text-transform:none;line-height:1.5}
 .confirm-content h2{
   margin:0;
   font-size:20px;

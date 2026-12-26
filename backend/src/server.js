@@ -1885,6 +1885,15 @@ app.patch('/api/admin/reports/:id/status',requireSuperAdmin,async(req,res)=>{
   await audit(req,'BUG_REPORT_STATUS_CHANGED','bug_report',id,{from:found[0].status,to:status});
   res.json({ok:true,status});
 });
+app.delete('/api/admin/reports/:id',requireSuperAdmin,async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'Invalid report'});
+  const [found]=await q('SELECT id,reporter_name,status FROM bug_reports WHERE id=? LIMIT 1',[id]);
+  if(!found[0])return res.status(404).json({error:'Report not found'});
+  await q('DELETE FROM bug_reports WHERE id=?',[id]);
+  await audit(req,'BUG_REPORT_DELETED','bug_report',id,{reporter:found[0].reporter_name,status:found[0].status});
+  res.json({ok:true});
+});
 app.get('/api/admin/reports/:reportId/files/:fileId',requireSuperAdmin,async(req,res)=>{
   const reportId=Number(req.params.reportId),fileId=Number(req.params.fileId);
   if(!Number.isSafeInteger(reportId)||!Number.isSafeInteger(fileId))return res.status(400).end();
