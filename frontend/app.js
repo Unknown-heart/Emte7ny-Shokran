@@ -829,14 +829,8 @@ function updateMobileDock(){
     const active=view==='exams'?examViews.includes(S.view):(view==='settings'?S.view==='settings':false);
     btn.classList.toggle('is-active',active);
     if(active)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
-    // Set the two state colours inline so no other dock stylesheet can win over them.
-    const light=document.documentElement.dataset.theme==='light';
-    btn.style.setProperty('color',active?(light?'#14161c':'#ffffff'):(light?'#6b7280':'rgba(255,255,255,.60)'),'important');
-    const bubble=btn.querySelector('.dock-bubble');
-    if(bubble){
-      bubble.setAttribute('fill',light?'#7c3aed':'#ffffff');
-      bubble.setAttribute('opacity',active?(light?'0.16':'0.18'):'0');
-    }
+    // One glider element marks the active item and slides between the tiles.
+    if(typeof window.dockSync==='function')window.dockSync(S.view);
   });
 }
 function s_viewAdmin(){return String(S.view||'').startsWith('admin:')||S.view==='admin'}

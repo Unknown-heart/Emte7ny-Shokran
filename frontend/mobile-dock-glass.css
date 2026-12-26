@@ -1,88 +1,131 @@
-/* Mobile dock — floating translucent pill, thin outline icons, one bubble on the active item.
-   Matches the reference bar: inset from the edges, fully rounded, 24px outline icons,
-   11px labels under the icon, active item marked by a lighter rounded bubble plus a
-   full-strength label. No glossy circle, no gradient ring, no icon shadows. */
+/* Mobile dock — iOS-style liquid glass.
+   A floating blurred dock holds three glass tiles (one per item). A single
+   glider element slides between them and is what marks the active item; it
+   also follows the finger while the bar is held. */
 @media (max-width:800px){
   .mobile-dock{
     position:fixed!important;
-    left:12px!important;right:12px!important;
-    bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;
-    height:68px!important;
-    padding:6px 8px!important;
+    left:10px!important;right:10px!important;
+    bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
+    height:88px!important;
+    padding:8px 10px!important;
     display:flex!important;align-items:center!important;justify-content:space-between!important;
-    gap:4px!important;
+    gap:2px!important;
     border-radius:999px!important;
     overflow:hidden!important;
     isolation:isolate!important;
-    background:rgba(24,25,33,.82)!important;
-    border:1px solid rgba(255,255,255,.12)!important;
-    box-shadow:0 10px 30px rgba(0,0,0,.28)!important;
-    -webkit-backdrop-filter:blur(22px) saturate(160%)!important;
-    backdrop-filter:blur(22px) saturate(160%)!important;
+    background:rgba(30,30,34,.55)!important;
+    border:0!important;
+    box-shadow:0 12px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.05)!important;
+    -webkit-backdrop-filter:blur(24px) saturate(180%)!important;
+    backdrop-filter:blur(24px) saturate(180%)!important;
     touch-action:pan-y;
     -webkit-tap-highlight-color:transparent;
+    -webkit-user-select:none;user-select:none;
   }
-  .mobile-dock:before,.mobile-dock:after{content:none!important;display:none!important}
+  /* specular sheen across the top of the dock */
+  .mobile-dock::before{
+    content:"";position:absolute;left:0;right:0;top:0;height:52%;pointer-events:none;z-index:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 78%);
+    border-radius:999px 999px 40% 40%;
+  }
+  /* 1px gradient border: bright at the top, dark at the bottom */
+  .mobile-dock::after{
+    content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:3;
+    background:linear-gradient(180deg,rgba(255,255,255,.60),rgba(255,255,255,.10) 38%,rgba(0,0,0,.42));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    mask-composite:exclude;
+  }
+  .mobile-dock .dock-glider{
+    position:absolute;top:50%;left:0;z-index:0;pointer-events:none;
+    width:58px;height:58px;border-radius:50%;
+    background:radial-gradient(120% 120% at 50% 18%,rgba(255,255,255,.38),rgba(255,255,255,.10) 62%,rgba(255,255,255,.05));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.60),inset 0 -1px 0 rgba(0,0,0,.22),0 8px 18px rgba(0,0,0,.32);
+    transform:translate3d(0,-50%,0);
+    transition:transform .32s cubic-bezier(.34,1.4,.64,1),width .2s ease,height .2s ease,opacity .18s ease;
+    will-change:transform;
+  }
+  .mobile-dock.dock-dragging .dock-glider{transition:none}
   .mobile-dock>button{
-    position:relative!important;z-index:2!important;
+    position:relative!important;z-index:1!important;
     flex:1 1 0!important;min-width:0!important;height:100%!important;
     display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
-    gap:3px!important;padding:4px 2px!important;margin:0!important;
-    border:0!important;border-radius:18px!important;background:transparent!important;
-    color:rgba(255,255,255,.60)!important;
-    font-size:11px!important;font-weight:600!important;line-height:1!important;
+    gap:3px!important;padding:0!important;margin:0!important;
+    border:0!important;border-radius:20px!important;background:transparent!important;
+    color:rgba(255,255,255,.72)!important;
+    font-size:11.5px!important;font-weight:600!important;line-height:1!important;
     letter-spacing:0!important;text-transform:none!important;text-shadow:none!important;
     white-space:nowrap!important;overflow:visible!important;box-shadow:none!important;
     transform:none!important;
     transition:color .18s ease!important;
     -webkit-tap-highlight-color:transparent;
-    -webkit-user-select:none;user-select:none;
   }
   .mobile-dock>button::before,.mobile-dock>button::after{content:none!important;display:none!important}
   .mobile-dock>button::first-line{font-size:inherit!important;font-weight:inherit!important}
-  .mobile-dock .dock-icon{
+  .mobile-dock .dock-tile{
+    position:relative!important;
     display:flex!important;align-items:center!important;justify-content:center!important;
-    width:48px!important;height:30px!important;border-radius:15px!important;
-    background:transparent!important;
-    font-size:0!important;line-height:1!important;
-    transform:none!important;filter:none!important;
-    transition:background .18s ease!important;
+    width:46px!important;height:46px!important;border-radius:15px!important;
+    background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.07))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(255,255,255,.08),0 4px 12px rgba(0,0,0,.28)!important;
+    transition:transform .18s cubic-bezier(.2,.8,.2,1),background .2s ease!important;
+    transform-origin:center;
   }
-  .mobile-dock .dock-icon svg{
-    width:48px!important;height:30px!important;display:block!important;overflow:visible!important;
-    fill:none!important;stroke:currentColor!important;stroke-width:1.75!important;
+  .mobile-dock .dock-tile::after{
+    content:"";position:absolute;left:8px;right:8px;top:1px;height:38%;border-radius:12px 12px 40% 40%;
+    background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,0));
+    pointer-events:none;
+  }
+  .mobile-dock .dock-tile svg{
+    width:24px!important;height:24px!important;display:block!important;
+    fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;
     stroke-linecap:round!important;stroke-linejoin:round!important;
-    filter:none!important;box-shadow:none!important;
+    filter:none!important;box-shadow:none!important;position:relative;z-index:1;
   }
   .mobile-dock .dock-label{
-    display:block!important;font-size:11px!important;line-height:1!important;
-    letter-spacing:.01em!important;font-weight:600!important;opacity:1!important;
+    display:block!important;font-size:11.5px!important;line-height:1.32!important;
+    letter-spacing:.01em!important;font-weight:600!important;opacity:.62!important;
+    padding-bottom:1px!important;
     max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;
     white-space:nowrap!important;text-shadow:none!important;transform:none!important;
+    transition:opacity .18s ease,color .18s ease!important;
   }
   .mobile-dock>button.is-active{color:#fff!important}
-  .mobile-dock>button.is-active .dock-icon{background:transparent!important}
-  .mobile-dock>button.is-active .dock-label{font-weight:700!important;opacity:1!important}
-  .mobile-dock>button:active .dock-icon{background:rgba(255,255,255,.12)!important}
-  .mobile-dock>button:focus-visible{outline:2px solid #fff!important;outline-offset:-4px!important}
-  body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
-}
-html[data-theme="dark"] .mobile-dock,.dark .mobile-dock{
-  background:rgba(24,25,33,.82)!important;
-  border:1px solid rgba(255,255,255,.12)!important;
-  box-shadow:0 10px 30px rgba(0,0,0,.28)!important;
+  .mobile-dock>button.is-active .dock-label{opacity:1!important;font-weight:700!important}
+  .mobile-dock>button.is-active .dock-tile{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.12))!important}
+  .mobile-dock>button.is-pressing .dock-tile{transform:scale(.94)!important}
+  .mobile-dock>button:focus-visible{outline:2px solid #fff!important;outline-offset:-6px!important}
+  body{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}
 }
 html[data-theme="light"] .mobile-dock{
-  background:rgba(255,255,255,.88)!important;
-  border:1px solid rgba(15,23,42,.10)!important;
-  box-shadow:0 10px 28px rgba(15,23,42,.12)!important;
+  background:rgba(255,255,255,.62)!important;
+  box-shadow:0 12px 30px rgba(15,23,42,.16),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(15,23,42,.06)!important;
 }
-html[data-theme="light"] .mobile-dock>button{color:#6b7280!important}
+html[data-theme="light"] .mobile-dock::before{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 80%)}
+html[data-theme="light"] .mobile-dock::after{
+  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(15,23,42,.06) 40%,rgba(15,23,42,.16));
+}
+html[data-theme="light"] .mobile-dock>button{color:rgba(60,60,67,.66)!important}
+html[data-theme="light"] .mobile-dock .dock-tile{
+  background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.62))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,1),inset 0 -1px 0 rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.10)!important;
+}
+html[data-theme="light"] .mobile-dock .dock-glider{
+  background:linear-gradient(180deg,rgba(124,58,237,.16),rgba(124,58,237,.07));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(15,23,42,.06),0 8px 18px rgba(15,23,42,.12);
+}
 html[data-theme="light"] .mobile-dock>button.is-active{color:#14161c!important}
-html[data-theme="light"] .mobile-dock>button:active .dock-icon{background:rgba(124,58,237,.10)!important}
+html[data-theme="light"] .mobile-dock>button.is-active .dock-tile{
+  background:linear-gradient(180deg,rgba(255,255,255,1),rgba(255,255,255,.78))!important;
+}
 html[data-theme="light"] .mobile-dock>button:focus-visible{outline-color:var(--p)!important}
 @media(max-width:380px){
-  .mobile-dock{left:10px!important;right:10px!important;height:64px!important;padding:5px 6px!important}
-  .mobile-dock .dock-icon{width:44px!important;height:28px!important}
-  .mobile-dock .dock-label{font-size:10.5px!important}
+  .mobile-dock{left:8px!important;right:8px!important;height:86px!important;padding:7px 8px!important}
+  .mobile-dock .dock-tile{width:44px!important;height:44px!important;border-radius:14px!important}
+  .mobile-dock .dock-label{font-size:11px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .mobile-dock .dock-glider{transition:none!important}
+  .mobile-dock .dock-tile{transition:none!important}
 }
