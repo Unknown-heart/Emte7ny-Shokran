@@ -1,12 +1,13 @@
 {
-  "name": "B4 Exams",
-  "short_name": "B4 Exams",
+  "name": "امتحني",
+  "lang": "ar",
+  "short_name": "امتحني",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0b1020",
   "theme_color": "#7c3aed",
-  "description": "B4 exam center",
+  "description": "امتحني — منصة امتحانات",
   "icons": [
     {
       "src": "assets/logo.svg",
@@ -15,11 +16,11 @@
       "purpose": "any maskable"
     }
   ],
-  "id": "b4-exams",
+  "id": "imtahini",
   "related_applications": [
     {
       "platform": "webapp",
-      "id": "b4-exams"
+      "id": "imtahini"
     }
   ],
   "prefer_related_applications": false

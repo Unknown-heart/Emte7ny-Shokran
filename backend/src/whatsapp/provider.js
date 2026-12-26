@@ -74,7 +74,7 @@ export async function sendVerificationCode({ phone, code, purpose }) {
   }
 
   if (PROVIDER === 'baileys') {
-    return baileys.sendText(phone, text);
+    return baileys.sendCodeMessage(phone, code, text);
   }
 
   if (PROVIDER === 'meta') {

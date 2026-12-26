@@ -142,7 +142,7 @@ async function ensureNotificationSettings(userId){
     return defaults;
   }
 }
-async function sendPushToUser(userId,{title='B4 Class — Test Notification',body='If you can see this, device Push Notifications are working ✓',url='/?view=settings',type='system'}={}){
+async function sendPushToUser(userId,{title='امتحني — Test Notification',body='If you can see this, device Push Notifications are working ✓',url='/?view=settings',type='system'}={}){
   if(!userId)return {ok:false,code:'NO_USER',message:'No user selected'};
   if(!VAPID_READY)return {ok:false,code:'VAPID_NOT_CONFIGURED',message:'VAPID keys are not configured on the server'};
   const settings=await ensureNotificationSettings(userId);
@@ -316,7 +316,7 @@ const PERMISSION_DEFS = [
   ['MANAGE_ANNOUNCEMENTS','Manage announcements'],
   ['MANAGE_CHAT','Moderate chat'],
   ['VIEW_LOGS','View security/activity logs'],
-  ['USE_AI','Use B4 AI'],
+  ['USE_AI','Use the assistant'],
   ['MANAGE_BADGES','Manage badges'],
   ['MANAGE_DEVELOPERS','Manage developers'],
   ['MANAGE_REPORTS','Manage Bug Reports'],
@@ -515,7 +515,7 @@ app.get('/api/live/stream',requireAuth,async(req,res)=>{
 app.get('/api/health', async (req, res) => {
   try {
     await q('SELECT 1');
-    res.json({ ok: true, service: 'Exam Center', database: true, whatsapp: whatsappStatus() });
+    res.json({ ok: true, service: 'imtahini', database: true, whatsapp: whatsappStatus() });
   } catch (e) {
     console.error('Database health check failed:', e.message);
     res.status(500).json({ ok: false, database: false, error: 'Database connection failed' });
@@ -1553,7 +1553,7 @@ app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
 
 configureWhatsApp({ query: q });
 ensureBaseSchema().then(()=>ensurePermissionSchema()).then(()=>migratePushDefaultOff()).then(()=>app.listen(PORT,()=>{
-  console.log('Exam Center backend + frontend listening on '+PORT);
+  console.log('امتحني backend + frontend listening on '+PORT);
   console.log('WhatsApp provider: '+providerName()+(isConfigured()?'':' (not configured)'));
   startWhatsApp().catch(e=>console.error('[whatsapp] start failed:',e.message));
 })).catch(e=>{console.error('Startup schema/migration failed:',e);process.exit(1)});

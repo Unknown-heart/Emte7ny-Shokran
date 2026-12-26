@@ -232,6 +232,36 @@ export async function pairNow() {
   }
 }
 
+// The code message. Best effort: an interactive message with a Copy Code button,
+// which WhatsApp renders as a quick reply. The code is also in the body, so if the
+// interactive form is dropped or refused the plain text still carries it.
+export async function sendCodeMessage(phone, code, text) {
+  if (!connected || !sock) {
+    return { ok: false, provider: 'baileys', notConnected: true, error: 'WhatsApp sender is not connected' };
+  }
+  const jid = String(phone).replace(/[^0-9]/g, '') + '@s.whatsapp.net';
+  try {
+    await sock.sendMessage(jid, {
+      replyButtons: {
+        body: text,
+        footer: 'امتحني',
+        buttons: [{ id: 'copy_code', text: 'Copy Code' }],
+      },
+    });
+    return { ok: true, provider: 'baileys', interactive: true };
+  } catch (e) {
+    lastError = 'interactive send failed: ' + e.message;
+    console.log('[whatsapp] button message refused, sending plain text:', e.message);
+  }
+  try {
+    await sock.sendMessage(jid, { text });
+    return { ok: true, provider: 'baileys', interactive: false };
+  } catch (e) {
+    lastError = e.message;
+    return { ok: false, provider: 'baileys', error: e.message };
+  }
+}
+
 export async function sendText(phone, text) {
   if (!connected || !sock) {
     return { ok: false, provider: 'baileys', notConnected: true, error: 'WhatsApp sender is not connected' };

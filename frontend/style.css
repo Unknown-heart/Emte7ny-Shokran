@@ -4436,3 +4436,13 @@ header>.search{display:flex;align-items:center;min-height:44px;overflow:visible}
 .code-hint{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--s2);border:1px dashed var(--line);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--muted)}
 .code-hint b{font-size:16px;letter-spacing:2px;color:var(--t)}
 @media(max-width:420px){.otp-box{width:46px;height:56px;font-size:22px;border-radius:13px}}
+
+
+/* Site name: امتحني, set in Aref Ruqaa (served locally) */
+@font-face{font-family:'Aref Ruqaa';src:url('/assets/fonts/aref-ruqaa-400.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Aref Ruqaa';src:url('/assets/fonts/aref-ruqaa-700.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+.wordmark,.ruqaa{font-family:'Aref Ruqaa','Segoe UI',serif;font-weight:700;letter-spacing:0}
+.brand .wordmark{font-size:27px;line-height:1.15;display:inline-block}
+.title h1.ruqaa{font-size:46px;line-height:1.6;margin:12px 0 0;padding-bottom:4px;text-align:left}
+.title .eyebrow{margin-bottom:2px;display:inline-block;text-align:left}
+@media(max-width:800px){.brand .wordmark{font-size:23px}.title h1.ruqaa{font-size:36px;line-height:1.5;margin-top:8px}}

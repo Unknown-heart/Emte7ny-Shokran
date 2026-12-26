@@ -1,4 +1,4 @@
-const CACHE='b4-exams-v1';
+const CACHE='imtahini-v1';
 const FILES=['./','./index.html','./style.css','./liquid-glass.css','./mobile-dock-glass.css','./mobile-dock-glass.js','./app.js','./manifest.webmanifest','./assets/logo.svg','./assets/notification-icon.svg','./assets/notification-badge.svg'];
 self.addEventListener('install',function(event){
   event.waitUntil(caches.open(CACHE).then(function(cache){return cache.addAll(FILES);}).then(function(){return self.skipWaiting();}));
@@ -7,8 +7,8 @@ self.addEventListener('activate',event=>{
   event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
 });
 self.addEventListener('push',function(event){
-  var data={};try{if(event.data)data=event.data.json()||{};}catch(error){data={title:'B4 Class',body:event.data?event.data.text():'New notification',url:'/'};}
-  var title=data.title||'B4 Exams';
+  var data={};try{if(event.data)data=event.data.json()||{};}catch(error){data={title:'امتحني',body:event.data?event.data.text():'New notification',url:'/'};}
+  var title=data.title||'امتحني';
   // Keep the original large icon inside the notification. Use the custom
   // notification artwork only as the small Android status-bar/badge icon.
   var options={body:data.body||'',icon:'/assets/logo.svg',badge:'/assets/notification-icon.svg?v=2',tag:'b4-'+(data.type||'notification')+'-'+Date.now(),data:{url:data.url||'/'},renotify:true};
