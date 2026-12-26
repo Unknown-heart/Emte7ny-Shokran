@@ -4,7 +4,7 @@ import cors from 'cors';
 import session from 'express-session';
 import MySQLStoreFactory from 'express-mysql-session';
 import bcrypt from 'bcryptjs';
-import { sendVerificationCode, providerName, isConfigured, echoCodes, whatsappStatus, startWhatsApp, configureWhatsApp } from './whatsapp/provider.js';
+import { sendVerificationCode, providerName, isConfigured, echoCodes, whatsappStatus, startWhatsApp, configureWhatsApp, whatsappQrImage } from './whatsapp/provider.js';
 import * as whatsappBaileys from './whatsapp/baileys.js';
 import crypto from 'crypto';
 import mysql from 'mysql2/promise';
@@ -1750,6 +1750,16 @@ app.get('/api/exams/:id/answers',requireAuth,async(req,res)=>{
 /* ===== B4 RESET / ACCOUNTS / ATTENDANCE / BADGES / DEVELOPERS / TEACHER CHAT ===== */
 app.get('/api/admin/whatsapp',requireSuperAdmin,async(req,res)=>{
   res.json({whatsapp:whatsappStatus()});
+});
+// The QR code to scan from WhatsApp (Admin Center -> WhatsApp -> Pair number).
+app.get('/api/admin/whatsapp/qr',requireSuperAdmin,async(req,res)=>{
+  try{
+    const out=await whatsappQrImage();
+    res.json({ok:Boolean(out.ok),qr:out.qr||null,error:out.error||null,alreadyConnected:Boolean(out.alreadyConnected),whatsapp:whatsappStatus()});
+  }catch(e){
+    console.error('WhatsApp QR failed:',e.message);
+    res.status(500).json({error:'Could not get the QR code'});
+  }
 });
 app.post('/api/admin/whatsapp/pair',requireSuperAdmin,async(req,res)=>{
   try{

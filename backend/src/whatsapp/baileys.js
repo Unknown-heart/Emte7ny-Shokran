@@ -13,6 +13,7 @@ let sock = null;
 let connected = false;
 let paired = false;
 let pairingCode = null;
+let lastQr = null;
 let lastError = null;
 let lastConnectedAt = null;
 let starting = false;
@@ -89,6 +90,7 @@ export function status() {
     configured: Boolean(PHONE()),
     connected,
     paired,
+    hasQr: Boolean(lastQr),
     phone: PHONE() ? '+' + PHONE() : null,
     pairingCode: pairingCode || null,
     lastError,
@@ -151,17 +153,23 @@ async function connect() {
     sock.ev.on('creds.update', saveCreds);
     sock.ev.on('connection.update', async (update) => {
       const { connection, lastDisconnect } = update || {};
+      if (update && update.qr) {
+        lastQr = String(update.qr);
+        console.log('[whatsapp] QR ready — open Admin Center -> WhatsApp to scan it.');
+      }
       if (connection === 'open') {
         connected = true;
         paired = true;
         attempts = 0;
         pairingCode = null;
+        lastQr = null;
         lastError = null;
         lastConnectedAt = new Date().toISOString();
         console.log('[whatsapp] connected as +' + PHONE());
       }
       if (connection === 'close') {
         connected = false;
+        lastQr = null;
         const code = lastDisconnect?.error?.output?.statusCode;
         const loggedOut = code === lib.DisconnectReason?.loggedOut;
         lastError = (lastDisconnect?.error?.message || 'connection closed') + (code ? ' (' + code + ')' : '');
@@ -244,4 +252,26 @@ export async function sendText(phone, text) {
     lastError = e.message;
     return { ok: false, provider: 'baileys', error: e.message };
   }
+}
+
+// The QR payload the current socket is showing, if any. Baileys emits a fresh
+// one every ~20s while an unpaired socket waits for a scan.
+export function currentQr() {
+  return lastQr;
+}
+
+// Wait for the socket to produce a QR code: connect if needed, then poll.
+export async function waitForQr(timeoutMs = 15000) {
+  if (lastQr) return lastQr;
+  if (!sock) {
+    await connect();
+    if (!sock) return null;
+  }
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (lastQr) return lastQr;
+    if (connected) return null;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  return lastQr;
 }

@@ -56,6 +56,31 @@ export async function startWhatsApp() {
   return baileys.start();
 }
 
+// The QR code the admin can scan from WhatsApp, as a data URL. Uses the qrcode
+// package when it is installed; the pairing code path stays available either way.
+export async function whatsappQrImage(timeoutMs = 15000) {
+  if (PROVIDER !== 'baileys') {
+    return { ok: false, provider: PROVIDER, error: 'The WhatsApp sender is not set to baileys, so there is nothing to pair.' };
+  }
+  const st = baileys.status();
+  if (st.connected) return { ok: false, provider: PROVIDER, error: 'This number is already connected.', alreadyConnected: true, status: st };
+  const raw = await baileys.waitForQr(timeoutMs);
+  if (!raw) {
+    return { ok: false, provider: PROVIDER, error: st.lastError || 'No QR code yet. Press Refresh in a few seconds.', status: baileys.status() };
+  }
+  let QRCode = null;
+  try { QRCode = (await import('qrcode')).default; } catch (e) { QRCode = null; }
+  if (!QRCode) {
+    return { ok: false, provider: PROVIDER, error: 'The qrcode package is not installed on the server, so the QR cannot be drawn. Use the pairing code instead.', status: baileys.status() };
+  }
+  try {
+    const dataUrl = await QRCode.toDataURL(raw, { margin: 1, width: 360, errorCorrectionLevel: 'M' });
+    return { ok: true, provider: PROVIDER, qr: dataUrl, status: baileys.status() };
+  } catch (e) {
+    return { ok: false, provider: PROVIDER, error: 'Could not draw the QR code: ' + e.message, status: baileys.status() };
+  }
+}
+
 export function whatsappStatus() {
   if (PROVIDER === 'stub') return { provider: 'stub', configured: true, connected: true, paired: true, phone: null, note: 'Stub sender: codes are logged, nothing leaves the machine.' };
   if (PROVIDER === 'baileys') return baileys.status();

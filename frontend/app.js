@@ -2228,20 +2228,65 @@ async function adminWhatsapp(){
   const r=$('#adminRoot');if(!r)return;
   try{
     const d=await api('/api/admin/whatsapp');
-    const st=d.status||d||{};
+    const st=d.whatsapp||d.status||d||{};
+    const provider=String(st.provider||'stub');
     const connected=!!(st.connected||st.ready||st.isConnected);
+    const paired=!!st.paired;
+    const note=String(st.note||st.lastError||'');
+    const stateLabel=connected?'Connected':(paired?'Paired, reconnecting':'Not connected');
     r.innerHTML='<div class="grid c2">'+
-      '<article class="card"><div class="head"><h3>Sender</h3><span class="badge '+(connected?'good':'warn')+'">'+(connected?'Connected':'Not connected')+'</span></div>'+
-      '<p class="muted">Provider: '+esc(String(st.provider||d.provider||'stub'))+'</p>'+
-      '<p class="muted">Number: <b dir="ltr">'+esc(st.phone||st.number||'—')+'</b></p></article>'+
-      '<article class="card"><div class="head"><h3>Pair a number</h3></div><p class="muted">Codes go out from this WhatsApp number. Pairing is done once.</p>'+
-      '<button class="btn primary" onclick="adminPairWhatsapp()">Pair now</button></article>'+
+      '<article class="card"><div class="head"><h3>Sender</h3><span class="badge '+(connected?'live':'waiting')+'">'+esc(stateLabel)+'</span></div>'+
+      '<p class="muted">Provider: <b>'+esc(provider)+'</b></p>'+
+      '<p class="muted">Number: <b dir="ltr">'+esc(st.phone||'—')+'</b></p>'+
+      (note?'<p class="muted">'+esc(note)+'</p>':'')+
+      (provider==='stub'?'<div class="card notice">This provider only writes codes to the server log, nothing is sent to WhatsApp. Set WHATSAPP_PROVIDER=baileys and WHATSAPP_PHONE in .env to send for real.</div>':'')+
+      '<div class="actions-row"><button class="btn ghost" onclick="adminWhatsapp()">Refresh</button></div></article>'+
+      '<article class="card"><div class="head"><h3>Pair a number</h3></div><p class="muted">Pairing is done once. Scan a QR code from WhatsApp, or ask for a pairing code to type.</p>'+
+      '<div class="actions-row"><button class="btn primary" onclick="adminPairQr()">Show QR code</button><button class="btn ghost" onclick="adminPairWhatsapp()">Use a pairing code</button></div></article>'+
     '</div>';
   }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load the sender')+'</div>'}
 }
+async function adminPairQr(){
+  const shell=(inner)=>'<div class="modalhead"><h2>Pair WhatsApp</h2><button class="close" onclick="b4Close()">×</button></div>'+inner;
+  const actions='<div class="actions-row"><button class="btn ghost" onclick="adminPairQr()">Refresh</button><button class="btn ghost" onclick="adminPairWhatsapp()">Use a pairing code instead</button><button class="btn primary" onclick="b4Close();adminWhatsapp()">Done</button></div>';
+  try{
+    modal(shell('<p class="muted">Getting a QR code from WhatsApp…</p>'));
+    const d=await api('/api/admin/whatsapp/qr',{cache:'no-store'});
+    const st=d.whatsapp||{};
+    if(d.ok&&d.qr){
+      modal(shell('<h3 class="pair-code-title">Scan this code</h3>'+
+        '<div class="pair-qr-wrap"><img class="pair-qr" src="'+esc(d.qr)+'" alt="WhatsApp pairing QR code"></div>'+
+        '<ol class="muted pair-steps"><li>Open WhatsApp on the number you want to link.</li><li>Settings → Linked devices → Link a device.</li><li>Point the phone camera at the code above.</li></ol>'+
+        '<p class="muted">The code is replaced every few seconds. If it stops working, press Refresh.</p>'+actions));
+      return;
+    }
+    if(d.alreadyConnected||st.connected){
+      modal(shell('<div class="card notice">This number is already connected. There is nothing to scan.</div>'+actions));
+      return;
+    }
+    modal(shell('<div class="card notice">'+esc(d.error||st.lastError||'Could not get a QR code')+'</div>'+
+      '<p class="muted">Check that WHATSAPP_PROVIDER=baileys and WHATSAPP_PHONE are set in .env, then read the server log for the reason.</p>'+actions));
+  }catch(e){toast(e.message||'Could not get the QR code')}
+}
 async function adminPairWhatsapp(){
-  try{const d=await api('/api/admin/whatsapp/pair',{method:'POST'});
-    modal('<div class="modalhead"><h2>Pair WhatsApp</h2><button class="close" onclick="b4Close()">×</button></div><p class="muted">'+esc(d.message||'Scan the code from WhatsApp → Linked devices.')+'</p>'+(d.qr?'<img class="qr" src="'+esc(d.qr)+'" alt="QR">':'')+'<button class="btn ghost" onclick="b4Close();adminWhatsapp()">Done</button>');
+  try{
+    const d=await api('/api/admin/whatsapp/pair',{method:'POST'});
+    const st=d.whatsapp||{};
+    const raw=String(d.pairingCode||'').trim();
+    const pretty=raw.length===8?raw.slice(0,4)+'-'+raw.slice(4):raw;
+    let body='';
+    if(d.ok&&raw){
+      body='<h3 class="pair-code-title">Pairing code</h3>'+
+        '<div class="pair-code" dir="ltr">'+esc(pretty)+'</div>'+
+        '<div class="actions-row"><button class="btn ghost" onclick="navigator.clipboard?.writeText(\''+esc(raw)+'\').then(()=>toast(\'Copied ✓\'))">Copy code</button><button class="btn ghost" onclick="adminPairQr()">Use a QR code instead</button></div>'+
+        '<ol class="muted pair-steps"><li>Open WhatsApp on <b dir="ltr">'+esc(st.phone||'the number')+'</b>.</li><li>Settings → Linked devices → Link with phone number.</li><li>Type the code above. It expires after a few minutes.</li></ol>';
+    }else if(d.ok){
+      body='<p class="muted">'+esc(st.note||'This number is already paired. There is nothing to type.')+'</p>';
+    }else{
+      body='<div class="card notice">'+esc(d.error||st.lastError||'Could not start pairing')+'</div>'+
+        '<p class="muted">Check that WHATSAPP_PROVIDER=baileys and WHATSAPP_PHONE are set in .env, then read the server log for the reason.</p>';
+    }
+    modal('<div class="modalhead"><h2>Pair WhatsApp</h2><button class="close" onclick="b4Close()">×</button></div>'+body+'<div class="actions-row"><button class="btn primary" onclick="b4Close();adminWhatsapp()">Done</button></div>');
   }catch(e){toast(e.message||'Could not start pairing')}
 }
 
