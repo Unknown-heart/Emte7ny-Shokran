@@ -1084,13 +1084,17 @@ function developerJoined(value){
   if(!Number.isFinite(d.getTime()))return '—';
   return d.toLocaleDateString(S.lang==='ar'?'ar-EG':'en-GB',{month:'short',year:'numeric'});
 }
+function developerImageUrl(url){
+  const v=Number(window.devImageVersion||0);
+  return v&&url&&url.indexOf('/api/developers/')===0?url+'?v='+v:url;
+}
 function developerCardHTML(d,manage=false,index=0){
-  const photo=d.avatar_url||BROKEN_IMAGE_FALLBACK;
+  const photo=developerImageUrl(d.avatar_url)||BROKEN_IMAGE_FALLBACK;
   const roles=[d.title,d.title2].filter(Boolean);
   const host=developerLinkHost(d.link_url);
-  const ordinal='#'+String(index+1).padStart(2,'0');
+  const banner=d.banner_url?esc(developerImageUrl(d.banner_url)):'';
   return '<article class="dev-card">'+
-    '<div class="dev-band"><span class="dev-ord">'+ordinal+'</span></div>'+
+    '<div class="dev-band'+(banner?' has-banner':'')+'"'+(banner?' style="background-image:url(\''+banner+'\')"':'')+'></div>'+
     '<div class="dev-avatar-ring"><img class="dev-avatar" src="'+esc(photo)+'" alt="'+esc(d.name||'Developer')+'" loading="lazy"><i class="dev-dot" title="Active"></i></div>'+
     '<span class="dev-tag">DEVELOPER</span>'+
     '<h3 class="dev-name">'+esc(d.name||'')+'</h3>'+
@@ -1130,46 +1134,58 @@ function developerEdit(id,draft=null){
   const v=draft||{title:x.title||'',title2:x.title2||'',name:x.name||'',linkUrl:x.link_url||''};
   const ar=S.lang==='ar';
   const ready=window.devPhotoDraft?URL.createObjectURL(window.devPhotoDraft):'';
-  const preview=ready?'<div class="dev-photo-ready"><img src="'+ready+'" alt=""><span>'+(ar?'الصورة جاهزة كده':'Photo ready')+'</span><button class="btn ghost" type="button" onclick="pickDeveloperPhotoStart('+(id||'null')+')">'+(ar?'تعديل القص':'Adjust')+'</button></div>':'';
+  const bannerReady=window.devBannerDraft?URL.createObjectURL(window.devBannerDraft):'';
+  const preview=ready?'<div class="dev-photo-ready"><img src="'+ready+'" alt=""><span>'+(ar?'الصورة جاهزة كده':'Photo ready')+'</span><button class="btn ghost" type="button" onclick="pickDeveloperPhotoStart('+(id||'null')+',null,\'photo\')">'+(ar?'تعديل القص':'Adjust')+'</button></div>':'';
+  const bannerPreview=bannerReady?'<div class="dev-photo-ready dev-banner-ready"><img src="'+bannerReady+'" alt=""><span>'+(ar?'البانر جاهز كده':'Banner ready')+'</span><button class="btn ghost" type="button" onclick="pickDeveloperPhotoStart('+(id||'null')+',null,\'banner\')">'+(ar?'تعديل القص':'Adjust')+'</button></div>':'';
   modal('<div class="modalhead"><h2>'+(id?(ar?'تعديل مطور':'Edit developer'):(ar?'إضافة مطور':'Add developer'))+'</h2><button class="close" onclick="closeDeveloperEdit()">×</button></div>'+
     '<form class="form" onsubmit="saveDeveloper(event,'+(id||'null')+')">'+
     '<label>'+(ar?'المسمى / الدور':'Title / Role')+'<input id="devTitle" value="'+esc(v.title||'')+'" placeholder="Main Dev"></label>'+
     '<label>'+(ar?'المسمى / الدور 2':'Title / Role 2')+'<input id="devTitle2" value="'+esc(v.title2||'')+'" placeholder="Frontend Developer"></label>'+
     '<label>'+(ar?'الاسم':'Name')+'<input id="devName" value="'+esc(v.name||'')+'" placeholder="KAREEM" required></label>'+
     '<label>'+(ar?'رابط الملف الشخصي / Discord / GitHub':'Profile / Discord / GitHub link')+'<input id="devLink" type="url" value="'+esc(v.linkUrl||'')+'" placeholder="https://..."></label>'+
-    '<label>'+(ar?'الصورة':'Photo')+'<span class="dev-photo-pick"><input id="devAvatar" type="file" accept="image/jpeg,image/png,image/webp" onchange="pickDeveloperPhotoStart('+(id||'null')+',this)"><b>'+(ar?'اختر صورة واقصها':'Choose a photo and crop it')+'</b></span></label>'+
+    '<label>'+(ar?'الصورة':'Photo')+'<span class="dev-photo-pick"><input id="devAvatar" type="file" accept="image/jpeg,image/png,image/webp" onchange="pickDeveloperPhotoStart('+(id||'null')+',this,\'photo\')"><b>'+(ar?'اختر صورة واقصها':'Choose a photo and crop it')+'</b></span></label>'+
     preview+
+    '<label>'+(ar?'بانر الكارت':'Card banner')+'<span class="dev-photo-pick"><input id="devBanner" type="file" accept="image/jpeg,image/png,image/webp" onchange="pickDeveloperPhotoStart('+(id||'null')+',this,\'banner\')"><b>'+(ar?'اختر بانر واقصه':'Choose a banner and crop it')+'</b></span></label>'+
+    bannerPreview+
     '<button class="btn primary">'+(ar?'حفظ':'Save developer')+'</button></form>');
 }
 function closeDeveloperEdit(){
-  if(!window.devPhotoDraft)return close();
-  window.devPhotoDraft=null;
+  window.devPhotoDraft=null;window.devBannerDraft=null;
   close();
 }
 function developerFormDraft(){
   return {title:($('#devTitle')?.value||'').trim(),title2:($('#devTitle2')?.value||'').trim(),name:($('#devName')?.value||'').trim(),linkUrl:($('#devLink')?.value||'').trim()};
 }
-async function pickDeveloperPhotoStart(id,input=null){
+async function pickDeveloperPhotoStart(id,input=null,kind='photo'){
   const ar=S.lang==='ar';
   const draft=developerFormDraft();
   const file=input?.files?.[0];
-  if(!file&&!window.devPhotoDraft)return;
+  const existing=kind==='banner'?window.devBannerDraft:window.devPhotoDraft;
+  if(!file&&!existing)return;
   if(file&&!String(file.type||'').startsWith('image/')){toast(ar?'اختار صورة':'Choose an image file');return}
   let img=null;
   try{
     if(file)img=await createImageBitmap(file);
-    else{img=await createImageBitmap(window.devPhotoDraft)}
+    else img=await createImageBitmap(existing);
   }catch(e){toast(ar?'مش قادر أقرا الصورة دي':'Could not read that image');return}
-  window.devCrop={img,zoom:1,dx:0,dy:0,id:Number(id)||null,draft};
+  window.devCrop={img,zoom:1,dx:0,dy:0,id:Number(id)||null,draft,kind};
   openDeveloperCropModal();
+}
+function developerCropStage(kind){
+  return kind==='banner'?{w:300,h:120}:{w:300,h:300};
 }
 function openDeveloperCropModal(){
   const ar=S.lang==='ar';
   if(!window.devCrop)return;
-  modal('<div class="modalhead"><div><h2>'+(ar?'اقص الصورة':'Crop the photo')+'</h2><p class="muted" style="margin:4px 0 0">'+(ar?'اسحب الصورة عشان تحركها، والزرار اللي تحت يكبّرها. خلي الوش في النص.':'Drag the photo to move it and use the slider to zoom. Keep the face inside the circle.')+'</p></div><button class="close" onclick="cancelDeveloperCrop()">×</button></div>'+
-    '<div class="dev-crop-stage"><canvas id="devCropCanvas" width="300" height="300"></canvas><div class="dev-crop-mask"></div></div>'+
+  const st=window.devCrop,kind=st.kind==='banner'?'banner':'photo',size=developerCropStage(kind);
+  const title=kind==='banner'?(ar?'اقص البانر':'Crop the banner'):(ar?'اقص الصورة':'Crop the photo');
+  const hint=kind==='banner'
+    ?(ar?'اسحب البانر عشان تحركه، والزرار اللي تحت يكبّره.':'Drag the banner to move it and use the slider to zoom.')
+    :(ar?'اسحب الصورة عشان تحركها، والزرار اللي تحت يكبّرها. خلي الوش في النص.':'Drag the photo to move it and use the slider to zoom. Keep the face inside the circle.');
+  modal('<div class="modalhead"><div><h2>'+title+'</h2><p class="muted" style="margin:4px 0 0">'+hint+'</p></div><button class="close" onclick="cancelDeveloperCrop()">×</button></div>'+
+    '<div class="dev-crop-stage '+(kind==='banner'?'is-banner':'is-photo')+'" style="width:'+size.w+'px;height:'+size.h+'px"><canvas id="devCropCanvas" width="'+size.w+'" height="'+size.h+'"></canvas><div class="dev-crop-mask '+(kind==='banner'?'rect':'round')+'"></div></div>'+
     '<input id="devCropZoom" class="dev-crop-zoom" type="range" min="1" max="3" step="0.01" value="'+Number(window.devCrop.zoom||1)+'" oninput="devCropZoom(this.value)">'+
-    '<div class="actions-row"><button class="btn ghost" type="button" onclick="cancelDeveloperCrop()">'+(ar?'إلغاء':'Cancel')+'</button><button class="btn primary" type="button" onclick="applyDeveloperCrop()">'+(ar?'استخدم الصورة':'Use photo')+'</button></div>');
+    '<div class="actions-row"><button class="btn ghost" type="button" onclick="cancelDeveloperCrop()">'+(ar?'إلغاء':'Cancel')+'</button><button class="btn primary" type="button" onclick="applyDeveloperCrop()">'+(kind==='banner'?(ar?'استخدم البانر':'Use banner'):(ar?'استخدم الصورة':'Use photo'))+'</button></div>');
   bindDeveloperCrop();
   drawDeveloperCrop();
 }
@@ -1196,16 +1212,16 @@ function devCropZoom(value){
 function drawDeveloperCrop(){
   const c=$('#devCropCanvas'),st=window.devCrop;
   if(!c||!st||!st.img)return;
-  const S=c.width,img=st.img;
-  const base=Math.max(S/img.width,S/img.height);
+  const W=c.width,H=c.height,img=st.img;
+  const base=Math.max(W/img.width,H/img.height);
   const scale=base*st.zoom;
   const w=img.width*scale,h=img.height*scale;
-  const maxX=Math.max(0,(w-S)/2),maxY=Math.max(0,(h-S)/2);
+  const maxX=Math.max(0,(w-W)/2),maxY=Math.max(0,(h-H)/2);
   st.dx=Math.max(-maxX,Math.min(maxX,st.dx));
   st.dy=Math.max(-maxY,Math.min(maxY,st.dy));
   const ctx=c.getContext('2d');
-  ctx.clearRect(0,0,S,S);
-  ctx.drawImage(img,S/2+st.dx-w/2,S/2+st.dy-h/2,w,h);
+  ctx.clearRect(0,0,W,H);
+  ctx.drawImage(img,W/2+st.dx-w/2,H/2+st.dy-h/2,w,h);
 }
 function cancelDeveloperCrop(){
   const st=window.devCrop;
@@ -1215,14 +1231,17 @@ function cancelDeveloperCrop(){
 function applyDeveloperCrop(){
   const st=window.devCrop,c=$('#devCropCanvas');
   if(!st||!c)return;
-  const OUT=512,S=c.width,k=OUT/S,img=st.img;
-  const out=document.createElement('canvas');out.width=OUT;out.height=OUT;
-  const base=Math.max(S/img.width,S/img.height),scale=base*st.zoom;
-  const w=img.width*scale*k,h=img.height*scale*k;
-  out.getContext('2d',{alpha:false}).drawImage(img,OUT/2+st.dx*k-w/2,OUT/2+st.dy*k-h/2,w,h);
+  const kind=st.kind==='banner'?'banner':'photo';
+  const outSize=kind==='banner'?{w:1200,h:480}:{w:512,h:512};
+  const W=c.width,H=c.height,kx=outSize.w/W,ky=outSize.h/H,img=st.img;
+  const out=document.createElement('canvas');out.width=outSize.w;out.height=outSize.h;
+  const base=Math.max(W/img.width,H/img.height),scale=base*st.zoom;
+  const w=img.width*scale*kx,h=img.height*scale*ky;
+  out.getContext('2d',{alpha:false}).drawImage(img,outSize.w/2+st.dx*kx-w/2,outSize.h/2+st.dy*ky-h/2,w,h);
   out.toBlob(blob=>{
-    if(!blob){toast('Could not prepare the photo');return}
-    window.devPhotoDraft=new File([blob],'developer.jpg',{type:'image/jpeg'});
+    if(!blob){toast('Could not prepare the image');return}
+    const file=new File([blob],kind==='banner'?'developer-banner.jpg':'developer.jpg',{type:'image/jpeg'});
+    if(kind==='banner')window.devBannerDraft=file;else window.devPhotoDraft=file;
     window.devCrop=null;
     developerEdit(st.id,st.draft);
   },'image/jpeg',0.9);
@@ -1232,12 +1251,15 @@ async function saveDeveloper(e,id){
   const ar=S.lang==='ar';
   try{
     const d=await api(id?'/api/admin/developers/'+id:'/api/admin/developers',{method:id?'PATCH':'POST',body:JSON.stringify({title:$('#devTitle').value.trim(),title2:$('#devTitle2').value.trim(),name:$('#devName').value.trim(),linkUrl:$('#devLink').value.trim()})});
-    if(window.devPhotoDraft){
-      const fd=new FormData();fd.append('file',window.devPhotoDraft);
-      const response=await fetch(API+'/api/admin/developers/'+(id||d.id)+'/avatar',{method:'POST',credentials:'include',body:fd});
-      if(!response.ok){let msg='Could not upload the photo';try{const j=await response.json();msg=j.error||msg}catch{}throw Error(msg)}
-      window.devPhotoDraft=null;
+    const targetId=id||d.id;
+    for(const [draft,path,label] of [[window.devPhotoDraft,'avatar','photo'],[window.devBannerDraft,'banner','banner']]){
+      if(!draft)continue;
+      const fd=new FormData();fd.append('file',draft);
+      const response=await fetch(API+'/api/admin/developers/'+targetId+'/'+path,{method:'POST',credentials:'include',body:fd});
+      if(!response.ok){let msg='Could not upload the '+label;try{const j=await response.json();msg=j.error||msg}catch{}throw Error(msg)}
     }
+    window.devPhotoDraft=null;window.devBannerDraft=null;
+    window.devImageVersion=Number(window.devImageVersion||0)+1;
     close();
     toast(ar?'تم الحفظ ✓':'Developer saved ✓');
     adminDevelopers();
