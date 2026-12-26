@@ -118,7 +118,7 @@ function openInstallModal(state='ready'){
     '<div class="install-modal">'+
       '<div class="install-modal-icon"><img src="/assets/logo.svg" alt="B4"></div>'+
       '<div class="install-modal-copy">'+
-        '<div class="install-modal-kicker">B4 • TELECOMMUNICATION</div>'+
+        '<div class="install-modal-kicker">EXAM CENTER</div>'+
         '<h2>'+esc(title)+'</h2>'+
         '<p>'+esc(text)+'</p>'+
       '</div>'+
@@ -319,7 +319,7 @@ function buildNav(){
 }
 function s_viewAdmin(){return String(S.view||'').startsWith('admin:')||S.view==='admin'}
 
-function title(h,p,b=''){return '<div class="title"><div><div class="eyebrow">B4 • TELECOMMUNICATION</div><h1>'+h+'</h1><p>'+p+'</p></div><div class="actions">'+b+'</div></div>'}
+function title(h,p,b=''){return '<div class="title"><div><div class="eyebrow">EXAM CENTER</div><h1>'+h+'</h1><p>'+p+'</p></div><div class="actions">'+b+'</div></div>'}
 
 function isSuperAdminAccount(user=S.me){
   const flag=user?.is_super_admin;
