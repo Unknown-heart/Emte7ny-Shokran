@@ -22,8 +22,32 @@ if (process.env.NODE_ENV === 'production' && (!process.env.SESSION_SECRET || pro
 const PORT = Number(process.env.PORT || 3000);
 
 const mysqlUrl = process.env.MYSQL_URL || process.env.DATABASE_URL;
+
+// MySQL 8 answers with caching_sha2_password. Over a connection without TLS the
+// driver has to fetch the server's RSA key to hash the password, and mysql2
+// refuses that unless it is asked to. Locally that is a normal setup, so allow it
+// for a local host in development only; a remote host or production never gets it
+// silently, and an explicit ?allowPublicKeyRetrieval= in the URL always wins.
+function poolOptionsFromUrl(raw) {
+  const options = { uri: raw, charset: 'utf8mb4' };
+  try {
+    const parsed = new URL(raw);
+    const host = String(parsed.hostname || '').replace(/^\[|\]$/g, '').toLowerCase();
+    const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.local');
+    const asked = parsed.searchParams.get('allowPublicKeyRetrieval');
+    const wantsTls = parsed.searchParams.has('ssl') || parsed.searchParams.has('ssl-mode');
+    if (asked === null && !wantsTls && isLocal && process.env.NODE_ENV !== 'production') {
+      options.allowPublicKeyRetrieval = true;
+      console.log('[db] local MySQL over a plain connection: allowing public key retrieval for the password hash (development only).');
+    }
+  } catch (e) {
+    console.error('[db] could not parse MYSQL_URL:', e.message);
+  }
+  return options;
+}
+
 const pool = mysqlUrl
-  ? mysql.createPool({ uri: mysqlUrl, charset: 'utf8mb4' })
+  ? mysql.createPool(poolOptionsFromUrl(mysqlUrl))
   : mysql.createPool({
       host: process.env.MYSQLHOST,
       port: Number(process.env.MYSQLPORT || 3306),

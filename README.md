@@ -43,6 +43,13 @@ All WhatsApp delivery sits behind `backend/src/whatsapp/provider.js`; nothing el
 
 For development use `npm run dev`.
 
+### MySQL 8 and the password hash
+
+MySQL 8 stores passwords with `caching_sha2_password`. Over a connection without TLS the driver has to fetch the server's RSA key to hash the password, and it refuses that by default. Two ways through:
+
+- Local database in development: nothing to do. When `MYSQL_URL` points at `localhost`, `127.0.0.1` or `::1` and `NODE_ENV` is not `production`, the server allows the key retrieval for that connection and logs one line about it.
+- Anywhere else, or in production: connect over TLS, or append `?allowPublicKeyRetrieval=true` to `MYSQL_URL` if you accept that risk on that network. The server never turns it on silently outside a local development connection.
+
 ## First account
 
 After the schema is loaded:
