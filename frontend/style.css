@@ -4449,6 +4449,7 @@ header>.search{display:flex;align-items:center;min-height:44px;overflow:visible}
 @font-face{font-family:'Aref Ruqaa';src:url('/assets/fonts/aref-ruqaa-700.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
 .wordmark,.ruqaa{font-family:'Aref Ruqaa','Segoe UI',serif;font-weight:700;letter-spacing:0}
 .brand .wordmark{font-size:27px;line-height:1.15;display:inline-block}
+.brand{justify-content:flex-start}
 .title h1.ruqaa{font-size:46px;line-height:1.6;margin:12px 0 0;padding-bottom:4px;text-align:left}
 .title .eyebrow{margin-bottom:2px;display:inline-block;text-align:left}
 @media(max-width:800px){.brand .wordmark{font-size:23px}.title h1.ruqaa{font-size:36px;line-height:1.5;margin-top:8px}}
@@ -4592,10 +4593,10 @@ nav#nav{grid-auto-rows:min-content;align-content:start}
 /* ===== Top bar: the site name sits in the middle, no search field ===== */
 header{position:relative;justify-content:space-between}
 .topbar-title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2;max-width:46vw}
-.topbar-title b{font-size:22px;line-height:1.2;white-space:nowrap;color:var(--t)}
+.topbar-title b{font-size:30px;line-height:1.15;white-space:nowrap;color:var(--t)}
 header .search{display:none!important}
-@media(max-width:800px){.topbar-title{max-width:52vw}.topbar-title b{font-size:18px}}
-@media(max-width:380px){.topbar-title b{font-size:16px}}
+@media(max-width:800px){.topbar-title{max-width:56vw}.topbar-title b{font-size:22px}}
+@media(max-width:380px){.topbar-title b{font-size:19px}}
 
 /* ===== Developers ===== */
 .developers-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:stretch}
