@@ -11,6 +11,7 @@ import mysql from 'mysql2/promise';
 import multer from 'multer';
 import webpush from 'web-push';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -323,6 +324,25 @@ const PERMISSION_DEFS = [
   ['MANAGE_SITE','Manage Site'],
   ['ADMINISTRATOR','Administrator']
 ];
+
+// A fresh database used to fail on the first ALTER with ER_NO_SUCH_TABLE. Create the
+// base tables first: only when the database has no users table at all, so an existing
+// database is never touched, and the file is the same schema.sql a person would import.
+async function ensureBaseSchema() {
+  const [rows] = await q("SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' LIMIT 1");
+  if (rows.length) return false;
+  const file = path.join(__dirname, '..', '..', 'database', 'schema.sql');
+  if (!fs.existsSync(file)) {
+    throw new Error('The database is empty and database/schema.sql was not found. Import it first: mysql -u USER -p DATABASE < database/schema.sql');
+  }
+  const statements = fs.readFileSync(file, 'utf8')
+    .split(/;\s*\n/)
+    .map((chunk) => chunk.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n').trim())
+    .filter(Boolean);
+  for (const statement of statements) await q(statement);
+  console.log('[db] empty database: created the base tables from database/schema.sql');
+  return true;
+}
 
 async function ensurePermissionSchema() {
   await q("CREATE TABLE IF NOT EXISTS whatsapp_auth(id VARCHAR(120) PRIMARY KEY,value LONGTEXT NOT NULL,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
@@ -1517,7 +1537,7 @@ app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
 });
 
 configureWhatsApp({ query: q });
-ensurePermissionSchema().then(()=>migratePushDefaultOff()).then(()=>app.listen(PORT,()=>{
+ensureBaseSchema().then(()=>ensurePermissionSchema()).then(()=>migratePushDefaultOff()).then(()=>app.listen(PORT,()=>{
   console.log('Exam Center backend + frontend listening on '+PORT);
   console.log('WhatsApp provider: '+providerName()+(isConfigured()?'':' (not configured)'));
   startWhatsApp().catch(e=>console.error('[whatsapp] start failed:',e.message));

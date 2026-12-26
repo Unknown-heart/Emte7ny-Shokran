@@ -35,7 +35,7 @@ All WhatsApp delivery sits behind `backend/src/whatsapp/provider.js`; nothing el
 ## Run locally
 
 1. Create the MySQL database.
-2. Run `database/schema.sql`.
+2. Run `database/schema.sql` (optional: if the database is completely empty, the server creates the base tables from that same file on first start).
 3. Set `MYSQL_URL` and `SESSION_SECRET`.
 4. `npm install`
 5. `npm start`
