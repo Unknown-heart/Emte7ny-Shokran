@@ -3267,7 +3267,7 @@ async function copyExamLink(id){
 function examFullscreenV(){
   const id=Number(S.pendingExamId||0);
   return title('Prepare Exam','Enter Full Screen before starting your attempt.')+
-    '<div class="exam-fullscreen-card"><div class="exam-lock-icon">'+icon('expand')+'</div><span class="eyebrow">EXAM CENTER</span><h2>Ready to start?</h2><p class="muted">Press the button below to show the exam in Full Screen. Close any floating windows and leave Split Screen before continuing.</p><div class="exam-fullscreen-actions"><button class="btn primary" onclick="enterExamFullscreen()">'+icon('expand')+' Full Screen &amp; Start Exam</button><button class="btn ghost" onclick="S.pendingExamId=null;go(\'exams\')">Cancel</button></div></div>';
+    '<div class="exam-fullscreen-card"><div class="exam-lock-icon">'+icon('expand')+'</div><span class="eyebrow">'+(S.lang==='ar'?'مركز الامتحانات':'EXAM CENTER')+'</span><h2>Ready to start?</h2><p class="muted">Press the button below to show the exam in Full Screen. Close any floating windows and leave Split Screen before continuing.</p><div class="exam-fullscreen-actions"><button class="btn primary" onclick="enterExamFullscreen()">'+icon('expand')+' Full Screen &amp; Start Exam</button><button class="btn ghost" onclick="S.pendingExamId=null;go(\'exams\')">Cancel</button></div></div>';
 }
 // One question at a time: the server owns the clock, so the countdown here is
 // only a display of the deadline the server gave us.
@@ -3312,10 +3312,11 @@ function startPerQuestionTimer(){
     const r=S.examRun||{},box=$('#pqTimer');
     if(!box||r.exam?.mode!=='PER_QUESTION'){clearInterval(window.pqTimer);return}
     const deadline=Number(r.perQuestion?.questionDeadlineMs||0);
-    if(!deadline){box.textContent='No limit on this question';return}
+    const ar=S.lang==='ar';
+    if(!deadline){box.textContent=ar?'مفيش وقت محدد للسؤال':'No limit on this question';return}
     const left=Math.max(0,deadline-Date.now());
     const sec=Math.ceil(left/1000),m=Math.floor(sec/60),ss=sec%60;
-    box.textContent='Question time • '+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+    box.textContent=(ar?'وقت السؤال':'Question time')+' • '+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0');
     box.classList.toggle('warn',left<=15000&&left>5000);
     box.classList.toggle('danger',left<=5000);
     if(left<=0){clearInterval(window.pqTimer);advancePerQuestion('time')}
@@ -3366,7 +3367,7 @@ function examRunV(){
     return `<article class="exam-run-question"><div class="exam-question-top"><span class="question-number">Question ${i+1}</span><span class="badge">${esc(type==='TRUE_FALSE'?'TRUE / FALSE':type)}</span></div><h3>${esc(q.question_text)}</h3>${body}</article>`;
   }).join('');
   return title('Take Exam',esc(r.exam?.title||'Exam'),'')+
-    `<div class="exam-page-shell"><div class="exam-run-hero"><div><span class="eyebrow">EXAM CENTER</span><h2>${esc(r.exam?.title||'Exam')}</h2><p>${esc(r.exam?.description||'Answer each question carefully. MCQ and True/False are auto-graded. Short and Long answers are reviewed by the teacher.')}</p></div><div id="examTimer" class="exam-timer">Loading…</div></div><form class="exam-page-form" id="examRunForm" onsubmit="submitExam(event,${Number(r.id)})">${cards}<div class="exam-submit-row"><p class="muted">Your answers are saved when you submit the exam. Short and Long answers will be reviewed by the teacher.</p><button id="examSubmitBtn" class="btn primary">Submit Exam</button></div></form></div>`;
+    `<div class="exam-page-shell"><div class="exam-run-hero"><div><span class="eyebrow">${S.lang==='ar'?'مركز الامتحانات':'EXAM CENTER'}</span><h2>${esc(r.exam?.title||'Exam')}</h2><p>${esc(r.exam?.description||'Answer each question carefully. MCQ and True/False are auto-graded. Short and Long answers are reviewed by the teacher.')}</p></div><div id="examTimer" class="exam-timer">Loading…</div></div><form class="exam-page-form" id="examRunForm" onsubmit="submitExam(event,${Number(r.id)})">${cards}<div class="exam-submit-row"><p class="muted">Your answers are saved when you submit the exam. Short and Long answers will be reviewed by the teacher.</p><button id="examSubmitBtn" class="btn primary">Submit Exam</button></div></form></div>`;
 }
 function startExamTimer(deadline,id){
   clearInterval(window.examTimer);clearInterval(window.examAnswersTimer);
@@ -3380,15 +3381,16 @@ function startExamTimer(deadline,id){
     // people saw on a phone right after the exam opened.
     const box=$('#examTimer');
     if(!box)return;
-    if(!end){box.textContent='No time limit';return}
+    const ar=S.lang==='ar';
+    if(!end){box.textContent=ar?'من غير وقت محدد':'No time limit';return}
     const left=Math.max(0,end-Date.now()),sec=Math.floor(left/1000),m=Math.floor(sec/60),s=sec%60;
-    const text='Time remaining • '+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+    const text=(ar?'الوقت الباقي':'Time remaining')+' • '+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
     if(box.textContent!==text)box.textContent=text;
     box.classList.toggle('warn',left<=60000&&left>15000);
     box.classList.toggle('danger',left<=15000);
     if(left<=0){
       clearInterval(window.examTimer);
-      toast('Time is over — submitting exam');
+      toast(S.lang==='ar'?'الوقت خلص — بسلّم الامتحان':'Time is over — submitting exam');
       const form=$('#examRunForm');
       if(form)submitExam({preventDefault:()=>{}},id,true);
     }
