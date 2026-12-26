@@ -360,6 +360,8 @@ async function ensurePermissionSchema() {
   await q("CREATE TABLE IF NOT EXISTS b4_account_link_tokens(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,token_hash CHAR(64) NOT NULL UNIQUE,expires_at DATETIME NOT NULL,used_at DATETIME NULL,created_by BIGINT UNSIGNED NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,FOREIGN KEY(created_by) REFERENCES users(id) ON DELETE CASCADE,INDEX idx_account_link_expiry(expires_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await q("CREATE TABLE IF NOT EXISTS exam_security_events(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,attempt_id BIGINT UNSIGNED NOT NULL,exam_id BIGINT UNSIGNED NOT NULL,user_id BIGINT UNSIGNED NOT NULL,event_type VARCHAR(40) NOT NULL,source VARCHAR(60) NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,INDEX idx_exam_security_attempt(attempt_id,event_type,created_at),INDEX idx_exam_security_exam(exam_id,created_at),FOREIGN KEY(attempt_id) REFERENCES exam_attempts(id) ON DELETE CASCADE,FOREIGN KEY(exam_id) REFERENCES exams(id) ON DELETE CASCADE,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await q("CREATE TABLE IF NOT EXISTS b4_exam_drafts(user_id BIGINT UNSIGNED PRIMARY KEY,draft_json LONGTEXT NOT NULL,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  await q("CREATE TABLE IF NOT EXISTS bug_reports(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NULL,reporter_name VARCHAR(120) NOT NULL,reporter_role VARCHAR(20) NOT NULL,description TEXT NOT NULL,status ENUM('OPEN','IN_PROGRESS','RESOLVED') NOT NULL DEFAULT 'OPEN',resolved_by BIGINT UNSIGNED NULL,resolved_at DATETIME NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,INDEX idx_bug_reports_status(status),INDEX idx_bug_reports_created(created_at),FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL,FOREIGN KEY(resolved_by) REFERENCES users(id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  await q("CREATE TABLE IF NOT EXISTS bug_report_files(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,report_id BIGINT UNSIGNED NOT NULL,filename VARCHAR(255) NOT NULL,mime_type VARCHAR(120) NOT NULL,data LONGBLOB NOT NULL,size_bytes BIGINT UNSIGNED NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(report_id) REFERENCES bug_reports(id) ON DELETE CASCADE,INDEX idx_bug_report_files_report(report_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await q("CREATE TABLE IF NOT EXISTS profile_images(entity_type VARCHAR(20) NOT NULL,entity_id BIGINT UNSIGNED NOT NULL,mime_type VARCHAR(120) NOT NULL,data MEDIUMBLOB NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(entity_type,entity_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await q("CREATE TABLE IF NOT EXISTS push_subscriptions(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,endpoint TEXT NOT NULL,endpoint_hash CHAR(64) NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,expiration_time BIGINT NULL,device_name VARCHAR(180) NULL,browser_name VARCHAR(80) NULL,os_name VARCHAR(80) NULL,device_type VARCHAR(40) NULL,platform VARCHAR(120) NULL,language VARCHAR(40) NULL,timezone VARCHAR(100) NULL,screen_resolution VARCHAR(40) NULL,user_agent VARCHAR(500) NULL,permission_status VARCHAR(20) NOT NULL DEFAULT 'granted',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,INDEX idx_push_user(user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   const pushMetaColumns=[['device_name','VARCHAR(180) NULL'],['browser_name','VARCHAR(80) NULL'],['os_name','VARCHAR(80) NULL'],['device_type','VARCHAR(40) NULL'],['platform','VARCHAR(120) NULL'],['language','VARCHAR(40) NULL'],['timezone','VARCHAR(100) NULL'],['screen_resolution','VARCHAR(40) NULL'],['user_agent','VARCHAR(500) NULL'],['permission_status',"VARCHAR(20) NOT NULL DEFAULT 'granted'"]];
@@ -730,6 +732,12 @@ app.post('/api/auth/signup/verify', async (req, res) => {
     req.session.userId = created.insertId;
     req.session.role = 'CREATOR';
     req.session.sessionVersion = 1;
+    // Attempts made in this browser as a guest move to the new account.
+    if(req.session.takerUserId){
+      try{const moved=await migrateTakerAttempts(req.session.takerUserId,created.insertId);if(moved)console.log('Moved '+moved+' exam attempt(s) to the new account '+created.insertId)}
+      catch(e){console.error('Could not move the guest attempts to the new account:',e.message)}
+      req.session.takerUserId = null;
+    }
     await audit(req, 'SIGNUP', 'user', created.insertId, { username, phone });
     res.json({ ok: true, user: await userById(created.insertId) });
   } catch (e) {
@@ -800,6 +808,12 @@ app.post('/api/auth/login', async (req, res) => {
   req.session.userId = u.id;
   req.session.role = u.role;
   req.session.sessionVersion = Number(u.session_version||1);
+  // Exams sat in this browser before the account existed follow the person in.
+  if(req.session.takerUserId){
+    try{const moved=await migrateTakerAttempts(req.session.takerUserId,u.id);if(moved)console.log('Moved '+moved+' exam attempt(s) to account '+u.id)}
+    catch(e){console.error('Could not move the guest attempts to the account:',e.message)}
+    req.session.takerUserId = null;
+  }
   await audit(req,'LOGIN','user',u.id);
   res.json({ ok: true, user: await userById(u.id) });
 });
@@ -1112,6 +1126,27 @@ app.get('/api/exams/live',requireCreator,async(req,res)=>{
 });
 
 // Public: look up an exam by its share code (no account needed).
+// A guest who takes an exam gets a throwaway account (no phone, no username).
+// When the same browser registers or signs in, the attempts it made move to the
+// real account so the person keeps the exams and grades they already have.
+async function migrateTakerAttempts(fromUserId,toUserId){
+  const from=Number(fromUserId||0),to=Number(toUserId||0);
+  if(!from||!to||from===to)return 0;
+  const [src]=await q('SELECT id,phone,username,email FROM users WHERE id=? LIMIT 1',[from]);
+  if(!src[0]||src[0].phone||src[0].username)return 0;
+  const [rows]=await q('SELECT id,exam_id,taker_name FROM exam_attempts WHERE user_id=?',[from]);
+  let moved=0;
+  for(const row of rows){
+    const [clash]=await q('SELECT id FROM exam_attempts WHERE exam_id=? AND user_id=? LIMIT 1',[row.exam_id,to]);
+    if(clash[0])continue;
+    try{await q('UPDATE exam_attempts SET user_id=? WHERE id=?',[to,row.id]);moved++}
+    catch(e){console.error('Could not move exam attempt '+row.id+' to the account:',e.message)}
+  }
+  const [left]=await q('SELECT COUNT(*) n FROM exam_attempts WHERE user_id=?',[from]);
+  if(!Number(left[0]?.n))await q('DELETE FROM users WHERE id=?',[from]);
+  return moved;
+}
+
 app.get('/api/public/exams/:code',async(req,res)=>{
   const code=String(req.params.code||'').trim().toUpperCase();
   const [rows]=await q(`SELECT e.id,e.code,e.title,e.description,DATE_FORMAT(e.starts_at,'%Y-%m-%d %H:%i:%s') starts_at,DATE_FORMAT(e.ends_at,'%Y-%m-%d %H:%i:%s') ends_at,e.timer_started_ms,e.ends_at_ms,e.duration_minutes,
@@ -1122,7 +1157,43 @@ app.get('/api/public/exams/:code',async(req,res)=>{
   const endMs=Number(exam.ends_at_ms)||cairoEpoch(exam.ends_at);
   const startMs=cairoEpoch(exam.starts_at);
   const now=Date.now();
-  res.json({exam:{...exam,status:endMs!==null&&now>=endMs?'CLOSED':(startMs!==null&&now<startMs?'SCHEDULED':'OPEN')}});
+  const payload={...exam,status:endMs!==null&&now>=endMs?'CLOSED':(startMs!==null&&now<startMs?'SCHEDULED':'OPEN')};
+  // Someone who already sat this exam gets their grade back with the exam, so the
+  // link shows the result instead of asking for their name a second time.
+  let attempt=null;
+  const viewerIds=[];
+  for(const id of [Number(req.session?.userId||0),Number(req.session?.takerUserId||0)])if(id&&!viewerIds.includes(id))viewerIds.push(id);
+  if(viewerIds.length){
+    try{
+      const [rows2]=await q(`SELECT a.id,a.status,a.started_at,a.submitted_at,a.taker_name,
+        (SELECT COALESCE(SUM(qq.points),0) FROM exam_questions qq WHERE qq.exam_id=a.exam_id) total,
+        (SELECT COALESCE(SUM(qq.points),0) FROM exam_answers ans JOIN exam_questions qq ON qq.id=ans.question_id WHERE ans.attempt_id=a.id AND ans.is_correct=1) earned,
+        (SELECT COUNT(*) FROM exam_answers ans JOIN exam_questions qq ON qq.id=ans.question_id WHERE ans.attempt_id=a.id AND qq.question_type IN ('SHORT','LONG') AND ans.is_correct IS NULL) waiting
+        FROM exam_attempts a WHERE a.exam_id=? AND a.user_id IN (${viewerIds.map(()=>'?').join(',')})
+        ORDER BY a.submitted_at IS NULL, a.submitted_at DESC, a.id DESC LIMIT 1`,[exam.id,...viewerIds]);
+      if(rows2[0]){
+        const total=Number(rows2[0].total||0),earned=Number(rows2[0].earned||0);
+        attempt={id:rows2[0].id,status:rows2[0].status,taker_name:rows2[0].taker_name,started_at:rows2[0].started_at,submitted_at:rows2[0].submitted_at,earned,total,percent:total?Math.round(earned/total*100):0,waiting:Number(rows2[0].waiting||0)};
+      }
+    }catch(e){console.error('Could not read the viewer attempt:',e.message)}
+  }
+  res.json({exam:payload,attempt});
+});
+
+// Everything the signed-in person has sat, with the grade for each one.
+app.get('/api/my/exams',requireAuth,async(req,res)=>{
+  const ids=[Number(req.session.userId)];
+  const takerId=Number(req.session.takerUserId||0);
+  if(takerId&&!ids.includes(takerId))ids.push(takerId);
+  const [rows]=await q(`SELECT a.id,a.exam_id,a.taker_name,a.status,a.score,a.started_at,a.submitted_at,
+    e.title,e.code,e.ends_at,
+    (SELECT COALESCE(SUM(qq.points),0) FROM exam_questions qq WHERE qq.exam_id=e.id) total,
+    (SELECT COALESCE(SUM(qq.points),0) FROM exam_answers ans JOIN exam_questions qq ON qq.id=ans.question_id WHERE ans.attempt_id=a.id AND ans.is_correct=1) earned,
+    (SELECT COUNT(*) FROM exam_answers ans JOIN exam_questions qq ON qq.id=ans.question_id WHERE ans.attempt_id=a.id AND qq.question_type IN ('SHORT','LONG') AND ans.is_correct IS NULL) waiting
+    FROM exam_attempts a JOIN exams e ON e.id=a.exam_id
+    WHERE a.user_id IN (${ids.map(()=>'?').join(',')})
+    ORDER BY a.started_at DESC LIMIT 100`,[...ids]);
+  res.json({attempts:rows.map(r=>{const total=Number(r.total||0),earned=Number(r.earned||0);return {...r,total,earned,percent:total?Math.round(earned/total*100):0,waiting:Number(r.waiting||0)}})});
 });
 
 app.get('/api/exams/:id', requireAuth, async(req,res)=>{
@@ -1135,8 +1206,18 @@ app.get('/api/exams/:id', requireAuth, async(req,res)=>{
 
 app.post('/api/exams/:id/start', async(req,res)=>{
   const id=Number(req.params.id),deviceSession=String(req.sessionID||'');
-  const takerName=String(req.body?.name||'').trim().replace(/\s+/g,' ').slice(0,120);
+  let takerName=String(req.body?.name||'').trim().replace(/\s+/g,' ').slice(0,120);
   if(!Number.isSafeInteger(id)||!deviceSession)return res.status(400).json({error:'Invalid exam or device session'});
+  // A signed-in account keeps its own identity: the attempt belongs to that
+  // account, the name comes from the profile, and it shows up under My results.
+  let account=null;
+  if(req.session.userId){
+    try{
+      const [me]=await q('SELECT id,display_name,phone,username FROM users WHERE id=? LIMIT 1',[req.session.userId]);
+      if(me[0]&&(me[0].phone||me[0].username))account=me[0];
+    }catch(e){console.error('Could not read the signed-in account:',e.message)}
+  }
+  if(account)takerName=String(account.display_name||'').trim().replace(/\s+/g,' ').slice(0,120);
   if(takerName.length<2)return res.status(400).json({error:'Type your name before starting'});
   const now=new Date();
   const conn=await pool.getConnection();
@@ -1152,6 +1233,10 @@ app.post('/api/exams/:id/start', async(req,res)=>{
     const [existing]=await conn.execute('SELECT * FROM exam_attempts WHERE exam_id=? AND taker_name=? LIMIT 1 FOR UPDATE',[id,takerName]);
     if(existing[0]){
       attempt=existing[0];
+      if(account&&Number(attempt.user_id)!==Number(account.id)){
+        await conn.rollback();
+        return res.status(409).json({error:'An attempt under the name "'+takerName+'" already exists on this exam from another account or device. Ask the examiner to reset it.',nameInUse:true});
+      }
       const [deviceRows]=await conn.execute('SELECT session_id FROM exam_attempt_devices WHERE attempt_id=? LIMIT 1 FOR UPDATE',[attempt.id]);
       if(deviceRows[0]&&deviceRows[0].session_id!==deviceSession){
         await conn.rollback();
@@ -1166,7 +1251,17 @@ app.post('/api/exams/:id/start', async(req,res)=>{
         await conn.commit();
         return res.status(403).json({error:'That name has already submitted this exam',alreadySubmitted:true});
       }
-      req.session.userId=attempt.user_id; req.session.role='TAKER'; req.session.sessionVersion=1;
+      if(!account){
+        req.session.userId=attempt.user_id; req.session.role='TAKER'; req.session.sessionVersion=1;
+        req.session.takerUserId=attempt.user_id;
+      }
+    }else if(account){
+      // A signed-in person takes the exam on their own account, so the attempt
+      // stays with them and appears in My results after they submit.
+      const [created]=await conn.execute("INSERT INTO exam_attempts(exam_id,user_id,taker_name,status) VALUES(?,?,?,'STARTED')",[id,account.id,takerName]);
+      const [createdRows]=await conn.execute('SELECT * FROM exam_attempts WHERE id=? LIMIT 1',[created.insertId]);
+      attempt=createdRows[0];
+      await conn.execute('INSERT INTO exam_attempt_devices(attempt_id,session_id) VALUES(?,?)',[attempt.id,deviceSession]);
     }else{
       const [taker]=await conn.execute("INSERT INTO users(email,display_name,password_hash,role,status) VALUES(NULL,?,?,'TAKER','ACTIVE')",[takerName+' · '+exam.code,crypto.randomBytes(32).toString('hex')]);
       const [created]=await conn.execute("INSERT INTO exam_attempts(exam_id,user_id,taker_name,status) VALUES(?,?,?,'STARTED')",[id,taker.insertId,takerName]);
@@ -1174,6 +1269,9 @@ app.post('/api/exams/:id/start', async(req,res)=>{
       attempt=createdRows[0];
       await conn.execute('INSERT INTO exam_attempt_devices(attempt_id,session_id) VALUES(?,?)',[attempt.id,deviceSession]);
       req.session.userId=taker.insertId; req.session.role='TAKER'; req.session.sessionVersion=1;
+      // Remember the throwaway account so the attempts move to the real account
+      // if this same browser signs up or logs in later.
+      req.session.takerUserId=taker.insertId;
     }
     await conn.commit();
   }catch(e){
@@ -1481,7 +1579,10 @@ app.get('/api/exams/:id/answers',requireAuth,async(req,res)=>{
     WHERE q.exam_id=? ORDER BY q.sort_order`,[attemptRows[0].id,id]);
   const total=questions.reduce((n,x)=>n+Number(x.points||0),0);
   const score=questions.reduce((n,x)=>n+(x.is_correct===1||x.is_correct===true?Number(x.points||0):0),0);
-  res.json({attempt:attemptRows[0],score,total,percent:total?Math.round(score/total*100):0,questions:questions.map(x=>({...x,options_json:typeof x.options_json==='string'?(JSON.parse(x.options_json||'[]')):(x.options_json||[])}))});
+  // Short and Long answers stay ungraded until the examiner marks them, so the
+  // student sees "Waiting For Correct" instead of a wrong answer.
+  const waiting=questions.filter(x=>['SHORT','LONG'].includes(String(x.question_type||'').toUpperCase())&&x.is_correct===null).length;
+  res.json({attempt:attemptRows[0],score,total,waiting,percent:total?Math.round(score/total*100):0,questions:questions.map(x=>({...x,options_json:typeof x.options_json==='string'?(JSON.parse(x.options_json||'[]')):(x.options_json||[])}))});
 });
 
 
@@ -1571,6 +1672,63 @@ app.get('/api/admin/activity',requireSuperAdmin,async(req,res)=>{
 
 app.post('/api/admin/accounts/:id/end-session',requireSuperAdmin,async(req,res)=>{
   const id=Number(req.params.id); const [r]=await q('UPDATE users SET session_version=session_version+1 WHERE id=?',[id]); if(!r.affectedRows)return res.status(404).json({error:'Account not found'}); await audit(req,'SESSION_ENDED','user',id); res.json({ok:true});
+});
+
+// ---- Bug reports: anyone signed in can send one, the admin reads them ----
+const reportUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:15*1024*1024,files:5}});
+const REPORT_MIME=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif','video/mp4','video/webm','video/quicktime']);
+app.post('/api/reports',requireAuth,reportUpload.array('files',5),async(req,res)=>{
+  const description=String(req.body?.description||'').trim();
+  if(description.length<10||description.length>5000)return res.status(400).json({error:'Please describe the problem in 10 to 5000 characters'});
+  const files=req.files||[];
+  if(files.some(f=>!REPORT_MIME.has(String(f.mimetype||'').toLowerCase())))return res.status(400).json({error:'Only image and video attachments are allowed'});
+  const [users]=await q("SELECT display_name,role FROM users WHERE id=? AND status='ACTIVE' LIMIT 1",[req.session.userId]);
+  if(!users[0])return res.status(401).json({error:'Please sign in again'});
+  try{
+    const [created]=await q('INSERT INTO bug_reports(user_id,reporter_name,reporter_role,description) VALUES(?,?,?,?)',[req.session.userId,users[0].display_name,users[0].role,description]);
+    for(const f of files){
+      const filename=String(f.originalname||'attachment').replace(/[\/\\\x00-\x1f]/g,'_').slice(0,255)||'attachment';
+      await q('INSERT INTO bug_report_files(report_id,filename,mime_type,data,size_bytes) VALUES(?,?,?,?,?)',[created.insertId,filename,f.mimetype,f.buffer,f.size]);
+    }
+    await audit(req,'BUG_REPORT_CREATED','bug_report',created.insertId,{attachment_count:files.length});
+    res.status(201).json({ok:true,id:created.insertId});
+  }catch(e){console.error('Bug report failed:',e);res.status(500).json({error:'Could not send the report'})}
+});
+app.get('/api/admin/reports',requireSuperAdmin,async(req,res)=>{
+  const [reports]=await q('SELECT id,user_id,reporter_name,reporter_role,description,status,resolved_at,created_at FROM bug_reports ORDER BY CASE status WHEN \'OPEN\' THEN 0 WHEN \'IN_PROGRESS\' THEN 1 ELSE 2 END,created_at DESC LIMIT 200');
+  let attachments=[];
+  if(reports.length){
+    const ids=reports.map(r=>Number(r.id));
+    const [rows]=await q('SELECT id,report_id,filename,mime_type,size_bytes,created_at FROM bug_report_files WHERE report_id IN ('+ids.map(()=>'?').join(',')+') ORDER BY id',[...ids]);
+    attachments=rows;
+  }
+  res.json({reports:reports.map(r=>({...r,files:attachments.filter(f=>Number(f.report_id)===Number(r.id))}))});
+});
+app.patch('/api/admin/reports/:id/status',requireSuperAdmin,async(req,res)=>{
+  const id=Number(req.params.id),status=String(req.body?.status||'').toUpperCase();
+  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'Invalid report'});
+  if(!['OPEN','IN_PROGRESS','RESOLVED'].includes(status))return res.status(400).json({error:'Invalid report status'});
+  const [found]=await q('SELECT id,status FROM bug_reports WHERE id=? LIMIT 1',[id]);
+  if(!found[0])return res.status(404).json({error:'Report not found'});
+  await q('UPDATE bug_reports SET status=?,resolved_by=?,resolved_at=? WHERE id=?',[status,status==='RESOLVED'?req.session.userId:null,status==='RESOLVED'?new Date():null,id]);
+  await audit(req,'BUG_REPORT_STATUS_CHANGED','bug_report',id,{from:found[0].status,to:status});
+  res.json({ok:true,status});
+});
+app.get('/api/admin/reports/:reportId/files/:fileId',requireSuperAdmin,async(req,res)=>{
+  const reportId=Number(req.params.reportId),fileId=Number(req.params.fileId);
+  if(!Number.isSafeInteger(reportId)||!Number.isSafeInteger(fileId))return res.status(400).end();
+  const [rows]=await q('SELECT filename,mime_type,data FROM bug_report_files WHERE id=? AND report_id=? LIMIT 1',[fileId,reportId]);
+  if(!rows[0])return res.status(404).end();
+  res.setHeader('Content-Type',rows[0].mime_type);
+  res.setHeader('Content-Disposition',"inline; filename*=UTF-8''"+encodeURIComponent(rows[0].filename));
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.send(rows[0].data);
+});
+app.use((err,req,res,next)=>{
+  if(err instanceof multer.MulterError){
+    return res.status(400).json({error:err.code==='LIMIT_FILE_SIZE'?'Each file must be 15 MB or smaller':'Check the number and size of the attachments'});
+  }
+  next(err);
 });
 
 async function migratePushDefaultOff(){

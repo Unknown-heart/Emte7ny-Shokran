@@ -217,3 +217,33 @@ CREATE TABLE IF NOT EXISTS b4_notification_migrations(
  migration_key VARCHAR(100) PRIMARY KEY,
  applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Bug reports sent from the site, with optional image/video attachments.
+CREATE TABLE IF NOT EXISTS bug_reports(
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ user_id BIGINT UNSIGNED NULL,
+ reporter_name VARCHAR(120) NOT NULL,
+ reporter_role VARCHAR(20) NOT NULL,
+ description TEXT NOT NULL,
+ status ENUM('OPEN','IN_PROGRESS','RESOLVED') NOT NULL DEFAULT 'OPEN',
+ resolved_by BIGINT UNSIGNED NULL,
+ resolved_at DATETIME NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ INDEX idx_bug_reports_status(status),
+ INDEX idx_bug_reports_created(created_at),
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL,
+ FOREIGN KEY(resolved_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS bug_report_files(
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ report_id BIGINT UNSIGNED NOT NULL,
+ filename VARCHAR(255) NOT NULL,
+ mime_type VARCHAR(120) NOT NULL,
+ data LONGBLOB NOT NULL,
+ size_bytes BIGINT UNSIGNED NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(report_id) REFERENCES bug_reports(id) ON DELETE CASCADE,
+ INDEX idx_bug_report_files_report(report_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

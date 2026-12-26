@@ -21,6 +21,10 @@ Object.assign(UI_AR,{
 "Search...":"ابحث...","Search everything":"ابحث في كل شيء","Open navigation menu":"فتح قائمة التنقل","Menu":"القائمة","Install App":"تثبيت التطبيق","CLASS":"الفصل","Dashboard":"الرئيسية","Exam Center":"مركز الامتحانات","Class Chat":"شات الفصل","Teacher Chat":"شات المدرسين","Admin Center":"مركز الإدارة","Teacher Center":"مركز المدرس","Settings":"الإعدادات","Report Bug":"الإبلاغ عن مشكلة","Developers":"المطورون","Log out":"تسجيل الخروج","Login":"تسجيل الدخول","Activation Key":"مفتاح التفعيل","امتحني شكرا":"مساعد امتحني شكرا","Light mode":"الوضع الفاتح","Dark mode":"الوضع الداكن","English":"الإنجليزية","Arabic":"العربية","Administrator — all permissions":"مدير — كل الصلاحيات","Super Admin":"المشرف الأعلى","Class role":"دور الفصل","System access":"صلاحية النظام","General":"عام","ONLINE":"متصل","View":"عرض","Open AI":"فتح مساعد B4","No announcements.":"لا توجد إعلانات حتى الآن.","No subjects.":"لا توجد مواد حتى الآن.","No resources.":"لا توجد مصادر حتى الآن.","No exams.":"لا توجد امتحانات حتى الآن.","No developers added yet.":"لم تتم إضافة مطورين حتى الآن.","Loading B4":"جارٍ تحميل B4","No exam activity yet.":"لا توجد أنشطة امتحانات حتى الآن.","No activity yet.":"لا توجد أنشطة حتى الآن.","No reports yet":"لا توجد بلاغات حتى الآن","New bug reports will appear here.":"ستظهر البلاغات الجديدة هنا.","Main Dev":"المطور الرئيسي","Frontend Developer":"مطور الواجهة الأمامية","No file attached":"لا يوجد ملف مرفق","No file selected":"لم يتم اختيار ملف","No items yet.":"لا توجد عناصر حتى الآن.","No student submissions yet.":"لا توجد تسليمات من الطلاب حتى الآن.","No one has this badge":"لا أحد يمتلك هذه الشارة","No accounts found.":"لم يتم العثور على حسابات.","No activation keys yet.":"لا توجد مفاتيح تفعيل حتى الآن.","No submissions yet.":"لا توجد تسليمات حتى الآن.","Save changes":"حفظ التغييرات","Create account":"إنشاء حساب","Forgot my password":"نسيت كلمة المرور","Continue with Google":"المتابعة باستخدام Google","Forgot password?":"نسيت كلمة المرور؟","or":"أو","Replying to":"الرد على","message":"رسالة","Not sent":"لم يتم الإرسال","Seen by everyone":"تمت مشاهدته من الجميع","Delivered to everyone":"تم تسليمه للجميع","Sent":"تم الإرسال","New notification":"إشعار جديد","The website is currently available to everyone.":"الموقع متاح حاليًا للجميع.","Visitors are blocked. Super Admin access remains available.":"تم منع دخول الزوار. يظل دخول المشرف الأعلى متاحًا.","Site is Locked":"الموقع مقفول","Site is Open":"الموقع مفتوح","Visitor message":"رسالة الزوار","Lock message":"رسالة القفل","Open link ↗":"فتح الرابط ↗","Open profile ↗":"فتح الملف الشخصي ↗","Open file ↗":"فتح الملف ↗","Current file:":"الملف الحالي:","No file":"لا يوجد ملف","General":"عام","Standard":"عادي","Unknown user":"مستخدم غير معروف","Unnamed account":"حساب بدون اسم","Unknown error":"خطأ غير معروف","Could not send the verification code":"تعذّر إرسال رمز التحقق","Enter your Gmail address":"أدخل عنوان Gmail الخاص بك","Please log in first":"من فضلك سجّل الدخول أولًا","Could not open the install prompt":"تعذّر فتح نافذة التثبيت","Website temporarily locked":"الموقع مغلق مؤقتًا","Exam unlocked — press Full Screen to continue.":"تم فتح الامتحان — اضغط على ملء الشاشة للمتابعة.","Your exam has been unlocked":"تم فتح امتحانك","All notifications marked as read ✓":"تم تحديد كل الإشعارات كمقروءة ✓","Read notifications deleted":"تم حذف الإشعارات المقروءة"
 });
 
+Object.assign(UI_AR,{
+"My results":"نتائجي","My results ":"نتائجي","Report bug":"الإبلاغ عن مشكلة","Every exam you sat, with the grade you got.":"كل امتحان دخلته ودرجتك فيه.","No exams yet":"مفيش امتحانات لحد دلوقتي","Any exam you open appears here with its grade.":"أي امتحان تدخله هيظهر هنا بدرجته.","In progress":"شغال دلوقتي","Locked":"مقفول","Waiting For Correct":"في انتظار التصحيح","Graded":"مصحح","View answers":"شوف الإجابات","Continue exam":"كمّل الامتحان","Open exam":"افتح الامتحان","Waiting for correction":"في انتظار التصحيح","points":"درجة","What went wrong?":"إيه المشكلة اللي قابلتك؟","Describe the problem and the steps you took.":"اكتب التفاصيل والخطوات اللي عملتها.","Problem description":"وصف المشكلة","Attach images or videos":"إرفاق صور أو فيديوهات","Optional • Up to 5 files • 15 MB per file":"اختياري • حتى 5 ملفات • 15 ميجابايت للملف","Submit report":"إرسال البلاغ","No files selected":"لم يتم اختيار ملفات","Your report has been received":"وصلنا بلاغك","Thanks for helping us improve the site.":"شكرًا لمساعدتك في تحسين الموقع.","Report bug ":"الإبلاغ عن مشكلة","Reports":"البلاغات","User reports sent from the site.":"البلاغات اللي المستخدمين بيبعتها من الموقع.","No reports yet.":"لا توجد بلاغات حتى الآن.","Resolved":"تم الحل","In progress ":"قيد المعالجة","Open ":"مفتوح"
+});
+
 const UI_AR_KEYS=Object.keys(UI_AR).sort((a,b)=>b.length-a.length);
 function translateUiText(value){
   if(S.lang!=='ar'||!value)return value;
@@ -279,7 +283,7 @@ function confirmAction(message,options={}){
 }
 const can=p=>{if(!S.me)return false;if(Number(S.me.is_super_admin)===1)return true;return (S.me.permissions||[]).includes(p)};
 const nav=[];
-const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:whatsapp':'/admin/whatsapp','teacher:exam-logs':'/exam-logs'};
+const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',results:'/results',reportBug:'/report-bug',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:whatsapp':'/admin/whatsapp','teacher:exam-logs':'/exam-logs'};
 function b4PathForView(view){
   if(view==='join'&&S.joinCode)return '/e/'+String(S.joinCode).toUpperCase();
   if(['exam-fullscreen','exam-run','exam-locked','exam-unavailable','exam-result','exam-answers','exam-review'].includes(view)){
@@ -316,8 +320,12 @@ function isAdminAccount(user=S.me){
 }
 function buildNav(){
   if(!S.me)return '';
-  let a='<button data-v="exams" class="'+(S.view==='exams'?'active':'')+'">⌁ <span>My exams</span></button>';
+  const isTaker=String(S.me.role||'')==='TAKER';
+  let a='';
+  if(!isTaker)a+='<button data-v="exams" class="'+(S.view==='exams'?'active':'')+'">⌁ <span>My exams</span></button>';
+  a+='<button data-v="results" class="'+(S.view==='results'?'active':'')+'">◎ <span>My results</span></button>';
   if(isAdminAccount())a+='<button data-v="admin" class="'+(s_viewAdmin()?'active':'')+'">✧ <span>Admin center</span></button>';
+  a+='<button data-v="reportBug" class="'+(S.view==='reportBug'?'active':'')+'">⚑ <span>Report bug</span></button>';
   return a;
 }
 function s_viewAdmin(){return String(S.view||'').startsWith('admin:')||S.view==='admin'}
@@ -842,6 +850,7 @@ function examCard(e){
   '<button class="btn ghost" onclick="openExamPublic(\''+esc(e.code||'')+'\')">Preview</button></div></article>';
 }
 function examsV(){
+  if(String(S.me?.role||'')==='TAKER')return resultsV();
   return title('My exams','Create an exam, share its link, and review what comes back.','<button class="btn primary" onclick="examEdit()">＋ New exam</button>')+
   '<div class="grid c2 exam-cards">'+((S.exams||[]).length?(S.exams||[]).map(examCard).join(''):'<div class="card empty">No exams yet. Create your first one.</div>')+'</div>';
 }
@@ -895,7 +904,7 @@ if(!window.__b4OutboxOnlineBound){
   window.__b4OutboxOnlineBound=true;
   }
 
-const ADMIN_TABS=[['admin','Overview'],['admin:accounts','Accounts'],['admin:exams','Exams'],['admin:submissions','Submissions'],['admin:activity','Activity'],['admin:whatsapp','WhatsApp']];
+const ADMIN_TABS=[['admin','Overview'],['admin:accounts','Accounts'],['admin:exams','Exams'],['admin:submissions','Submissions'],['admin:reports','Reports'],['admin:activity','Activity'],['admin:whatsapp','WhatsApp']];
 function adminTabs(active){
   return '<div class="admin-tabs">'+ADMIN_TABS.map(([v,l])=>'<button class="admin-tab'+(v===active?' active':'')+'" onclick="go(\''+v+'\')">'+l+'</button>').join('')+'</div>';
 }
@@ -980,6 +989,7 @@ function homeV(){
 
 function joinV(){
   const e=S.joinExam||{};
+  if(e.attempt)return joinAttemptV(e,e.attempt);
   const closed=String(e.status||'')!=='OPEN';
   return title(esc(e.title||'Exam'),esc(e.description||'Write your name to start.'))+
   '<div class="grid c2"><div class="card"><h3>Before you start</h3><p class="muted">'+Number(e.question_count||0)+' questions'+
@@ -1008,6 +1018,92 @@ async function joinLookup(code){
 }
 
 function openExamPublic(code){ joinLookup(code); }
+
+/* ===== Opening a link for an exam you already sat: show the grade ===== */
+function joinAttemptV(e,a){
+  const ar=S.lang==='ar';
+  const status=String(a.status||''),waiting=Number(a.waiting||0);
+  const submitted=status==='SUBMITTED'||status==='REVIEWED';
+  let badge='';
+  if(status==='STARTED')badge='<span class="badge live">'+(ar?'شغال دلوقتي':'In progress')+'</span>';
+  else if(status==='LOCKED')badge='<span class="badge warn">'+(ar?'مقفول':'Locked')+'</span>';
+  else if(waiting)badge='<span class="badge waiting">'+(ar?'في انتظار التصحيح':'Waiting For Correct')+'</span>';
+  else if(submitted)badge='<span class="badge good">'+(ar?'مصحح':'Graded')+'</span>';
+  let body='';
+  if(submitted){
+    body='<div class="exam-result-page"><div class="score-wrap"><div class="score-ring" style="--score:'+Number(a.percent||0)+'"><svg viewBox="0 0 120 120"><circle class="score-bg" cx="60" cy="60" r="50"></circle><circle class="score-value" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="'+Number(a.percent||0)+' 100"></circle></svg><div class="score-number">'+Number(a.percent||0)+'%<small dir="ltr">'+Number(a.earned||0)+' / '+Number(a.total||0)+' '+(ar?'درجة':'points')+'</small></div></div><h2>'+(ar?'انت عملت الامتحان ده خلاص':'You already took this exam')+'</h2><p class="muted">'+(ar?'دي درجتك، مش هيتطلب منك تكتب اسمك تاني.':'Here is your grade. You do not need to enter your name again.')+'</p>'+(waiting?'<p class="waiting-note">'+Number(waiting)+' '+(ar?'سؤال في انتظار تصحيح المدرس. الدرجة بتتحدث لوحدها.':(waiting===1?'answer is':'answers are')+' waiting for your teacher to correct. Your grade updates by itself once they do.')+'</p>':'')+'<div class="exam-result-actions"><button class="btn primary" onclick="loadStudentExamAnswers('+Number(e.id)+')">'+(ar?'شوف الإجابات':'View answers')+'</button><button class="btn ghost" onclick="go(\'results\')">'+(ar?'نتائجي':'My results')+'</button></div></div></div>';
+  }else if(status==='LOCKED'){
+    body='<div class="card notice">'+(ar?'المحاولة دي مقفولة. كلّم المدرس يفتحها لك.':'This attempt is locked. Ask your examiner to unlock it.')+'</div><div class="actions-row"><button class="btn ghost" onclick="go(\'results\')">'+(ar?'نتائجي':'My results')+'</button></div>';
+  }else{
+    body='<div class="card notice">'+(ar?'انت بدأت الامتحان ده ولسه ما سلمتوش.':'You started this exam and have not submitted it yet.')+'</div><div class="actions-row"><button class="btn primary" onclick="startExam('+Number(e.id)+')">'+(ar?'كمّل الامتحان':'Continue exam')+'</button><button class="btn ghost" onclick="go(\'results\')">'+(ar?'نتائجي':'My results')+'</button></div>';
+  }
+  return title(esc(e.title||'Exam'),esc(e.description||''))+'<div class="join-attempt">'+badge+body+'</div>';
+}
+
+/* ===== My results: every exam this person sat, with the grade ===== */
+function resultsV(){
+  const ar=S.lang==='ar';
+  return title(ar?'نتائجي':'My results',ar?'كل امتحان دخلته ودرجتك فيه.':'Every exam you sat, with the grade you got.')+'<div id="resultsRoot"><div class="card empty">Loading…</div></div>';
+}
+async function loadResults(){
+  const r=$('#resultsRoot');if(!r)return;
+  const ar=S.lang==='ar';
+  try{
+    const d=await api('/api/my/exams',{cache:'no-store'});
+    const rows=d.attempts||[];
+    if(!rows.length){r.innerHTML='<div class="card empty"><h3>'+(ar?'مفيش امتحانات لحد دلوقتي':'No exams yet')+'</h3><p class="muted">'+(ar?'أي امتحان تدخله هيظهر هنا بدرجته.':'Any exam you open appears here with its grade.')+'</p></div>';return}
+    r.innerHTML='<div class="results-list">'+rows.map(a=>{
+      const status=String(a.status||''),waiting=Number(a.waiting||0);
+      const submitted=status==='SUBMITTED'||status==='REVIEWED';
+      let badge='<span class="badge">'+(ar?'لسه ما بدأش':'Not started')+'</span>';
+      if(status==='STARTED')badge='<span class="badge live">'+(ar?'شغال دلوقتي':'In progress')+'</span>';
+      else if(status==='LOCKED')badge='<span class="badge warn">'+(ar?'مقفول':'Locked')+'</span>';
+      else if(submitted&&waiting)badge='<span class="badge waiting">'+(ar?'في انتظار التصحيح':'Waiting For Correct')+'</span>';
+      else if(submitted)badge='<span class="badge good">'+(ar?'مصحح':'Graded')+'</span>';
+      const score=submitted?'<div class="result-score"><b>'+Number(a.percent||0)+'%</b><small dir="ltr">'+Number(a.earned||0)+' / '+Number(a.total||0)+' '+(ar?'درجة':'points')+'</small></div>':'';
+      const name=String(a.taker_name||'').replace(/'/g,'');
+      const actions=submitted?'<button class="btn primary" onclick="loadStudentExamAnswers('+Number(a.exam_id)+')">'+(ar?'شوف الإجابات':'View answers')+'</button>'
+        :status==='STARTED'?'<button class="btn primary" onclick="startExam('+Number(a.exam_id)+',\''+name+'\')">'+(ar?'كمّل الامتحان':'Continue exam')+'</button>':'';
+      return '<article class="card result-card"><div class="result-main"><div><b>'+esc(a.title||'Exam')+'</b><small class="muted" dir="ltr">'+esc(a.code||'')+'</small><div class="result-meta">'+badge+'<span class="muted" dir="ltr">'+esc(adminDate(a.submitted_at||a.started_at))+'</span></div></div>'+score+'</div>'+(waiting?'<p class="waiting-note">'+Number(waiting)+' '+(ar?'سؤال في انتظار تصحيح المدرس. الدرجة بتتحدث لوحدها.':(waiting===1?'answer is':'answers are')+' waiting for your teacher to correct. The grade updates by itself once they do.')+'</p>':'')+'<div class="actions-row">'+actions+'<button class="btn ghost" onclick="openExamPublic(\''+esc(a.code||'')+'\')">'+(ar?'افتح الامتحان':'Open exam')+'</button></div></article>';
+    }).join('')+'</div>';
+  }catch(e){r.innerHTML='<div class="card notice">'+esc(e.message||'Could not load your results')+'</div>'}
+}
+
+/* ===== Report bug ===== */
+function reportBugV(){
+  const ar=S.lang==='ar';
+  return title(ar?'الإبلاغ عن مشكلة':'Report bug',ar?'قولنا إيه اللي حصل، وارفع صورة أو فيديو لو ده هيساعد.':'Tell us what went wrong. Add a screenshot or a short video if it helps.')+
+  '<div class="report-layout"><div class="card report-form-card"><div class="report-intro"><span class="report-icon">⚑</span><div><h2>'+(ar?'إيه المشكلة اللي قابلتك؟':'What went wrong?')+'</h2><p class="muted">'+(ar?'اكتب التفاصيل والخطوات اللي عملتها.':'Describe the problem and the steps you took.')+'</p></div></div>'+
+  '<form class="form" id="bugReportForm" onsubmit="submitBugReport(event)"><label>'+(ar?'وصف المشكلة':'Problem description')+'<textarea id="bugReportDescription" rows="8" minlength="10" maxlength="5000" required placeholder="'+(ar?'اشرح المشكلة بالتفصيل، وإيه اللي كنت بتعمله لما ظهرت…':'Explain the issue in detail, including what you clicked and what happened…')+'"></textarea></label>'+
+  '<label class="report-file-picker"><span class="report-file-icon">＋</span><span><b>'+(ar?'إرفاق صور أو فيديوهات':'Attach images or videos')+'</b><small class="muted">'+(ar?'اختياري • حتى 5 ملفات • 15 ميجابايت للملف':'Optional • Up to 5 files • 15 MB per file')+'</small></span><input id="bugReportFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime" multiple onchange="showBugFiles()"></label><div id="bugReportFileList" class="report-file-list muted">'+(ar?'لم يتم اختيار ملفات':'No files selected')+'</div>'+
+  '<button class="btn primary report-submit" type="submit">➤ '+(ar?'إرسال البلاغ':'Submit report')+'</button></form></div></div>';
+}
+function showBugFiles(){
+  const ar=S.lang==='ar',input=$('#bugReportFiles'),box=$('#bugReportFileList');
+  if(!input||!box)return;
+  const files=[...(input.files||[])];
+  if(files.length>5){input.value='';box.textContent=ar?'اختار 5 ملفات بحد أقصى':'Choose up to 5 files';return}
+  if(files.some(f=>f.size>15*1024*1024)){input.value='';box.textContent=ar?'حجم الملف الواحد لازم يكون 15 ميجابايت أو أقل':'Each file must be 15 MB or smaller';return}
+  box.innerHTML=files.length?files.map(f=>'<div class="report-file-row"><span>↗</span><span>'+esc(f.name)+'</span><small>'+esc((f.size/1024/1024).toFixed(2))+' MB</small></div>').join(''):(ar?'لم يتم اختيار ملفات':'No files selected');
+}
+async function submitBugReport(e){
+  e.preventDefault();
+  const ar=S.lang==='ar';
+  const description=$('#bugReportDescription')?.value.trim()||'',files=[...($('#bugReportFiles')?.files||[])];
+  if(description.length<10||description.length>5000){toast(ar?'اكتب وصف من 10 إلى 5000 حرف':'Description must be 10–5000 characters');return}
+  if(files.length>5||files.some(f=>f.size>15*1024*1024)){toast(ar?'راجع عدد الملفات وحجمها':'Check the number and size of the attachments');return}
+  const fd=new FormData();fd.append('description',description);files.forEach(f=>fd.append('files',f));
+  const btn=e.submitter;if(btn){btn.disabled=true;btn.textContent=ar?'جارٍ الإرسال…':'Submitting…'}
+  try{
+    const response=await fetch(API+'/api/reports',{method:'POST',credentials:'include',body:fd});
+    let data={};try{data=await response.json()}catch{}
+    if(!response.ok)throw Error(data.error||'Could not send the report');
+    toast(ar?'تم إرسال البلاغ ✓':'Report submitted ✓');
+    const form=$('#bugReportForm');
+    if(form)form.innerHTML='<div class="report-success"><span>✓</span><h2>'+(ar?'وصلنا بلاغك':'Your report has been received')+'</h2><p class="muted">'+(ar?'شكرًا لمساعدتك في تحسين الموقع.':'Thanks for helping us improve the site.')+'</p><button class="btn ghost" type="button" onclick="go(\'results\')">'+(ar?'رجوع':'Back')+'</button></div>';
+  }catch(err){toast(err.message||'Could not send the report')}
+  finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='➤ '+(ar?'إرسال البلاغ':'Submit report')}}
+}
 
 function copyExamCode(code){
   const link=location.origin+'/e/'+String(code||'').toUpperCase();
@@ -1274,6 +1370,8 @@ function render(){
     :v==='reset'?resetV()
     :v==='teacher:exam-logs'?title(S.lang==='ar'?'سجلات الامتحانات':'Exam Logs',S.lang==='ar'?'سجل أنشطة الامتحانات فقط.':'Exam-related activity only.')+'<div id="teacherExamLogsRoot"></div>'
     :v==='exams'?examsV()
+    :v==='results'?resultsV()
+    :v==='reportBug'?reportBugV()
     :v==='admin'?adminV()
     :v==='teacherCenter'?teacherCenterV()
     :v==='settings'?settingsV()
@@ -1291,6 +1389,7 @@ function render(){
   applySuperAdminCrown();
   if(S.me?.avatar_url&&$('#topAvatar'))$('#topAvatar').src=S.me.avatar_url;
   if(v==='teacher:exam-logs')teacherExamLogsLoad();
+  if(v==='results'||(v==='exams'&&String(S.me?.role||'')==='TAKER'))loadResults();
   if(v==='admin')adminLoad('');else if(v.startsWith('admin:'))adminLoad(v.slice(6));
   if(v==='exam-answers')examAnswersLoop(S.examAnswers?.examId);
   if(S.lang==='ar')applyArabicUiTranslations($('#content')||document.body);
@@ -1298,7 +1397,7 @@ function render(){
 
 function adminPage(p){
   if(!isAdminAccount())return title('Admin center','This page is for admins only.')+adminEmpty('Ask the owner of the site to make your account an admin.');
-  const pages={accounts:['Accounts','Every creator and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],activity:['Activity','What happened on the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
+  const pages={accounts:['Accounts','Every creator and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],activity:['Activity','What happened on the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
   const meta=pages[p]||['Admin center',''];
   return title(meta[0],meta[1])+adminTabs('admin:'+p)+'<div id="adminRoot"><div class="card empty">Loading…</div></div>';
 }
@@ -1321,15 +1420,7 @@ async function loadMe(){
     if(S.view!=='join'&&S.view!=='home')S.view='home';
   }
   await loadData();render();updateNotificationBadge();liveDataLoop();
-  if(S.me){
-    maybeEnableDeviceNotifications();
-    try{
-      const hasNotificationApi=typeof Notification!=='undefined';
-      const needsSetup=!hasNotificationApi || Notification.permission!=='granted' || Number(S.notificationSettings?.push_enabled)!==1;
-      const needsDeviceInfoConsent=localStorage.getItem('b4DeviceInfoConsent')!=='yes';
-      if(needsSetup||needsDeviceInfoConsent)notificationPermissionModal();
-    }catch{notificationPermissionModal()}
-  }
+  if(S.me)maybeEnableDeviceNotifications();
 }
 async function loadData(){
   if(!S.me)return;
@@ -1621,6 +1712,7 @@ function adminLoad(p){
   if(p==='accounts')return loadAccounts();
   if(p==='exams')return adminExams();
   if(p==='submissions')return adminSubmissions();
+  if(p==='reports')return adminReports();
   if(p==='activity')return adminActivity();
   if(p==='whatsapp')return adminWhatsapp();
   return adminOverview();
@@ -1696,6 +1788,21 @@ async function adminActivity(){
         '<td class="muted hide-sm">'+esc((x.entity_type||'')+(x.entity_id?' #'+x.entity_id:''))+'</td></tr>').join(''):'<tr><td colspan="4">Nothing recorded yet.</td></tr>')+
       '</tbody></table></div>';
   }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load activity')+'</div>'}
+}
+async function adminReports(){
+  const r=$('#adminRoot');if(!r)return;
+  const ar=S.lang==='ar';
+  try{
+    const d=await api('/api/admin/reports',{cache:'no-store'});
+    const rows=d.reports||[];
+    const badge=st=>'<span class="badge '+(st==='RESOLVED'?'good':st==='IN_PROGRESS'?'warn':'')+'">'+esc(String(st||'OPEN').replace('_',' '))+'</span>';
+    r.innerHTML='<div class="admin-summary"><b>'+rows.length+'</b> <span class="muted">'+(ar?'بلاغات':'reports')+'</span></div>'+
+      (rows.length?rows.map(x=>'<article class="card report-admin-card"><div class="report-admin-head"><div><b>'+esc(x.reporter_name||'—')+'</b><small class="muted">'+esc(adminDate(x.created_at))+' · '+esc(x.reporter_role||'')+'</small></div>'+badge(x.status)+'</div><p class="report-admin-body">'+esc(x.description||'')+'</p>'+((x.files&&x.files.length)?'<div class="report-files">'+x.files.map(f=>'<a class="btn ghost" href="'+API+'/api/admin/reports/'+Number(x.id)+'/files/'+Number(f.id)+'" target="_blank" rel="noopener">↗ '+esc(f.filename)+' <small>'+Math.max(1,Math.round(Number(f.size_bytes||0)/1024))+' KB</small></a>').join('')+'</div>':'')+'<div class="actions-row"><button class="btn ghost" onclick="setReportStatus('+Number(x.id)+',\'OPEN\')">'+(ar?'مفتوح':'Open')+'</button><button class="btn ghost" onclick="setReportStatus('+Number(x.id)+',\'IN_PROGRESS\')">'+(ar?'قيد المعالجة':'In progress')+'</button><button class="btn primary" onclick="setReportStatus('+Number(x.id)+',\'RESOLVED\')">'+(ar?'تم الحل':'Resolved')+'</button></div></article>').join(''):'<div class="card empty">'+(ar?'لا توجد بلاغات حتى الآن.':'No reports yet.')+'</div>');
+  }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load reports')+'</div>'}
+}
+async function setReportStatus(id,status){
+  const ar=S.lang==='ar';
+  try{await api('/api/admin/reports/'+id+'/status',{method:'PATCH',body:JSON.stringify({status})});toast(ar?'تم تحديث البلاغ ✓':'Report updated ✓');adminReports()}catch(e){toast(e.message||'Could not update the report')}
 }
 async function adminWhatsapp(){
   const r=$('#adminRoot');if(!r)return;
@@ -2330,15 +2437,16 @@ async function submitExam(e,id,auto=false){
       toast('Time is up — your exam was submitted.');
       await loadStudentExamAnswers(id);
     }else{
-      let resultPercent=Number(d.percent||0),correctQuestions=null,totalQuestions=null;
+      let resultPercent=Number(d.percent||0),correctQuestions=null,totalQuestions=null,waitingQuestions=0;
       try{
         const review=await api('/api/exams/'+id+'/answers?_='+Date.now(),{cache:'no-store'});
         const stats=examCompletionStats(review.questions||[]);
         resultPercent=stats.overallPercent;
         correctQuestions=stats.correct;
         totalQuestions=stats.total;
+        waitingQuestions=Number(stats.waiting||0);
       }catch(e){console.warn('Could not load correct-answer result percentage:',e.message);}
-      S.examResult={...d,percent:resultPercent,correctQuestions,totalQuestions,examId:id,auto:false};
+      S.examResult={...d,percent:resultPercent,correctQuestions,totalQuestions,waiting:waitingQuestions,examId:id,auto:false};
       S.view='exam-result';render();window.scrollTo({top:0,behavior:'smooth'});
     }
   }catch(x){
@@ -2392,8 +2500,9 @@ function examAnswersLoop(id){
 }
 function examResultV(){
   const r=S.examResult||{};
-  return title('Exam Result','Your submission has been recorded.','<button class="btn ghost" onclick="go(\'exams\')">← Back to Exams</button>')+
-  '<div class="exam-result-page"><div class="score-wrap"><div class="score-ring" style="--score:'+Number(r.percent||0)+'"><svg viewBox="0 0 120 120"><circle class="score-bg" cx="60" cy="60" r="50"></circle><circle class="score-value" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="'+Number(r.percent||0)+' 100"></circle></svg><div class="score-number">'+Number(r.percent||0)+'%<small>'+(r.correctQuestions!==null&&r.correctQuestions!==undefined?r.correctQuestions+' / '+r.totalQuestions+' correct':'Overall correct answers')+'</small></div></div><h2>Submitted successfully</h2><p class="muted">'+(r.auto?'Auto-submitted because the time limit ended.':'Your exam has been submitted.')+'</p><div class="exam-result-actions"><button class="btn primary" onclick="loadStudentExamAnswers('+Number(r.examId)+')">View Answers</button><button class="btn ghost" onclick="go(\'exams\')">Back to Exams</button></div></div></div>';
+  const waiting=Number(r.waiting||0);
+  return title('Exam Result','Your submission has been recorded.','<button class="btn ghost" onclick="go(\'results\')">← My results</button>')+
+  '<div class="exam-result-page"><div class="score-wrap"><div class="score-ring" style="--score:'+Number(r.percent||0)+'"><svg viewBox="0 0 120 120"><circle class="score-bg" cx="60" cy="60" r="50"></circle><circle class="score-value" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="'+Number(r.percent||0)+' 100"></circle></svg><div class="score-number">'+Number(r.percent||0)+'%<small>'+(r.correctQuestions!==null&&r.correctQuestions!==undefined?r.correctQuestions+' / '+r.totalQuestions+' correct':'Overall correct answers')+'</small></div></div><h2>Submitted successfully</h2><p class="muted">'+(r.auto?'Auto-submitted because the time limit ended.':'Your exam has been submitted.')+'</p>'+(waiting?'<p class="waiting-note">'+waiting+' answer'+(waiting===1?' is':'s are')+' waiting for your teacher to correct. Your grade updates by itself once they do.</p>':'')+'<div class="exam-result-actions"><button class="btn primary" onclick="loadStudentExamAnswers('+Number(r.examId)+')">View Answers</button><button class="btn ghost" onclick="go(\'results\')">My results</button></div></div></div>';
 }
 function examCompletionStats(questions){
   const qs=Array.isArray(questions)?questions:[];
@@ -2407,8 +2516,9 @@ function examCompletionStats(questions){
   const answeredAll=qs.filter(answered).length;
   const correct=qs.filter(q=>q.is_correct===true||Number(q.is_correct)===1).length;
   const objectiveCorrect=objective.filter(q=>q.is_correct===true||Number(q.is_correct)===1).length;
+  const waiting=qs.filter(q=>{const type=String(q?.question_type||'').toUpperCase();return (type==='SHORT'||type==='LONG')&&Number(q?.graded)!==1}).length;
   return {
-    correct,total:qs.length,
+    correct,total:qs.length,waiting,
     objectiveCorrect,objectiveTotal:objective.length,
     objectiveAnswered:answeredObjective,
     objectivePercent:objective.length?Math.round(objectiveCorrect/objective.length*100):0,
@@ -2417,16 +2527,17 @@ function examCompletionStats(questions){
   };
 }
 function examAnswersV(){
-  const r=S.examAnswers||{},qs=r.questions||[],stats=examCompletionStats(qs);
+  const r=S.examAnswers||{},qs=r.questions||[],stats=examCompletionStats(qs),ar=S.lang==='ar';
+  const waitingCount=Number(stats.waiting||0);
   return title('View Answers','Review what you submitted and what was marked correct or incorrect.',`<button class="btn ghost" onclick="go('exams')">← Back</button>`)+
-  '<div class="exam-answers-summary"><div><b>'+stats.overallPercent+'%</b><span>Overall correct answers ('+stats.correct+' / '+stats.total+')</span></div><div><b>'+Number(r.percent||0)+'%</b><span>Points Score ('+Number(r.score||r.attempt?.score||0)+' / '+Number(r.total||0)+' points)</span></div><div><b>'+stats.correct+' / '+stats.total+'</b><span>Correct questions</span></div><div><b>'+stats.objectivePercent+'%</b><span>MCQ & T/F completion ('+stats.objectiveCorrect+' / '+stats.objectiveTotal+')</span></div></div>'+
+  '<div class="exam-answers-summary"><div><b>'+stats.overallPercent+'%</b><span>'+(waitingCount?'Correct so far':'Overall correct answers')+' ('+stats.correct+' / '+stats.total+')</span></div><div><b>'+Number(r.percent||0)+'%</b><span>Points Score ('+Number(r.score||r.attempt?.score||0)+' / '+Number(r.total||0)+' points)</span></div><div><b>'+stats.correct+' / '+stats.total+'</b><span>Correct questions</span></div><div><b>'+stats.objectivePercent+'%</b><span>MCQ & T/F completion ('+stats.objectiveCorrect+' / '+stats.objectiveTotal+')</span></div>'+(waitingCount?'<div class="summary-waiting"><b>'+waitingCount+'</b><span>Waiting For Correct</span></div>':'')+'</div>'+
   '<div class="exam-answer-review-list">'+qs.map((q,i)=>{
     const type=q.question_type==='TRUE_FALSE'?'TRUE/FALSE':(q.question_type||'MCQ');
     const manual=q.question_type==='SHORT'||q.question_type==='LONG';
     const pending=Number(q.graded)!==1;
     const state=pending?'pending':(q.is_correct?'correct':'incorrect');
-    const status=pending?(manual?'Pending teacher review':'Not graded'):(q.is_correct?'✓ Correct':'✕ Incorrect');
-    const answerToShow=manual?(pending?'Not graded yet':(q.teacher_correct_answer||'Correct — no correction needed')):(q.correct_answer||q.auto_correct_answer||'Correct answer was not saved');
+    const status=pending?(manual?'Waiting For Correct':'Not graded'):(q.is_correct?'✓ Correct':'✕ Incorrect');
+    const answerToShow=manual?(pending?'Waiting for your teacher to correct this answer':(q.teacher_correct_answer||'Correct — no correction needed')):(q.correct_answer||q.auto_correct_answer||'Correct answer was not saved');
     return '<article class="exam-answer-review '+state+'"><div class="head"><div><div class="exam-question-meta"><span class="question-number">Question '+(i+1)+'</span><span class="badge exam-type-badge">'+esc(type)+'</span></div><h3>'+esc(q.question_text)+'</h3></div><span class="answer-status">'+status+'</span></div><div class="answer-review-grid"><div class="answer-review-box"><small>Your answer</small><p>'+esc(q.answer_text||((q.question_type==='LONG'&&Number(q.image_size_bytes)>0)?'Photo answer attached':'No answer'))+'</p>'+(q.question_type==='LONG'&&Number(q.image_size_bytes)>0?'<img class="exam-review-photo" src="'+API+'/api/exams/'+Number(r.examId)+'/questions/'+q.id+'/image" alt="Your submitted answer">':'')+'</div><div class="answer-review-box"><small>'+((!manual)?'Correct answer':'Teacher answer')+'</small><p>'+esc(answerToShow)+'</p></div></div></article>';
   }).join('')+'</div>';
 }
@@ -2549,7 +2660,7 @@ if(typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').ad
 }
 function setLang(lang){S.lang=lang==='ar'?'ar':'en';localStorage.b4Lang=S.lang;document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';if($('#lang span'))$('#lang span').textContent=S.lang==='ar'?'EN':'عربي';if($('#install span'))$('#install span').textContent=S.lang==='ar'?'تثبيت التطبيق':'Install App';render();if(S.lang==='ar')requestAnimationFrame(()=>applyArabicUiTranslations());}
 function toggleLang(){setLang(S.lang==='ar'?'en':'ar')}
-function commandCenter(){modal('<div class="modalhead"><div><span class="eyebrow">B4</span><h2>More</h2></div><button class="close" onclick="b4Close()">×</button></div><div class="more-menu"><button class="more-option" onclick="b4Close();go(\'exams\')"><span class="more-icon">⌁</span><span><b>Exam Center</b><small>Exams, submissions and results</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'settings\')"><span class="more-icon">⚙</span><span><b>Settings</b><small>Account and preferences</small></span><i>›</i></button><button class="more-option" onclick="b4Close();logout()"><span class="more-icon">⎋</span><span><b>Log out</b><small>End this session</small></span><i>›</i></button></div>')}
+function commandCenter(){modal('<div class="modalhead"><div><span class="eyebrow">امتحني شكرا</span><h2>More</h2></div><button class="close" onclick="b4Close()">×</button></div><div class="more-menu"><button class="more-option" onclick="b4Close();go(\'exams\')"><span class="more-icon">⌁</span><span><b>Exam Center</b><small>Exams, submissions and results</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'results\')"><span class="more-icon">◎</span><span><b>My results</b><small>Exams you sat and your grades</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'reportBug\')"><span class="more-icon">⚑</span><span><b>Report bug</b><small>Tell us what went wrong</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'settings\')"><span class="more-icon">⚙</span><span><b>Settings</b><small>Account and preferences</small></span><i>›</i></button><button class="more-option" onclick="b4Close();logout()"><span class="more-icon">⎋</span><span><b>Log out</b><small>End this session</small></span><i>›</i></button></div>')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
 function setupMobileDockAutoHide(){
   let lastY=window.scrollY||0;
@@ -2581,7 +2692,7 @@ function setupMobileDockAutoHide(){
 
 window.addEventListener('beforeunload',()=>clearInterval(window.examTimer));
 document.addEventListener('DOMContentLoaded',async()=>{
-const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:whatsapp','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
+const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:whatsapp','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
 // Establish the current page as the starting point, then restore prior in-app views on browser Back.
 history.replaceState({...(history.state||{}),b4View:S.view},'',location.href);
 window.addEventListener('popstate',event=>{
@@ -3065,7 +3176,7 @@ setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme()
 (function(){
   const viewKey='b4:current-view';
   const scrollKey='b4:scroll:'+location.pathname+location.search;
-  const valid=new Set(['home','join','exams','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:whatsapp','teacher:exam-logs']);
+  const valid=new Set(['home','join','exams','results','reportBug','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:whatsapp','teacher:exam-logs']);
   window.b4RestoreView=()=>{try{const saved=sessionStorage.getItem(viewKey);if(saved&&valid.has(saved))return saved}catch(_){}return null};
   window.b4SaveView=view=>{try{if(valid.has(view))sessionStorage.setItem(viewKey,view)}catch(_){}};
   let savedY=null;try{const y=sessionStorage.getItem(scrollKey);if(y!==null)savedY=Number(y)}catch(_){}
