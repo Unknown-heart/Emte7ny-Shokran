@@ -247,3 +247,16 @@ CREATE TABLE IF NOT EXISTS bug_report_files(
  FOREIGN KEY(report_id) REFERENCES bug_reports(id) ON DELETE CASCADE,
  INDEX idx_bug_report_files_report(report_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- The people behind the site. Shown on the public Developers page and managed
+-- from the Admin center.
+CREATE TABLE IF NOT EXISTS developers(
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ name VARCHAR(120) NOT NULL,
+ title VARCHAR(120) NULL,
+ title2 VARCHAR(120) NULL,
+ link_url VARCHAR(500) NULL,
+ image_mime VARCHAR(120) NULL,
+ image_data MEDIUMBLOB NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

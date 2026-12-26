@@ -362,6 +362,7 @@ async function ensurePermissionSchema() {
   await q("CREATE TABLE IF NOT EXISTS b4_exam_drafts(user_id BIGINT UNSIGNED PRIMARY KEY,draft_json LONGTEXT NOT NULL,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await q("CREATE TABLE IF NOT EXISTS bug_reports(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NULL,reporter_name VARCHAR(120) NOT NULL,reporter_role VARCHAR(20) NOT NULL,description TEXT NOT NULL,status ENUM('OPEN','IN_PROGRESS','RESOLVED') NOT NULL DEFAULT 'OPEN',resolved_by BIGINT UNSIGNED NULL,resolved_at DATETIME NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,INDEX idx_bug_reports_status(status),INDEX idx_bug_reports_created(created_at),FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL,FOREIGN KEY(resolved_by) REFERENCES users(id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await q("CREATE TABLE IF NOT EXISTS bug_report_files(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,report_id BIGINT UNSIGNED NOT NULL,filename VARCHAR(255) NOT NULL,mime_type VARCHAR(120) NOT NULL,data LONGBLOB NOT NULL,size_bytes BIGINT UNSIGNED NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(report_id) REFERENCES bug_reports(id) ON DELETE CASCADE,INDEX idx_bug_report_files_report(report_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  await q("CREATE TABLE IF NOT EXISTS developers(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,name VARCHAR(120) NOT NULL,title VARCHAR(120) NULL,title2 VARCHAR(120) NULL,link_url VARCHAR(500) NULL,image_mime VARCHAR(120) NULL,image_data MEDIUMBLOB NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await q("CREATE TABLE IF NOT EXISTS profile_images(entity_type VARCHAR(20) NOT NULL,entity_id BIGINT UNSIGNED NOT NULL,mime_type VARCHAR(120) NOT NULL,data MEDIUMBLOB NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(entity_type,entity_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await q("CREATE TABLE IF NOT EXISTS push_subscriptions(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,endpoint TEXT NOT NULL,endpoint_hash CHAR(64) NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,expiration_time BIGINT NULL,device_name VARCHAR(180) NULL,browser_name VARCHAR(80) NULL,os_name VARCHAR(80) NULL,device_type VARCHAR(40) NULL,platform VARCHAR(120) NULL,language VARCHAR(40) NULL,timezone VARCHAR(100) NULL,screen_resolution VARCHAR(40) NULL,user_agent VARCHAR(500) NULL,permission_status VARCHAR(20) NOT NULL DEFAULT 'granted',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,INDEX idx_push_user(user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   const pushMetaColumns=[['device_name','VARCHAR(180) NULL'],['browser_name','VARCHAR(80) NULL'],['os_name','VARCHAR(80) NULL'],['device_type','VARCHAR(40) NULL'],['platform','VARCHAR(120) NULL'],['language','VARCHAR(40) NULL'],['timezone','VARCHAR(100) NULL'],['screen_resolution','VARCHAR(40) NULL'],['user_agent','VARCHAR(500) NULL'],['permission_status',"VARCHAR(20) NOT NULL DEFAULT 'granted'"]];
@@ -1729,6 +1730,64 @@ app.use((err,req,res,next)=>{
     return res.status(400).json({error:err.code==='LIMIT_FILE_SIZE'?'Each file must be 15 MB or smaller':'Check the number and size of the attachments'});
   }
   next(err);
+});
+
+// ---- Developers: a public page anyone can read, managed from the admin center ----
+const developerPhotoUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:2*1024*1024},fileFilter:(req,file,cb)=>cb(null,['image/jpeg','image/png','image/webp'].includes(file.mimetype))});
+const DEVELOPER_COLUMNS="id,name,title,title2,link_url,created_at,IF(image_data IS NULL,NULL,CONCAT('/api/developers/',id,'/avatar')) avatar_url";
+app.get('/api/developers',async(req,res)=>{
+  try{const [rows]=await q('SELECT '+DEVELOPER_COLUMNS+' FROM developers ORDER BY id DESC');res.json({developers:rows})}
+  catch(e){console.error('Could not load developers:',e.message);res.json({developers:[]})}
+});
+app.get('/api/developers/:id/avatar',async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id))return res.status(400).end();
+  const [rows]=await q('SELECT image_mime,image_data FROM developers WHERE id=? LIMIT 1',[id]);
+  if(!rows[0]||!rows[0].image_data)return res.status(404).end();
+  res.setHeader('Content-Type',rows[0].image_mime||'image/jpeg');
+  res.setHeader('Cache-Control','public, max-age=300');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.send(rows[0].image_data);
+});
+app.get('/api/admin/developers',requireSuperAdmin,async(req,res)=>{
+  const [rows]=await q('SELECT '+DEVELOPER_COLUMNS+' FROM developers ORDER BY id DESC');
+  res.json({developers:rows});
+});
+app.post('/api/admin/developers',requireSuperAdmin,async(req,res)=>{
+  const name=String(req.body?.name||'').trim(),title=String(req.body?.title||'').trim(),title2=String(req.body?.title2||'').trim(),linkUrl=String(req.body?.linkUrl||'').trim();
+  if(!name)return res.status(400).json({error:'Developer name is required'});
+  if(name.length>120||title.length>120||title2.length>120)return res.status(400).json({error:'Keep the name and titles under 120 characters'});
+  if(linkUrl&&!/^https?:\/\//i.test(linkUrl))return res.status(400).json({error:'The link must start with http:// or https://'});
+  const [created]=await q('INSERT INTO developers(name,title,title2,link_url) VALUES(?,?,?,?)',[name,title||null,title2||null,linkUrl||null]);
+  await audit(req,'DEVELOPER_CREATED','developer',created.insertId,{name});
+  res.status(201).json({ok:true,id:created.insertId});
+});
+app.patch('/api/admin/developers/:id',requireSuperAdmin,async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id))return res.status(400).json({error:'Invalid developer'});
+  const name=String(req.body?.name||'').trim(),title=String(req.body?.title||'').trim(),title2=String(req.body?.title2||'').trim(),linkUrl=String(req.body?.linkUrl||'').trim();
+  if(!name)return res.status(400).json({error:'Developer name is required'});
+  if(linkUrl&&!/^https?:\/\//i.test(linkUrl))return res.status(400).json({error:'The link must start with http:// or https://'});
+  const [r]=await q('UPDATE developers SET name=?,title=?,title2=?,link_url=? WHERE id=?',[name,title||null,title2||null,linkUrl||null,id]);
+  if(!r.affectedRows)return res.status(404).json({error:'Developer not found'});
+  await audit(req,'DEVELOPER_UPDATED','developer',id,{name});
+  res.json({ok:true});
+});
+app.delete('/api/admin/developers/:id',requireSuperAdmin,async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id))return res.status(400).json({error:'Invalid developer'});
+  const [r]=await q('DELETE FROM developers WHERE id=?',[id]);
+  if(!r.affectedRows)return res.status(404).json({error:'Developer not found'});
+  await audit(req,'DEVELOPER_DELETED','developer',id);
+  res.json({ok:true});
+});
+app.post('/api/admin/developers/:id/avatar',requireSuperAdmin,developerPhotoUpload.single('file'),async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id))return res.status(400).json({error:'Invalid developer'});
+  if(!req.file)return res.status(400).json({error:'Choose a photo first'});
+  const [r]=await q('UPDATE developers SET image_mime=?,image_data=? WHERE id=?',[req.file.mimetype,req.file.buffer,id]);
+  if(!r.affectedRows)return res.status(404).json({error:'Developer not found'});
+  res.json({ok:true});
 });
 
 async function migratePushDefaultOff(){

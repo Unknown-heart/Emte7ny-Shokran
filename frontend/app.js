@@ -4,7 +4,7 @@ document.addEventListener('error',e=>{const img=e.target;if(img instanceof HTMLI
 const API=(window.B4_API_URL||'').replace(/\/$/,'');
 const B4_THEME_MIGRATION='dark-default-v2';if(localStorage.getItem('b4ThemeMigration')!==B4_THEME_MIGRATION){localStorage.setItem('b4Theme','dark');localStorage.setItem('b4ThemeMigration',B4_THEME_MIGRATION)}
 const COUNTRIES=[["AF","+93","Afghanistan"],["AL","+355","Albania"],["DZ","+213","Algeria"],["AS","+1684","American Samoa"],["AD","+376","Andorra"],["AO","+244","Angola"],["AI","+1264","Anguilla"],["AG","+1268","Antigua and Barbuda"],["AR","+54","Argentina"],["AM","+374","Armenia"],["AW","+297","Aruba"],["AU","+61","Australia"],["AT","+43","Austria"],["AZ","+994","Azerbaijan"],["BS","+1242","Bahamas"],["BH","+973","Bahrain"],["BD","+880","Bangladesh"],["BB","+1246","Barbados"],["BY","+375","Belarus"],["BE","+32","Belgium"],["BZ","+501","Belize"],["BJ","+229","Benin"],["BM","+1441","Bermuda"],["BT","+975","Bhutan"],["BO","+591","Bolivia"],["BA","+387","Bosnia and Herzegovina"],["BW","+267","Botswana"],["BV","+47","Bouvet Island"],["BR","+55","Brazil"],["IO","+246","British Indian Ocean Territory"],["VG","+1284","British Virgin Islands"],["BN","+673","Brunei"],["BG","+359","Bulgaria"],["BF","+226","Burkina Faso"],["BI","+257","Burundi"],["KH","+855","Cambodia"],["CM","+237","Cameroon"],["CA","+1","Canada"],["CV","+238","Cape Verde"],["BQ","+599","Caribbean Netherlands"],["KY","+1345","Cayman Islands"],["CF","+236","Central African Republic"],["TD","+235","Chad"],["CL","+56","Chile"],["CN","+86","China"],["CX","+61","Christmas Island"],["CC","+61","Cocos (Keeling) Islands"],["CO","+57","Colombia"],["KM","+269","Comoros"],["CG","+242","Congo"],["CK","+682","Cook Islands"],["CR","+506","Costa Rica"],["HR","+385","Croatia"],["CU","+53","Cuba"],["CW","+599","Curaçao"],["CY","+357","Cyprus"],["CZ","+420","Czechia"],["CD","+243","DR Congo"],["DK","+45","Denmark"],["DJ","+253","Djibouti"],["DM","+1767","Dominica"],["DO","+1","Dominican Republic"],["EC","+593","Ecuador"],["EG","+20","Egypt"],["SV","+503","El Salvador"],["GQ","+240","Equatorial Guinea"],["ER","+291","Eritrea"],["EE","+372","Estonia"],["SZ","+268","Eswatini"],["ET","+251","Ethiopia"],["FK","+500","Falkland Islands"],["FO","+298","Faroe Islands"],["FJ","+679","Fiji"],["FI","+358","Finland"],["FR","+33","France"],["GF","+594","French Guiana"],["PF","+689","French Polynesia"],["TF","+262","French Southern and Antarctic Lands"],["GA","+241","Gabon"],["GM","+220","Gambia"],["GE","+995","Georgia"],["DE","+49","Germany"],["GH","+233","Ghana"],["GI","+350","Gibraltar"],["GR","+30","Greece"],["GL","+299","Greenland"],["GD","+1473","Grenada"],["GP","+590","Guadeloupe"],["GU","+1671","Guam"],["GT","+502","Guatemala"],["GG","+44","Guernsey"],["GN","+224","Guinea"],["GW","+245","Guinea-Bissau"],["GY","+592","Guyana"],["HT","+509","Haiti"],["HN","+504","Honduras"],["HK","+852","Hong Kong"],["HU","+36","Hungary"],["IS","+354","Iceland"],["IN","+91","India"],["ID","+62","Indonesia"],["IR","+98","Iran"],["IQ","+964","Iraq"],["IE","+353","Ireland"],["IM","+44","Isle of Man"],["IL","+972","Israel"],["IT","+39","Italy"],["CI","+225","Ivory Coast"],["JM","+1876","Jamaica"],["JP","+81","Japan"],["JE","+44","Jersey"],["JO","+962","Jordan"],["KZ","+7","Kazakhstan"],["KE","+254","Kenya"],["KI","+686","Kiribati"],["XK","+383","Kosovo"],["KW","+965","Kuwait"],["KG","+996","Kyrgyzstan"],["LA","+856","Laos"],["LV","+371","Latvia"],["LB","+961","Lebanon"],["LS","+266","Lesotho"],["LR","+231","Liberia"],["LY","+218","Libya"],["LI","+423","Liechtenstein"],["LT","+370","Lithuania"],["LU","+352","Luxembourg"],["MO","+853","Macau"],["MG","+261","Madagascar"],["MW","+265","Malawi"],["MY","+60","Malaysia"],["MV","+960","Maldives"],["ML","+223","Mali"],["MT","+356","Malta"],["MH","+692","Marshall Islands"],["MQ","+596","Martinique"],["MR","+222","Mauritania"],["MU","+230","Mauritius"],["YT","+262","Mayotte"],["MX","+52","Mexico"],["FM","+691","Micronesia"],["MD","+373","Moldova"],["MC","+377","Monaco"],["MN","+976","Mongolia"],["ME","+382","Montenegro"],["MS","+1664","Montserrat"],["MA","+212","Morocco"],["MZ","+258","Mozambique"],["MM","+95","Myanmar"],["NA","+264","Namibia"],["NR","+674","Nauru"],["NP","+977","Nepal"],["NL","+31","Netherlands"],["NC","+687","New Caledonia"],["NZ","+64","New Zealand"],["NI","+505","Nicaragua"],["NE","+227","Niger"],["NG","+234","Nigeria"],["NU","+683","Niue"],["NF","+672","Norfolk Island"],["KP","+850","North Korea"],["MK","+389","North Macedonia"],["MP","+1670","Northern Mariana Islands"],["NO","+47","Norway"],["OM","+968","Oman"],["PK","+92","Pakistan"],["PW","+680","Palau"],["PS","+970","Palestine"],["PA","+507","Panama"],["PG","+675","Papua New Guinea"],["PY","+595","Paraguay"],["PE","+51","Peru"],["PH","+63","Philippines"],["PN","+64","Pitcairn Islands"],["PL","+48","Poland"],["PT","+351","Portugal"],["PR","+1","Puerto Rico"],["QA","+974","Qatar"],["RO","+40","Romania"],["RU","+7","Russia"],["RW","+250","Rwanda"],["RE","+262","Réunion"],["BL","+590","Saint Barthélemy"],["SH","+2","Saint Helena, Ascension and Tristan da Cunha"],["KN","+1869","Saint Kitts and Nevis"],["LC","+1758","Saint Lucia"],["MF","+590","Saint Martin"],["PM","+508","Saint Pierre and Miquelon"],["VC","+1784","Saint Vincent and the Grenadines"],["WS","+685","Samoa"],["SM","+378","San Marino"],["SA","+966","Saudi Arabia"],["SN","+221","Senegal"],["RS","+381","Serbia"],["SC","+248","Seychelles"],["SL","+232","Sierra Leone"],["SG","+65","Singapore"],["SX","+1721","Sint Maarten"],["SK","+421","Slovakia"],["SI","+386","Slovenia"],["SB","+677","Solomon Islands"],["SO","+252","Somalia"],["ZA","+27","South Africa"],["GS","+500","South Georgia"],["KR","+82","South Korea"],["SS","+211","South Sudan"],["ES","+34","Spain"],["LK","+94","Sri Lanka"],["SD","+249","Sudan"],["SR","+597","Suriname"],["SJ","+4779","Svalbard and Jan Mayen"],["SE","+46","Sweden"],["CH","+41","Switzerland"],["SY","+963","Syria"],["ST","+239","São Tomé and Príncipe"],["TW","+886","Taiwan"],["TJ","+992","Tajikistan"],["TZ","+255","Tanzania"],["TH","+66","Thailand"],["TL","+670","Timor-Leste"],["TG","+228","Togo"],["TK","+690","Tokelau"],["TO","+676","Tonga"],["TT","+1868","Trinidad and Tobago"],["TN","+216","Tunisia"],["TM","+993","Turkmenistan"],["TC","+1649","Turks and Caicos Islands"],["TV","+688","Tuvalu"],["TR","+90","Türkiye"],["UG","+256","Uganda"],["UA","+380","Ukraine"],["AE","+971","United Arab Emirates"],["GB","+44","United Kingdom"],["US","+1","United States"],["UM","+1808","United States Minor Outlying Islands"],["VI","+1340","United States Virgin Islands"],["UY","+598","Uruguay"],["UZ","+998","Uzbekistan"],["VU","+678","Vanuatu"],["VA","+3","Vatican City"],["VE","+58","Venezuela"],["VN","+84","Vietnam"],["WF","+681","Wallis and Futuna"],["EH","+2","Western Sahara"],["YE","+967","Yemen"],["ZM","+260","Zambia"],["ZW","+263","Zimbabwe"],["AX","+35818","Åland Islands"]];
-const S={lang:localStorage.b4Lang||'en',theme:localStorage.b4Theme||'dark',view:'home',me:null,students:[],teachers:[],subjects:[],exams:[],accounts:[],permissions:[],users:[],notifications:[],notificationSettings:{exam_notifications:1,exam_results:1,system_notifications:1,push_enabled:0},examReview:null,examRun:null,examResult:null,examAnswers:null,serverNowMs:0,serverClockOffsetMs:0,serverTimeZone:'Africa/Cairo',error:'',offlineMode:false};
+const S={lang:localStorage.b4Lang||'en',theme:localStorage.b4Theme||'dark',view:'home',me:null,students:[],teachers:[],subjects:[],exams:[],accounts:[],permissions:[],users:[],notifications:[],notificationSettings:{exam_notifications:1,exam_results:1,system_notifications:1,push_enabled:0},examReview:null,examRun:null,examResult:null,examAnswers:null,developers:[],serverNowMs:0,serverClockOffsetMs:0,serverTimeZone:'Africa/Cairo',error:'',offlineMode:false};
 const L={en:{dashboard:'Dashboard',students:'Students',teachers:'Teachers',subjects:'Subjects',schedule:'Schedule',assignments:'Assignments',resources:'Resources',exams:'Exam Center',announcements:'Announcements',chat:'Class Chat',teacherChat:'Teacher Chat',admin:'Admin Center',teacherCenter:'Teacher Center',settings:'Settings',developers:'Developers',reportBug:'Report Bug',login:'Login',logout:'Log out',activate:'Activation Key',ai:'B4 AI',search:'Search...',guest:'Guest',save:'Save',add:'Add',edit:'Edit',delete:'Delete',open:'Open resource',light:'Light mode',dark:'Dark mode',english:'English',arabic:'Arabic',administrator:'Administrator — all permissions',superAdmin:'Super Admin',classRole:'Class role',systemAccess:'System access'},ar:{dashboard:'الرئيسية',students:'الطلاب',teachers:'المدرسين',subjects:'المواد',schedule:'الجدول',assignments:'الواجبات',resources:'المصادر',exams:'الامتحانات',announcements:'الإعلانات',chat:'شات الفصل',teacherChat:'شات المدرسين',admin:'مركز الإدارة',teacherCenter:'مركز المدرس',settings:'الإعدادات',developers:'المطورون',reportBug:'الإبلاغ عن مشكلة',login:'تسجيل الدخول',logout:'تسجيل الخروج',activate:'مفتاح التفعيل',ai:'مساعد B4',search:'ابحث...',guest:'زائر',save:'حفظ',add:'إضافة',edit:'تعديل',delete:'حذف',open:'فتح المصدر',light:'الوضع النهاري',dark:'الوضع الليلي',english:'الإنجليزية',arabic:'العربية',administrator:'مدير النظام — كل الصلاحيات',superAdmin:'المشرف الأعلى',classRole:'دور الحساب',systemAccess:'صلاحية النظام'}};
 const t=k=>L[S.lang][k]||k;
 
@@ -23,6 +23,10 @@ Object.assign(UI_AR,{
 
 Object.assign(UI_AR,{
 "My results":"نتائجي","My results ":"نتائجي","Report bug":"الإبلاغ عن مشكلة","Every exam you sat, with the grade you got.":"كل امتحان دخلته ودرجتك فيه.","No exams yet":"مفيش امتحانات لحد دلوقتي","Any exam you open appears here with its grade.":"أي امتحان تدخله هيظهر هنا بدرجته.","In progress":"شغال دلوقتي","Locked":"مقفول","Waiting For Correct":"في انتظار التصحيح","Graded":"مصحح","View answers":"شوف الإجابات","Continue exam":"كمّل الامتحان","Open exam":"افتح الامتحان","Waiting for correction":"في انتظار التصحيح","points":"درجة","What went wrong?":"إيه المشكلة اللي قابلتك؟","Describe the problem and the steps you took.":"اكتب التفاصيل والخطوات اللي عملتها.","Problem description":"وصف المشكلة","Attach images or videos":"إرفاق صور أو فيديوهات","Optional • Up to 5 files • 15 MB per file":"اختياري • حتى 5 ملفات • 15 ميجابايت للملف","Submit report":"إرسال البلاغ","No files selected":"لم يتم اختيار ملفات","Your report has been received":"وصلنا بلاغك","Thanks for helping us improve the site.":"شكرًا لمساعدتك في تحسين الموقع.","Report bug ":"الإبلاغ عن مشكلة","Reports":"البلاغات","User reports sent from the site.":"البلاغات اللي المستخدمين بيبعتها من الموقع.","No reports yet.":"لا توجد بلاغات حتى الآن.","Resolved":"تم الحل","In progress ":"قيد المعالجة","Open ":"مفتوح"
+});
+
+Object.assign(UI_AR,{
+"Developers":"المطورون","The people behind امتحني شكرا.":"الناس اللي بيعملوا امتحني شكرا.","No developers yet":"لا يوجد مطورون بعد","The team shows up here as soon as it is added.":"الفريق هيظهر هنا أول ما يتضاف.","Add developer":"إضافة مطور","Edit developer":"تعديل مطور","Title / Role":"المسمى / الدور","Title / Role 2":"المسمى / الدور 2","Profile / Discord / GitHub link":"رابط الملف الشخصي / Discord / GitHub","Save developer":"حفظ","Open profile ↗":"فتح الملف الشخصي ↗","The people behind the site":"الناس اللي بيعملوا الموقع","Name, title, photo and profile link. What you add here appears on the Developers page.":"الاسم والمسمى والصورة والرابط. اللي تضيفه هنا يظهر في صفحة المطورين.","The people behind the site, shown on the Developers page.":"الناس اللي بيعملوا الموقع، بيظهروا في صفحة المطورين.","Photo":"الصورة"
 });
 
 const UI_AR_KEYS=Object.keys(UI_AR).sort((a,b)=>b.length-a.length);
@@ -283,7 +287,7 @@ function confirmAction(message,options={}){
 }
 const can=p=>{if(!S.me)return false;if(Number(S.me.is_super_admin)===1)return true;return (S.me.permissions||[]).includes(p)};
 const nav=[];
-const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',results:'/results',reportBug:'/report-bug',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:whatsapp':'/admin/whatsapp','teacher:exam-logs':'/exam-logs'};
+const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',results:'/results',reportBug:'/report-bug',developers:'/developers',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:developers':'/admin/developers','admin:whatsapp':'/admin/whatsapp','teacher:exam-logs':'/exam-logs'};
 function b4PathForView(view){
   if(view==='join'&&S.joinCode)return '/e/'+String(S.joinCode).toUpperCase();
   if(['exam-fullscreen','exam-run','exam-locked','exam-unavailable','exam-result','exam-answers','exam-review'].includes(view)){
@@ -304,7 +308,7 @@ function b4ReadRoute(pathname){
 }
 
 function go(v){
-  const guestOk=['home','join','login','signup','reset'].includes(v);
+  const guestOk=['home','join','login','signup','reset','developers'].includes(v);
   if(!S.me&&!guestOk){loginModal();return}
   if(S.view==='exam-run'&&v!=='exam-run'&&isExamCameraCaptureActive())return;
   if(S.view==='exam-run'&&v!=='exam-run'&&!window.examExitAllowed)lockActiveExam('LEFT_EXAM');
@@ -326,6 +330,7 @@ function buildNav(){
   a+='<button data-v="results" class="'+(S.view==='results'?'active':'')+'">◎ <span>My results</span></button>';
   if(isAdminAccount())a+='<button data-v="admin" class="'+(s_viewAdmin()?'active':'')+'">✧ <span>Admin center</span></button>';
   a+='<button data-v="reportBug" class="'+(S.view==='reportBug'?'active':'')+'">⚑ <span>Report bug</span></button>';
+  a+='<button data-v="developers" class="'+(S.view==='developers'?'active':'')+'">⌘ <span>Developers</span></button>';
   return a;
 }
 function s_viewAdmin(){return String(S.view||'').startsWith('admin:')||S.view==='admin'}
@@ -904,7 +909,7 @@ if(!window.__b4OutboxOnlineBound){
   window.__b4OutboxOnlineBound=true;
   }
 
-const ADMIN_TABS=[['admin','Overview'],['admin:accounts','Accounts'],['admin:exams','Exams'],['admin:submissions','Submissions'],['admin:reports','Reports'],['admin:activity','Activity'],['admin:whatsapp','WhatsApp']];
+const ADMIN_TABS=[['admin','Overview'],['admin:accounts','Accounts'],['admin:exams','Exams'],['admin:submissions','Submissions'],['admin:reports','Reports'],['admin:developers','Developers'],['admin:activity','Activity'],['admin:whatsapp','WhatsApp']];
 function adminTabs(active){
   return '<div class="admin-tabs">'+ADMIN_TABS.map(([v,l])=>'<button class="admin-tab'+(v===active?' active':'')+'" onclick="go(\''+v+'\')">'+l+'</button>').join('')+'</div>';
 }
@@ -984,7 +989,8 @@ function homeV(){
   '<div class="grid c2"><div class="card"><h3>Take an exam</h3><p class="muted">Open the link your examiner sent you, or type the exam code.</p>'+
   '<form class="form" onsubmit="joinByCode(event)"><label>Exam code<input id="joinCode" placeholder="e.g. K7QM3P" autocomplete="off" required></label><button class="btn primary">Open exam</button></form></div>'+
   '<div class="card"><h3>Create exams</h3><p class="muted">Sign in to build exams, share them and see every submission and score.</p>'+
-  '<div class="actions-row"><button class="btn primary" onclick="loginModal()">Sign in</button><button class="btn ghost" onclick="signupModal()">Create account</button></div></div></div>';
+  '<div class="actions-row"><button class="btn primary" onclick="loginModal()">Sign in</button><button class="btn ghost" onclick="signupModal()">Create account</button></div></div></div>'+
+  '<div class="home-footer-link"><button class="btn ghost" onclick="go(\'developers\')">⌘ Developers</button><span class="muted">The people behind امتحني شكرا</span></div>';
 }
 
 function joinV(){
@@ -1067,6 +1073,90 @@ async function loadResults(){
       return '<article class="card result-card"><div class="result-main"><div><b>'+esc(a.title||'Exam')+'</b><small class="muted" dir="ltr">'+esc(a.code||'')+'</small><div class="result-meta">'+badge+'<span class="muted" dir="ltr">'+esc(adminDate(a.submitted_at||a.started_at))+'</span></div></div>'+score+'</div>'+(waiting?'<p class="waiting-note">'+Number(waiting)+' '+(ar?'سؤال في انتظار تصحيح المدرس. الدرجة بتتحدث لوحدها.':(waiting===1?'answer is':'answers are')+' waiting for your teacher to correct. The grade updates by itself once they do.')+'</p>':'')+'<div class="actions-row">'+actions+'<button class="btn ghost" onclick="openExamPublic(\''+esc(a.code||'')+'\')">'+(ar?'افتح الامتحان':'Open exam')+'</button></div></article>';
     }).join('')+'</div>';
   }catch(e){r.innerHTML='<div class="card notice">'+esc(e.message||'Could not load your results')+'</div>'}
+}
+
+/* ===== Developers: the people behind the site ===== */
+function developerCardHTML(d,manage=false){
+  const photo=d.avatar_url||BROKEN_IMAGE_FALLBACK;
+  return '<article class="card developer-card"><div class="developer-photo"><img class="avatar xl" src="'+esc(photo)+'" alt="'+esc(d.name||'Developer')+'" loading="lazy"></div>'+
+    '<div class="developer-info"><span class="badge">DEVELOPER</span>'+
+    (d.title?'<span class="developer-title">'+esc(d.title)+'</span>':'')+
+    (d.title2?'<span class="developer-title">'+esc(d.title2)+'</span>':'')+
+    '<h3>'+esc(d.name||'')+'</h3>'+
+    (d.link_url?'<a class="btn ghost developer-link" href="'+esc(d.link_url)+'" target="_blank" rel="noopener">Open profile ↗</a>':'')+
+    (manage?'<div class="actions-row"><button class="btn ghost" onclick="developerEdit('+Number(d.id)+')">Edit</button><button class="btn danger" onclick="developerDelete('+Number(d.id)+')">Delete</button></div>':'')+
+    '</div></article>';
+}
+function developersV(){
+  const ar=S.lang==='ar';
+  return title(ar?'المطورون':'Developers',ar?'الناس اللي بيعملوا امتحني شكرا.':'The people behind امتحني شكرا.')+'<div id="developersRoot"><div class="card empty">Loading…</div></div>';
+}
+async function loadDevelopersPublic(){
+  const r=$('#developersRoot');if(!r)return;
+  const ar=S.lang==='ar';
+  try{
+    const d=await api('/api/developers',{cache:'no-store'});
+    S.developers=d.developers||[];
+    r.innerHTML=S.developers.length?'<div class="grid developers-grid">'+S.developers.map(x=>developerCardHTML(x)).join('')+'</div>'
+      :'<div class="card empty"><h3>'+(ar?'لا يوجد مطورون بعد':'No developers yet')+'</h3><p class="muted">'+(ar?'الفريق هيظهر هنا أول ما يتضاف.':'The team shows up here as soon as it is added.')+'</p></div>';
+  }catch(e){r.innerHTML='<div class="card notice">'+esc(e.message||'Could not load the developers')+'</div>'}
+}
+async function adminDevelopers(){
+  const r=$('#adminRoot');if(!r)return;
+  const ar=S.lang==='ar';
+  try{
+    const d=await api('/api/admin/developers',{cache:'no-store'});
+    S.developers=d.developers||[];
+    r.innerHTML='<div class="head"><div><h3>'+(ar?'المطورون':'Developers')+'</h3><p class="muted">'+(ar?'الاسم والمسمى والصورة والرابط. اللي تضيفه هنا يظهر في صفحة Developers.':'Name, title, photo and profile link. What you add here appears on the Developers page.')+'</p></div><button class="btn primary" onclick="developerEdit()">＋ '+(ar?'إضافة مطور':'Add developer')+'</button></div>'+
+      (S.developers.length?'<div class="grid developers-grid">'+S.developers.map(x=>developerCardHTML(x,true)).join('')+'</div>'
+        :'<div class="card empty">'+(ar?'لا يوجد مطورون بعد.':'No developers yet.')+'</div>');
+  }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load the developers')+'</div>'}
+}
+function developerEdit(id){
+  const x=(S.developers||[]).find(d=>Number(d.id)===Number(id))||{};
+  const ar=S.lang==='ar';
+  modal('<div class="modalhead"><h2>'+(id?(ar?'تعديل مطور':'Edit developer'):(ar?'إضافة مطور':'Add developer'))+'</h2><button class="close" onclick="b4Close()">×</button></div>'+
+    '<form class="form" onsubmit="saveDeveloper(event,'+(id||'null')+')">'+
+    '<label>'+(ar?'المسمى / الدور':'Title / Role')+'<input id="devTitle" value="'+esc(x.title||'')+'" placeholder="Main Dev"></label>'+
+    '<label>'+(ar?'المسمى / الدور 2':'Title / Role 2')+'<input id="devTitle2" value="'+esc(x.title2||'')+'" placeholder="Frontend Developer"></label>'+
+    '<label>'+(ar?'الاسم':'Name')+'<input id="devName" value="'+esc(x.name||'')+'" placeholder="KAREEM" required></label>'+
+    '<label>'+(ar?'رابط الملف الشخصي / Discord / GitHub':'Profile / Discord / GitHub link')+'<input id="devLink" type="url" value="'+esc(x.link_url||'')+'" placeholder="https://..."></label>'+
+    '<label>'+(ar?'الصورة':'Photo')+'<input id="devAvatar" type="file" accept="image/jpeg,image/png,image/webp"></label>'+
+    '<button class="btn primary">'+(ar?'حفظ':'Save developer')+'</button></form>');
+}
+async function compressDeveloperPhoto(file){
+  const bitmap=await createImageBitmap(file);
+  const scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+  canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  canvas.getContext('2d',{alpha:false}).drawImage(bitmap,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
+  bitmap.close?.();
+  if(!blob)throw new Error('Could not read that photo');
+  return new File([blob],'developer.jpg',{type:'image/jpeg',lastModified:Date.now()});
+}
+async function saveDeveloper(e,id){
+  e.preventDefault();
+  const ar=S.lang==='ar';
+  try{
+    const d=await api(id?'/api/admin/developers/'+id:'/api/admin/developers',{method:id?'PATCH':'POST',body:JSON.stringify({title:$('#devTitle').value.trim(),title2:$('#devTitle2').value.trim(),name:$('#devName').value.trim(),linkUrl:$('#devLink').value.trim()})});
+    const file=$('#devAvatar')?.files?.[0];
+    if(file){
+      const compressed=await compressDeveloperPhoto(file);
+      const fd=new FormData();fd.append('file',compressed);
+      const response=await fetch(API+'/api/admin/developers/'+(id||d.id)+'/avatar',{method:'POST',credentials:'include',body:fd});
+      if(!response.ok){let msg='Could not upload the photo';try{const j=await response.json();msg=j.error||msg}catch{}throw Error(msg)}
+    }
+    close();
+    toast(ar?'تم الحفظ ✓':'Developer saved ✓');
+    adminDevelopers();
+  }catch(err){toast(err.message)}
+}
+async function developerDelete(id){
+  const ar=S.lang==='ar';
+  if(!await confirmAction(ar?'حذف المطور ده؟':'Delete this developer?'))return;
+  try{await api('/api/admin/developers/'+id,{method:'DELETE'});toast(ar?'تم الحذف ✓':'Developer deleted ✓');adminDevelopers()}catch(e){toast(e.message)}
 }
 
 /* ===== Report bug ===== */
@@ -1372,6 +1462,7 @@ function render(){
     :v==='exams'?examsV()
     :v==='results'?resultsV()
     :v==='reportBug'?reportBugV()
+    :v==='developers'?developersV()
     :v==='admin'?adminV()
     :v==='teacherCenter'?teacherCenterV()
     :v==='settings'?settingsV()
@@ -1390,6 +1481,7 @@ function render(){
   if(S.me?.avatar_url&&$('#topAvatar'))$('#topAvatar').src=S.me.avatar_url;
   if(v==='teacher:exam-logs')teacherExamLogsLoad();
   if(v==='results'||(v==='exams'&&String(S.me?.role||'')==='TAKER'))loadResults();
+  if(v==='developers')loadDevelopersPublic();
   if(v==='admin')adminLoad('');else if(v.startsWith('admin:'))adminLoad(v.slice(6));
   if(v==='exam-answers')examAnswersLoop(S.examAnswers?.examId);
   if(S.lang==='ar')applyArabicUiTranslations($('#content')||document.body);
@@ -1397,7 +1489,7 @@ function render(){
 
 function adminPage(p){
   if(!isAdminAccount())return title('Admin center','This page is for admins only.')+adminEmpty('Ask the owner of the site to make your account an admin.');
-  const pages={accounts:['Accounts','Every creator and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],activity:['Activity','What happened on the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
+  const pages={accounts:['Accounts','Every creator and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],developers:['Developers','The people behind the site, shown on the Developers page.'],activity:['Activity','What happened on the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
   const meta=pages[p]||['Admin center',''];
   return title(meta[0],meta[1])+adminTabs('admin:'+p)+'<div id="adminRoot"><div class="card empty">Loading…</div></div>';
 }
@@ -1417,7 +1509,7 @@ async function loadMe(){
     ensureGlobalRealtime();
   }catch(error){
     S.me=null;S.offlineMode=false;S.notificationSettings={exam_notifications:1,exam_results:1,system_notifications:1,push_enabled:0};S.vapidPublicKey='';
-    if(S.view!=='join'&&S.view!=='home')S.view='home';
+    if(!['join','home','developers'].includes(S.view))S.view='home';
   }
   await loadData();render();updateNotificationBadge();liveDataLoop();
   if(S.me)maybeEnableDeviceNotifications();
@@ -1713,6 +1805,7 @@ function adminLoad(p){
   if(p==='exams')return adminExams();
   if(p==='submissions')return adminSubmissions();
   if(p==='reports')return adminReports();
+  if(p==='developers')return adminDevelopers();
   if(p==='activity')return adminActivity();
   if(p==='whatsapp')return adminWhatsapp();
   return adminOverview();
@@ -2660,7 +2753,7 @@ if(typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').ad
 }
 function setLang(lang){S.lang=lang==='ar'?'ar':'en';localStorage.b4Lang=S.lang;document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';if($('#lang span'))$('#lang span').textContent=S.lang==='ar'?'EN':'عربي';if($('#install span'))$('#install span').textContent=S.lang==='ar'?'تثبيت التطبيق':'Install App';render();if(S.lang==='ar')requestAnimationFrame(()=>applyArabicUiTranslations());}
 function toggleLang(){setLang(S.lang==='ar'?'en':'ar')}
-function commandCenter(){modal('<div class="modalhead"><div><span class="eyebrow">امتحني شكرا</span><h2>More</h2></div><button class="close" onclick="b4Close()">×</button></div><div class="more-menu"><button class="more-option" onclick="b4Close();go(\'exams\')"><span class="more-icon">⌁</span><span><b>Exam Center</b><small>Exams, submissions and results</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'results\')"><span class="more-icon">◎</span><span><b>My results</b><small>Exams you sat and your grades</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'reportBug\')"><span class="more-icon">⚑</span><span><b>Report bug</b><small>Tell us what went wrong</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'settings\')"><span class="more-icon">⚙</span><span><b>Settings</b><small>Account and preferences</small></span><i>›</i></button><button class="more-option" onclick="b4Close();logout()"><span class="more-icon">⎋</span><span><b>Log out</b><small>End this session</small></span><i>›</i></button></div>')}
+function commandCenter(){modal('<div class="modalhead"><div><span class="eyebrow">امتحني شكرا</span><h2>More</h2></div><button class="close" onclick="b4Close()">×</button></div><div class="more-menu"><button class="more-option" onclick="b4Close();go(\'exams\')"><span class="more-icon">⌁</span><span><b>Exam Center</b><small>Exams, submissions and results</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'results\')"><span class="more-icon">◎</span><span><b>My results</b><small>Exams you sat and your grades</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'reportBug\')"><span class="more-icon">⚑</span><span><b>Report bug</b><small>Tell us what went wrong</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'developers\')"><span class="more-icon">⌘</span><span><b>Developers</b><small>The people behind the site</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'settings\')"><span class="more-icon">⚙</span><span><b>Settings</b><small>Account and preferences</small></span><i>›</i></button><button class="more-option" onclick="b4Close();logout()"><span class="more-icon">⎋</span><span><b>Log out</b><small>End this session</small></span><i>›</i></button></div>')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
 function setupMobileDockAutoHide(){
   let lastY=window.scrollY||0;
@@ -2692,7 +2785,7 @@ function setupMobileDockAutoHide(){
 
 window.addEventListener('beforeunload',()=>clearInterval(window.examTimer));
 document.addEventListener('DOMContentLoaded',async()=>{
-const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:whatsapp','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
+const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:developers','admin:whatsapp','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
 // Establish the current page as the starting point, then restore prior in-app views on browser Back.
 history.replaceState({...(history.state||{}),b4View:S.view},'',location.href);
 window.addEventListener('popstate',event=>{
@@ -3176,7 +3269,7 @@ setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme()
 (function(){
   const viewKey='b4:current-view';
   const scrollKey='b4:scroll:'+location.pathname+location.search;
-  const valid=new Set(['home','join','exams','results','reportBug','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:whatsapp','teacher:exam-logs']);
+  const valid=new Set(['home','join','exams','results','reportBug','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:developers','admin:whatsapp','teacher:exam-logs']);
   window.b4RestoreView=()=>{try{const saved=sessionStorage.getItem(viewKey);if(saved&&valid.has(saved))return saved}catch(_){}return null};
   window.b4SaveView=view=>{try{if(valid.has(view))sessionStorage.setItem(viewKey,view)}catch(_){}};
   let savedY=null;try{const y=sessionStorage.getItem(scrollKey);if(y!==null)savedY=Number(y)}catch(_){}
