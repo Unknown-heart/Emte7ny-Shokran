@@ -1076,22 +1076,18 @@ async function loadResults(){
 }
 
 /* ===== Developers: the people behind the site ===== */
-function developerLinkHost(url){
-  try{return String(new URL(url).hostname||'').replace(/^www\./,'')}catch{return ''}
-}
-function developerJoined(value){
-  const d=new Date(value);
-  if(!Number.isFinite(d.getTime()))return '—';
-  return d.toLocaleDateString(S.lang==='ar'?'ar-EG':'en-GB',{month:'short',year:'numeric'});
-}
 function developerImageUrl(url){
   const v=Number(window.devImageVersion||0);
   return v&&url&&url.indexOf('/api/developers/')===0?url+'?v='+v:url;
 }
+function developerStackList(value){
+  return String(value||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);
+}
 function developerCardHTML(d,manage=false,index=0){
   const photo=developerImageUrl(d.avatar_url)||BROKEN_IMAGE_FALLBACK;
   const roles=[d.title,d.title2].filter(Boolean);
-  const host=developerLinkHost(d.link_url);
+  const bio=String(d.bio||'').trim();
+  const stack=developerStackList(d.stack);
   const banner=d.banner_url?esc(developerImageUrl(d.banner_url)):'';
   return '<article class="dev-card">'+
     '<div class="dev-band'+(banner?' has-banner':'')+'"'+(banner?' style="background-image:url(\''+banner+'\')"':'')+'></div>'+
@@ -1099,7 +1095,8 @@ function developerCardHTML(d,manage=false,index=0){
     '<span class="dev-tag">DEVELOPER</span>'+
     '<h3 class="dev-name">'+esc(d.name||'')+'</h3>'+
     (roles.length?'<div class="dev-roles">'+roles.map(r=>'<span>'+esc(r)+'</span>').join('')+'</div>':'<div class="dev-roles"><span>Team member</span></div>')+
-    '<div class="dev-meta"><div><small>Joined</small><b>'+esc(developerJoined(d.created_at))+'</b></div><div><small>Profile</small><b dir="ltr">'+esc(host||'—')+'</b></div></div>'+
+    (bio?'<p class="dev-bio">'+esc(bio)+'</p>':'')+
+    (stack.length?'<div class="dev-stack">'+stack.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'')+
     (d.link_url?'<a class="dev-cta" href="'+esc(d.link_url)+'" target="_blank" rel="noopener">Open profile ↗</a>':'<span class="dev-cta dev-cta-off">No link yet</span>')+
     (manage?'<div class="dev-actions"><button class="btn ghost" onclick="developerEdit('+Number(d.id)+')">Edit</button><button class="btn danger" onclick="developerDelete('+Number(d.id)+')">Delete</button></div>':'')+
     '</article>';
@@ -1131,7 +1128,7 @@ async function adminDevelopers(){
 }
 function developerEdit(id,draft=null){
   const x=(S.developers||[]).find(d=>Number(d.id)===Number(id))||{};
-  const v=draft||{title:x.title||'',title2:x.title2||'',name:x.name||'',linkUrl:x.link_url||''};
+  const v=draft||{title:x.title||'',title2:x.title2||'',name:x.name||'',linkUrl:x.link_url||'',bio:x.bio||'',stack:x.stack||''};
   const ar=S.lang==='ar';
   const ready=window.devPhotoDraft?URL.createObjectURL(window.devPhotoDraft):'';
   const bannerReady=window.devBannerDraft?URL.createObjectURL(window.devBannerDraft):'';
@@ -1143,6 +1140,8 @@ function developerEdit(id,draft=null){
     '<label>'+(ar?'المسمى / الدور 2':'Title / Role 2')+'<input id="devTitle2" value="'+esc(v.title2||'')+'" placeholder="Frontend Developer"></label>'+
     '<label>'+(ar?'الاسم':'Name')+'<input id="devName" value="'+esc(v.name||'')+'" placeholder="KAREEM" required></label>'+
     '<label>'+(ar?'رابط الملف الشخصي / Discord / GitHub':'Profile / Discord / GitHub link')+'<input id="devLink" type="url" value="'+esc(v.linkUrl||'')+'" placeholder="https://..."></label>'+
+    '<label>'+(ar?'نبذة قصيرة':'Short bio')+'<input id="devBio" maxlength="300" value="'+esc(v.bio||'')+'" placeholder="'+(ar?'بيبني أدوات الامتحانات بلغة PHP':'Builds exam tools in PHP and MySQL')+'"></label>'+
+    '<label>'+(ar?'المهارات / الأدوات (افصل بفاصلة)':'Stack / tools (comma separated)')+'<input id="devStack" maxlength="300" value="'+esc(v.stack||'')+'" placeholder="PHP, MySQL, JavaScript"></label>'+
     '<label>'+(ar?'الصورة':'Photo')+'<span class="dev-photo-pick"><input id="devAvatar" type="file" accept="image/jpeg,image/png,image/webp" onchange="pickDeveloperPhotoStart('+(id||'null')+',this,\'photo\')"><b>'+(ar?'اختر صورة واقصها':'Choose a photo and crop it')+'</b></span></label>'+
     preview+
     '<label>'+(ar?'بانر الكارت':'Card banner')+'<span class="dev-photo-pick"><input id="devBanner" type="file" accept="image/jpeg,image/png,image/webp" onchange="pickDeveloperPhotoStart('+(id||'null')+',this,\'banner\')"><b>'+(ar?'اختر بانر واقصه':'Choose a banner and crop it')+'</b></span></label>'+
@@ -1154,7 +1153,7 @@ function closeDeveloperEdit(){
   close();
 }
 function developerFormDraft(){
-  return {title:($('#devTitle')?.value||'').trim(),title2:($('#devTitle2')?.value||'').trim(),name:($('#devName')?.value||'').trim(),linkUrl:($('#devLink')?.value||'').trim()};
+  return {title:($('#devTitle')?.value||'').trim(),title2:($('#devTitle2')?.value||'').trim(),name:($('#devName')?.value||'').trim(),linkUrl:($('#devLink')?.value||'').trim(),bio:($('#devBio')?.value||'').trim(),stack:($('#devStack')?.value||'').trim()};
 }
 async function pickDeveloperPhotoStart(id,input=null,kind='photo'){
   const ar=S.lang==='ar';
@@ -1250,7 +1249,7 @@ async function saveDeveloper(e,id){
   e.preventDefault();
   const ar=S.lang==='ar';
   try{
-    const d=await api(id?'/api/admin/developers/'+id:'/api/admin/developers',{method:id?'PATCH':'POST',body:JSON.stringify({title:$('#devTitle').value.trim(),title2:$('#devTitle2').value.trim(),name:$('#devName').value.trim(),linkUrl:$('#devLink').value.trim()})});
+    const d=await api(id?'/api/admin/developers/'+id:'/api/admin/developers',{method:id?'PATCH':'POST',body:JSON.stringify({title:$('#devTitle').value.trim(),title2:$('#devTitle2').value.trim(),name:$('#devName').value.trim(),linkUrl:$('#devLink').value.trim(),bio:($('#devBio')?.value||'').trim(),stack:($('#devStack')?.value||'').trim()})});
     const targetId=id||d.id;
     for(const [draft,path,label] of [[window.devPhotoDraft,'avatar','photo'],[window.devBannerDraft,'banner','banner']]){
       if(!draft)continue;

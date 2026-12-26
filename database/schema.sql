@@ -256,6 +256,8 @@ CREATE TABLE IF NOT EXISTS developers(
  title VARCHAR(120) NULL,
  title2 VARCHAR(120) NULL,
  link_url VARCHAR(500) NULL,
+ bio VARCHAR(300) NULL,
+ stack VARCHAR(300) NULL,
  image_mime VARCHAR(120) NULL,
  image_data MEDIUMBLOB NULL,
  banner_mime VARCHAR(120) NULL,
