@@ -44,22 +44,17 @@
     border-radius: 34px;
     /* the reference's glass sits over a vivid pink/violet field; on a near-black page
        the bar carries that wash itself, so it reads as tinted glass */
-    /* seen-through glass: almost no dark base and only a whisper of violet, so
-       the page stays visibly present behind the bar; the frost does the hiding */
+    /* the reference bar: a soft neutral grey wash over a heavy frost - present
+       against a dark page, but nothing behind it stays readable */
     background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03)),
-      linear-gradient(rgba(150, 122, 236, 0.06), rgba(150, 122, 236, 0.06)),
-      rgba(9, 8, 15, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.26);
+      linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04)),
+      rgba(152, 154, 162, 0.20);
+    border: 1px solid rgba(255, 255, 255, 0.30);
     box-shadow:
-      0 18px 44px rgba(0, 0, 0, 0.22),
-      inset 0 1px 0 rgba(255, 255, 255, 0.26);
-    -webkit-backdrop-filter: blur(36px) saturate(160%);
-    backdrop-filter: blur(36px) saturate(160%);
-    /* lens pass: warps and magnifies the frosted backdrop. Declared second so a
-       browser without SVG filters in backdrop-filter keeps the frost above. */
-    -webkit-backdrop-filter: blur(12px) saturate(175%) url(#dock-refract-panel);
-    backdrop-filter: blur(12px) saturate(175%) url(#dock-refract-panel);
+      0 18px 44px rgba(0, 0, 0, 0.26),
+      inset 0 1px 0 rgba(255, 255, 255, 0.34);
+    -webkit-backdrop-filter: blur(22px) saturate(115%);
+    backdrop-filter: blur(22px) saturate(115%);
   }
 
   /* the pill is now only a layout box for the items and the lens: it paints
@@ -83,28 +78,32 @@
     position: absolute;
     top: 50%;
     left: var(--blob-x);
-    width: calc(var(--dock-col) - 10px);
-    height: calc(100% - 12px);
+    /* icon+label wide, and taller than the bar: the reference bubble bulges
+       past the pill's top and bottom edges */
+    width: calc(var(--dock-col) + 6px);
+    height: calc(100% + 12px);
     z-index: 0;
     pointer-events: none;
-    border-radius: 999px;
-    /* the indicator is a piece of the same liquid glass as the bar: same white
-       sheen, same violet tint, same backdrop-filter chain and the same kind of
-       refraction, only the filter id differs (the lens warps harder). Its dark
-       base is half the bar's so the two layers do not stack into a dark patch. */
+    border-radius: 28px;
+    /* a self-contained bubble of clear glass that travels between items: it
+       bends the page behind it (#dock-lens-refract) and its rim fringes warm on
+       one side and cool on the other, the way the reference bubble does */
     background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03)),
-      linear-gradient(rgba(150, 122, 236, 0.06), rgba(150, 122, 236, 0.06)),
-      rgba(9, 8, 15, 0.05);
-    -webkit-backdrop-filter: blur(36px) saturate(160%);
-    backdrop-filter: blur(36px) saturate(160%);
-    -webkit-backdrop-filter: blur(12px) saturate(175%) url(#dock-refract-lens);
-    backdrop-filter: blur(12px) saturate(175%) url(#dock-refract-lens);
+      linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04)),
+      rgba(160, 162, 170, 0.22);
+    /* a clear bubble: it keeps only a whisper of blur of its own (the bar
+       already frosts the page) so the warp and the colour split stay visible */
+    -webkit-backdrop-filter: saturate(122%) url(#dock-lens-refract);
+    backdrop-filter: saturate(122%) url(#dock-lens-refract);
     box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.50),
-      inset 0 -8px 14px rgba(255, 255, 255, 0.08),
-      0 0 0 1px rgba(255, 255, 255, 0.22),
-      0 3px 8px rgba(0, 0, 0, 0.14);
+      inset 0 1px 0 rgba(255, 255, 255, 0.62),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.26),
+      0 0 0 1px rgba(255, 255, 255, 0.50),
+      0 8px 20px rgba(0, 0, 0, 0.28),
+      /* dispersion: the rim splits warm on the top-left and cool on the
+         bottom-right, the way the reference bubble fringes as it moves */
+      inset 1.5px 1.5px 2px -1px rgba(255, 96, 96, 0.50),
+      inset -1.5px -1.5px 2px -1px rgba(96, 150, 255, 0.50);
     transform: translate(-50%, -50%) scale(0.86);
     opacity: 0;
     transition:
@@ -133,6 +132,7 @@
 
   .mobile-dock.dock-dragging .dock-blob {
     transition: none;
+    transform: translate(-50%, -50%) scale(1.06);
   }
 
   /* items: bare icons over a short label, nothing painted behind them */
@@ -283,23 +283,24 @@
 /* light theme: the same single surface, tinted white */
 html[data-theme="light"] .mobile-dock .dock-panel {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.50), rgba(255, 255, 255, 0.34)),
-    linear-gradient(rgba(150, 122, 232, 0.07), rgba(150, 122, 232, 0.07));
+    linear-gradient(180deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.50)),
+    rgba(148, 150, 160, 0.10);
   border-color: rgba(255, 255, 255, 0.85);
   box-shadow:
-    0 0 0 1px rgba(15, 23, 42, 0.05),
+    0 0 0 1px rgba(15, 23, 42, 0.06),
     0 20px 50px rgba(15, 23, 42, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 html[data-theme="light"] .mobile-dock .dock-blob {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.50), rgba(255, 255, 255, 0.34)),
-    linear-gradient(rgba(150, 122, 232, 0.07), rgba(150, 122, 232, 0.07));
+    linear-gradient(180deg, rgba(255, 255, 255, 0.60), rgba(255, 255, 255, 0.30)),
+    rgba(150, 152, 162, 0.08);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 1),
-    inset 0 -8px 14px rgba(255, 255, 255, 0.35),
-    0 0 0 1px rgba(15, 23, 42, 0.10),
-    0 3px 8px rgba(15, 23, 42, 0.10);
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.90),
+    0 0 0 2px rgba(15, 23, 42, 0.08),
+    0 4px 12px rgba(15, 23, 42, 0.12);
 }
 html[data-theme="light"] .mobile-dock .dock-pill > button {
   color: rgba(22, 24, 32, 0.70) !important;
