@@ -4497,6 +4497,10 @@ header>.search{display:flex;align-items:center;min-height:44px;overflow:visible}
 .brand .wordmark{font-size:27px;line-height:1.15;display:inline-block}
 .brand{justify-content:flex-start}
 .title h1.ruqaa{font-size:46px;line-height:1.6;margin:12px 0 0;padding-bottom:4px;text-align:left}
+/* The site name is Arabic in both languages, so its run always uses the Arabic
+   display face and stays right-to-left even inside an English (LTR) page. */
+.title h1 [lang="ar"],.title .eyebrow [lang="ar"]{font-family:'Aref Ruqaa','Segoe UI',serif;font-weight:700;letter-spacing:0;direction:rtl;unicode-bidi:isolate;display:inline-block}
+.title h1.ruqaa span[lang="ar"]{font-size:inherit}
 .title .eyebrow{margin-bottom:2px;display:inline-block;text-align:left}
 @media(max-width:800px){.brand .wordmark{font-size:23px}.title h1.ruqaa{font-size:36px;line-height:1.5;margin-top:8px}}
 

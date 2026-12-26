@@ -819,7 +819,7 @@ function buildNav(){
 }
 function s_viewAdmin(){return String(S.view||'').startsWith('admin:')||S.view==='admin'}
 
-function title(h,p,b=''){const ar=/[\u0600-\u06FF]/.test(String(h));const head=ar?'<span dir="rtl">'+h+'</span>':h;return '<div class="title"><div><div class="eyebrow"><span dir="rtl">امتحني شكرا</span></div><h1'+(ar?' class="ruqaa"':'')+'>'+head+'</h1><p>'+p+'</p></div><div class="actions">'+b+'</div></div>'}
+function title(h,p,b=''){const ar=/[\u0600-\u06FF]/.test(String(h));const head=ar?'<span dir="rtl" lang="ar">'+h+'</span>':h;return '<div class="title"><div><div class="eyebrow"><span dir="rtl" lang="ar">امتحني شكرا</span></div><h1'+(ar?' class="ruqaa"':'')+'>'+head+'</h1>'+(p?'<p>'+p+'</p>':'')+'</div><div class="actions">'+b+'</div></div>'}
 
 function isSuperAdminAccount(user=S.me){
   const flag=user?.is_super_admin;
@@ -1340,7 +1340,7 @@ function examCard(e){
 }
 function examsV(){
   if(String(S.me?.role||'')==='TAKER')return resultsV();
-  return title('My exams','Create an exam, share its link, and review what comes back.','<button class="btn primary" onclick="examEdit()">＋ New exam</button>')+
+  return title('My exams','','<button class="btn primary" onclick="examEdit()">＋ New exam</button>')+
   '<div class="grid c2 exam-cards">'+((S.exams||[]).length?(S.exams||[]).map(examCard).join(''):'<div class="card empty">No exams yet. Create your first one.</div>')+'</div>';
 }
 
@@ -1489,7 +1489,7 @@ function homeV(){
     +'<article class="card home-stat"><span class="home-stat-ico">'+icon('book')+'</span><div><b id="statQuestions">0</b><span>Questions</span></div></article>'
     +'<article class="card home-stat"><span class="home-stat-ico">'+icon('users')+'</span><div><b id="statUsers">0</b><span>Users</span></div></article>'
     +'</div>';
-  return title('امتحني شكرا','Create an exam and share one link. Anyone with the link types their name and takes it - no account needed.')+
+  return title('امتحني شكرا','')+
   stats+'<div class="grid c2">'+takeCard+sideCard+'</div>'+
   '<div class="home-footer-link"><button class="btn ghost" onclick="go(\'developers\')">⌘ Developers</button></div>';
 }
