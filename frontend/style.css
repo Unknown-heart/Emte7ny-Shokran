@@ -4430,12 +4430,18 @@ header>.search{display:flex;align-items:center;min-height:44px;overflow:visible}
 @media(max-width:800px){.ai-admin-toolbar{align-items:flex-start}.ai-admin-user-head{align-items:flex-start}.ai-admin-message{padding:12px}}
 
 /* 4-digit verification code */
-.otp{display:flex;gap:10px;justify-content:center;margin:6px 0 2px}
-.otp-box{width:56px;height:64px;text-align:center;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;background:var(--s2);color:var(--t);border:1px solid var(--line);border-radius:16px;outline:0;padding:0}
-.otp-box:focus{border-color:var(--p);box-shadow:0 0 0 4px #7c3aed18}
+.otp{display:flex;gap:12px;justify-content:center;margin:10px 0 4px;direction:ltr}
+.otp-box{width:60px;height:68px;text-align:center;font-size:27px;font-weight:800;font-variant-numeric:tabular-nums;background:var(--s2);color:var(--t);border:1.5px solid var(--line);border-radius:17px;outline:0;padding:0;caret-color:var(--p);transition:border-color .16s ease,box-shadow .16s ease,background .16s ease,transform .16s ease}
+.otp-box::selection{background:var(--p);color:#fff}
+.otp-box.filled{background:color-mix(in srgb,var(--p) 10%,var(--s));border-color:color-mix(in srgb,var(--p) 55%,var(--line))}
+.otp-box:focus{border-color:var(--p);background:color-mix(in srgb,var(--p) 8%,var(--s2));box-shadow:0 0 0 4px #7c3aed26;transform:translateY(-1px)}
+.otp.error .otp-box{border-color:#dc2626aa;background:color-mix(in srgb,#dc2626 7%,var(--s2));box-shadow:0 0 0 4px #dc262614}
+.otp.error .otp-box:focus{border-color:#dc2626;box-shadow:0 0 0 4px #dc262626}
+.otp-msg{min-height:20px;margin:2px 0 0;text-align:center;font-size:12px;font-weight:700;color:#dc2626;opacity:0;transition:opacity .16s ease}
+.otp-msg.show{opacity:1}
 .code-hint{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--s2);border:1px dashed var(--line);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--muted)}
 .code-hint b{font-size:16px;letter-spacing:2px;color:var(--t)}
-@media(max-width:420px){.otp-box{width:46px;height:56px;font-size:22px;border-radius:13px}}
+@media(max-width:420px){.otp{gap:9px}.otp-box{width:52px;height:60px;font-size:23px;border-radius:14px}}
 
 
 /* Site name: امتحني, set in Aref Ruqaa (served locally) */

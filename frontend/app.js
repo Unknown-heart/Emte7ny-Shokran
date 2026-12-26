@@ -1034,11 +1034,26 @@ function otpValue(prefix){
 }
 function otpFill(prefix,code){
   const digits=String(code||'').replace(/[^0-9]/g,'');
-  for(let i=0;i<4;i++){const el=$('#'+prefix+i);if(el)el.value=digits[i]||''}
+  for(let i=0;i<4;i++){const el=$('#'+prefix+i);if(el){el.value=digits[i]||'';el.classList.toggle('filled',Boolean(el.value))}}
+  otpClearError(prefix);
 }
 function otpInput(el,i,prefix){
   el.value=(el.value||'').replace(/[^0-9]/g,'').slice(0,1);
+  el.classList.toggle('filled',Boolean(el.value));
+  otpClearError(prefix);
   if(el.value&&i<3)$('#'+prefix+(i+1))?.focus();
+}
+function otpSetError(prefix,message){
+  const wrap=$('#'+prefix+'0')?.closest('.otp');
+  if(wrap)wrap.classList.add('error');
+  const msg=$('#'+prefix+'Msg');
+  if(msg){msg.textContent=message||'';msg.classList.toggle('show',Boolean(message))}
+}
+function otpClearError(prefix){
+  const wrap=$('#'+prefix+'0')?.closest('.otp');
+  if(wrap)wrap.classList.remove('error');
+  const msg=$('#'+prefix+'Msg');
+  if(msg){msg.textContent='';msg.classList.remove('show')}
 }
 function otpKey(e,i,prefix){
   if(e.key==='Backspace'&&!e.target.value&&i>0){e.preventDefault();$('#'+prefix+(i-1))?.focus()}
@@ -1084,6 +1099,7 @@ function signupStep(){
     modal(head+'<form class="form" onsubmit="signupCheckCode(event)">'
       +'<p class="muted">Code sent on WhatsApp to <b dir="ltr">'+esc(st.phone)+'</b></p>'
       +otpBoxes('su')
+      +'<div class="otp-msg" id="suMsg" role="status" aria-live="polite"></div>'
       +(st.devCode?'<div class="code-hint"><span>Dev code: <b dir="ltr">'+esc(st.devCode)+'</b></span><button class="btn ghost" type="button" onclick="copyCode(\''+esc(st.devCode)+'\')">Copy Code</button></div>':'')
       +'<button class="btn primary">Verify code</button>'
       +'<div class="actions-row"><button class="btn ghost" type="button" onclick="signupSendCode(event,true)">Send a new code</button>'
@@ -1116,12 +1132,13 @@ async function signupCheckCode(e){
   e.preventDefault();
   const st=window.b4Signup||{};
   const code=otpValue('su');
-  if(code.length!==4){toast('Enter the 4-digit code');return}
+  if(code.length!==4){otpSetError('su','Enter the 4-digit code');return}
   try{
     await api('/api/auth/signup/check-code',{method:'POST',body:JSON.stringify({phone:st.phone,code})});
+    otpClearError('su');
     st.code=code; st.step=3;
     signupStep();
-  }catch(x){toast(x.message)}
+  }catch(x){otpSetError('su',x.message)}
 }
 async function signupVerify(e){
   e.preventDefault();
@@ -1142,7 +1159,7 @@ function resetV(){
     +'<div class="grid c2"><article class="card"><form class="form" onsubmit="resetPassword(event)">'
     +'<label>Phone, username or email<input id="resetLogin" required autocomplete="username"></label>'
     +'<button class="btn ghost" type="button" onclick="sendResetCode()">Send code on WhatsApp</button>'
-    +'<div><b>Code</b>'+otpBoxes('rs')+'</div>'
+    +'<div><b>Code</b>'+otpBoxes('rs')+'</div><div class="otp-msg" id="rsMsg" role="status" aria-live="polite"></div>'
     +'<div id="resetCodeHint"></div>'
     +'<label>New password<input id="resetPassword1" type="password" required minlength="8" autocomplete="new-password"></label>'
     +'<label>Confirm new password<input id="resetPassword2" type="password" required minlength="8" autocomplete="new-password"></label>'
@@ -1167,12 +1184,13 @@ async function resetPassword(e){
   const p1=$('#resetPassword1').value;
   if(p1!==$('#resetPassword2').value){toast('The two passwords do not match');return}
   const code=otpValue('rs');
-  if(code.length!==4){toast('Enter the 4-digit code');return}
+  if(code.length!==4){otpSetError('rs','Enter the 4-digit code');return}
   try{
     await api('/api/auth/password/reset',{method:'POST',body:JSON.stringify({phone:$('#resetLogin').value.trim(),code,password:p1,confirmPassword:p1})});
+    otpClearError('rs');
     toast('Password changed. Sign in with the new one.');
     go('home'); loginModal();
-  }catch(x){toast(x.message)}
+  }catch(x){otpSetError('rs',x.message)}
 }
 
 function render(){
