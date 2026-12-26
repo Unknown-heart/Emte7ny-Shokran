@@ -1452,21 +1452,21 @@ async function perQuestionState(attempt,questions){
 }
 async function sendExamStart(res,exam,attempt){
   const [questions]=await q('SELECT id,question_text,question_type,options_json,points,sort_order,time_limit_seconds FROM exam_questions WHERE exam_id=? ORDER BY sort_order',[exam.id]);
+  const mode=await examModeOf(exam.id);
   const start=new Date(attempt.started_at).getTime();
-  const durationDeadline=exam.duration_minutes?start+Number(exam.duration_minutes)*60000:null;
+  const durationDeadline=mode==='PER_QUESTION'?null:(exam.duration_minutes?start+Number(exam.duration_minutes)*60000:null);
   const endDeadline=cairoEpoch(exam.ends_at);
   const deadlines=[durationDeadline,endDeadline].filter(Boolean);
   const deadline=deadlines.length?new Date(Math.min(...deadlines)).toISOString():null;
   const [savedRows]=await q('SELECT question_id,answer_text,image_size_bytes FROM exam_answers WHERE attempt_id=?',[attempt.id]);
   const savedAnswers=Object.fromEntries(savedRows.map(x=>[String(x.question_id),String(x.answer_text??'')]));
   const savedImageIds=savedRows.filter(x=>Number(x.image_size_bytes)>0).map(x=>String(x.question_id));
-  const mode=await examModeOf(exam.id);
   let perQuestion=null;
   if(mode==='PER_QUESTION'){
     const state=await perQuestionState(attempt,questions);
     perQuestion={index:state.index,total:questions.length,questionDeadlineMs:state.deadlineMs,finished:!!state.finished};
   }
-  res.json({exam:{...exam,mode},attempt:{id:attempt.id,started_at:attempt.started_at,deadline},answers:savedAnswers,imageQuestionIds:savedImageIds,perQuestion,questions:questions.map(q=>({...q,options_json:typeof q.options_json==='string'?(JSON.parse(q.options_json||'[]')):(q.options_json||[])}))});
+  res.json({exam:{...exam,duration_minutes:mode==='PER_QUESTION'?null:exam.duration_minutes,mode},attempt:{id:attempt.id,started_at:attempt.started_at,deadline},answers:savedAnswers,imageQuestionIds:savedImageIds,perQuestion,questions:questions.map(q=>({...q,options_json:typeof q.options_json==='string'?(JSON.parse(q.options_json||'[]')):(q.options_json||[])}))});
 }
 
 // Move a per-question attempt to the next question (Skip, Next, or the timer running out).
@@ -1520,10 +1520,12 @@ app.post('/api/exams/:id/mode',requireCreator,async(req,res)=>{
     if(mode==='PER_QUESTION'){
       for(let i=0;i<rows.length;i++){
         const raw=Number(seconds[i]);
-        if(!Number.isFinite(raw)||raw<5||raw>3600)return res.status(400).json({error:'Give every question a time between 5 and 3600 seconds'});
+        if(!Number.isFinite(raw)||raw<60||raw>3600)return res.status(400).json({error:'Give every question a time between 1 and 60 minutes'});
       }
     }
     await q('UPDATE exams SET mode=? WHERE id=?',[mode,id]);
+    // Per-question exams have no overall time limit; the clock lives on each question.
+    if(mode==='PER_QUESTION')await q('UPDATE exams SET duration_minutes=NULL WHERE id=?',[id]);
     for(let i=0;i<rows.length;i++){
       const secs=mode==='PER_QUESTION'?Math.round(Number(seconds[i])):null;
       await q('UPDATE exam_questions SET time_limit_seconds=? WHERE id=?',[secs,rows[i].id]);
