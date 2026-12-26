@@ -22,7 +22,7 @@
     />
     <link rel="stylesheet" href="/style.css?v=exams-1" />
     <link rel="stylesheet" href="/liquid-glass.css?v=premium-glass-1" />
-    <link rel="stylesheet" href="/mobile-dock-glass.css?v=bar-v3" />
+    <link rel="stylesheet" href="/mobile-dock-glass.css?v=liquid-2" />
   </head>
   <body translate="no" class="notranslate">
     <div id="glow"></div>
@@ -66,24 +66,28 @@
       </main>
     </div>
     <nav class="mobile-dock" aria-label="Main navigation">
-      <span class="dock-bubble" aria-hidden="true"></span>
-      <button type="button" data-view="exams" onclick="go('exams')">
-        <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="m9.6 13.6 2 2 3.6-3.6"/></svg>
-        <span class="dock-label">Exams</span>
-      </button>
-      <button type="button" data-view="settings" onclick="go('settings')">
-        <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l1.9-1.4-2-3.5-2.2.9a7.7 7.7 0 0 0-2.6-1.5L14.1 2H9.9l-.4 2.1a7.7 7.7 0 0 0-2.6 1.5l-2.2-.9-2 3.5 1.9 1.4a7.7 7.7 0 0 0 0 3l-1.9 1.4 2 3.5 2.2-.9a7.7 7.7 0 0 0 2.6 1.5l.4 2.1h4.2l.4-2.1a7.7 7.7 0 0 0 2.6-1.5l2.2.9 2-3.5z"/></svg>
-        <span class="dock-label">Settings</span>
-      </button>
-      <button type="button" data-view="more" onclick="commandCenter()">
-        <svg class="dock-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
-        <span class="dock-label">More</span>
-      </button>
+      <div class="dock-panel">
+        <div class="dock-pill">
+          <span class="dock-blob" aria-hidden="true"></span>
+          <button type="button" data-view="exams" onclick="go('exams')">
+            <svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.2h6.6L18 7.6V21H7z"/><path d="M13.4 3.4v4.3h4.3"/><path d="m9.7 13.4 1.9 1.9 3.4-3.6"/></svg>
+            <span class="dock-cap">Exams</span>
+          </button>
+          <button type="button" data-view="settings" onclick="go('settings')">
+            <svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.3 13.4a7.6 7.6 0 0 0 0-2.8l1.8-1.3-1.9-3.3-2.1.8a7.6 7.6 0 0 0-2.4-1.4L14.3 3H9.7l-.4 2.4a7.6 7.6 0 0 0-2.4 1.4l-2.1-.8-1.9 3.3 1.8 1.3a7.6 7.6 0 0 0 0 2.8l-1.8 1.3 1.9 3.3 2.1-.8a7.6 7.6 0 0 0 2.4 1.4l.4 2.4h4.6l.4-2.4a7.6 7.6 0 0 0 2.4-1.4l2.1.8 1.9-3.3z"/></svg>
+            <span class="dock-cap">Settings</span>
+          </button>
+          <button type="button" data-view="more" onclick="commandCenter()">
+            <svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg>
+            <span class="dock-cap">More</span>
+          </button>
+        </div>
+      </div>
     </nav>
     <div id="toast"></div>
     <div id="back"><div id="modal"></div></div>
     <script src="/config.js"></script>
-    <script src="/mobile-dock-glass.js?v=bar-v3"></script>
+    <script src="/mobile-dock-glass.js?v=liquid-2"></script>
     <script src="/app.js?v=exams-1"></script>
     <script>
       if ("serviceWorker" in navigator) {

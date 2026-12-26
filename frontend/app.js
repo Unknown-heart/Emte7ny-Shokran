@@ -824,7 +824,7 @@ function updateMobileDock(){
   const examViews=['exams','exam-run','exam-result','exam-answers','exam-review','exam-fullscreen','exam-locked','exam-unavailable'];
   document.querySelectorAll('.mobile-dock [data-view]').forEach(btn=>{
     const view=btn.dataset.view,item=DOCK_ITEMS[view];
-    const label=btn.querySelector('.dock-label');
+    const label=btn.querySelector('.dock-cap');
     if(label&&item)label.textContent=ar?item.ar:item.en;
     const active=view==='exams'?examViews.includes(S.view):(view==='settings'?S.view==='settings':false);
     btn.classList.toggle('is-active',active);
