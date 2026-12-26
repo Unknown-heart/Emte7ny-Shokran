@@ -52,6 +52,7 @@ Object.assign(UI_AR,{
 "Exam code": "كود الامتحان",
 "Create exams": "اعمل امتحانات",
 "Build an exam and share one link. See every submission and score.": "اعمل امتحان وشارك لينك واحد. شوف كل تسليم ودرجته.",
+"Sign in to build exams, share them and see every submission and score.": "سجّل دخولك عشان تعمل امتحانات وتشاركها وتشوف كل تسليم ودرجته.",
 "Create Exam": "اعمل امتحان",
 "＋ New exam": "＋ امتحان جديد",
 "⌘ Developers": "⌘ المطورون",
