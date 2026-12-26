@@ -677,6 +677,21 @@ app.post('/api/auth/signup/start', async (req, res) => {
   }
 });
 
+// The code screen checks the code before the account form appears. This does not
+// spend the code, so a mistake on the next screen does not cost a new message.
+app.post('/api/auth/signup/check-code', async (req, res) => {
+  const phone = normalizePhone(req.body?.phone);
+  if (!phone) return res.status(400).json({ error: 'Enter your WhatsApp number with the country code' });
+  try {
+    const checked = await checkCode(phone, 'SIGNUP', req.body?.code);
+    if (!checked.ok) return res.status(400).json({ error: checked.error });
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Code check failed:', e.message);
+    res.status(500).json({ error: 'Could not check the code' });
+  }
+});
+
 // Step 2 of sign-up: code plus username and password create the account.
 app.post('/api/auth/signup/verify', async (req, res) => {
   const phone = normalizePhone(req.body?.phone);

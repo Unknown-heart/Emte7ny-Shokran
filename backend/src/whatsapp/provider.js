@@ -34,12 +34,13 @@ export function echoCodes() {
   return process.env.WHATSAPP_STUB_ECHO !== '0';
 }
 
+// The message the person receives. Two lines, code in WhatsApp bold, as asked.
+export function verificationMessage(code) {
+  return `ها هو كود التحقق الخاص بك\n*${code}*`;
+}
+
 function messageFor(purpose, code) {
-  const minutes = Number(process.env.WHATSAPP_CODE_MINUTES || 10);
-  if (purpose === 'RESET') {
-    return `Exam Center: your password reset code is ${code}. It expires in ${minutes} minutes. If you did not ask for it, ignore this message.`;
-  }
-  return `Exam Center: your verification code is ${code}. It expires in ${minutes} minutes.`;
+  return verificationMessage(code);
 }
 
 export function configureWhatsApp({ query }) {
@@ -67,7 +68,7 @@ export async function sendVerificationCode({ phone, code, purpose }) {
 
   if (PROVIDER === 'stub') {
     if (process.env.NODE_ENV !== 'production') {
-      console.log(`[whatsapp:stub] ${purpose} -> ${phone}: ${code}`);
+      console.log(`[whatsapp:stub] ${purpose} -> ${phone}\n${text}`);
     }
     return { ok: true, provider: 'stub' };
   }

@@ -1018,13 +1018,60 @@ async function beginTakerExam(event,examId){
   await startExam(examId,name);
 }
 
+// Four separate boxes for the 4-digit code.
+function otpBoxes(prefix){
+  let out='<div class="otp" dir="ltr">';
+  for(let i=0;i<4;i++){
+    out+='<input id="'+prefix+i+'" class="otp-box" inputmode="numeric" autocomplete="one-time-code" maxlength="1" pattern="[0-9]"'
+      +' oninput="otpInput(this,'+i+',\''+prefix+'\')" onkeydown="otpKey(event,'+i+',\''+prefix+'\')" onpaste="otpPaste(event,\''+prefix+'\')">';
+  }
+  return out+'</div>';
+}
+function otpValue(prefix){
+  let v='';
+  for(let i=0;i<4;i++)v+=($('#'+prefix+i)?.value||'');
+  return v.replace(/[^0-9]/g,'');
+}
+function otpFill(prefix,code){
+  const digits=String(code||'').replace(/[^0-9]/g,'');
+  for(let i=0;i<4;i++){const el=$('#'+prefix+i);if(el)el.value=digits[i]||''}
+}
+function otpInput(el,i,prefix){
+  el.value=(el.value||'').replace(/[^0-9]/g,'').slice(0,1);
+  if(el.value&&i<3)$('#'+prefix+(i+1))?.focus();
+}
+function otpKey(e,i,prefix){
+  if(e.key==='Backspace'&&!e.target.value&&i>0){e.preventDefault();$('#'+prefix+(i-1))?.focus()}
+  else if(e.key==='ArrowLeft'&&i>0)$('#'+prefix+(i-1))?.focus();
+  else if(e.key==='ArrowRight'&&i<3)$('#'+prefix+(i+1))?.focus();
+}
+function otpPaste(e,prefix){
+  const text=((e.clipboardData||window.clipboardData)?.getData('text')||'').replace(/[^0-9]/g,'').slice(0,4);
+  if(!text)return;
+  e.preventDefault();
+  otpFill(prefix,text);
+  $('#'+prefix+Math.min(text.length,3))?.focus();
+}
+async function copyCode(code){
+  const value=String(code||'');
+  if(!value){toast('No code to copy yet');return}
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(value)}
+    else{
+      const t=document.createElement('textarea');t.value=value;t.style.position='fixed';t.style.opacity='0';
+      document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();
+    }
+    toast('Code copied');
+  }catch{toast('Could not copy. Select the code and copy it.')}
+}
+
 function signupModal(){
   window.b4Signup={step:1,phone:'',code:'',devCode:''};
   signupStep();
 }
 function signupStep(){
-  const st=window.b4Signup||(window.b4Signup={step:1,phone:''});
-  const head='<div class="modalhead"><h2>'+(st.step===1?'Create account':'Almost there')+'</h2><button class="close" onclick="b4Close()">×</button></div>';
+  const st=window.b4Signup||(window.b4Signup={step:1,phone:'',code:''});
+  const head='<div class="modalhead"><h2>'+(st.step===1?'Create account':st.step===2?'Enter the code':'Your account')+'</h2><button class="close" onclick="b4Close()">×</button></div>';
   if(st.step===1){
     modal(head+'<form class="form" onsubmit="signupSendCode(event)">'
       +'<p class="muted">We send a 4-digit code to your WhatsApp number to verify it. Your account is created after the code.</p>'
@@ -1033,16 +1080,25 @@ function signupStep(){
       +'<button class="btn ghost" onclick="b4Close();loginModal()">I already have an account</button>');
     return;
   }
+  if(st.step===2){
+    modal(head+'<form class="form" onsubmit="signupCheckCode(event)">'
+      +'<p class="muted">Code sent on WhatsApp to <b dir="ltr">'+esc(st.phone)+'</b></p>'
+      +otpBoxes('su')
+      +(st.devCode?'<div class="code-hint"><span>Dev code: <b dir="ltr">'+esc(st.devCode)+'</b></span><button class="btn ghost" type="button" onclick="copyCode(\''+esc(st.devCode)+'\')">Copy Code</button></div>':'')
+      +'<button class="btn primary">Verify code</button>'
+      +'<div class="actions-row"><button class="btn ghost" type="button" onclick="signupSendCode(event,true)">Send a new code</button>'
+      +'<button class="btn ghost" type="button" onclick="b4Signup.step=1;signupStep()">Change number</button></div>'
+      +'</form>');
+    return;
+  }
   modal(head+'<form class="form" onsubmit="signupVerify(event)">'
-    +'<p class="muted">Code sent to <b>'+esc(st.phone)+'</b>'+(st.devCode?' · dev code: <b>'+esc(st.devCode)+'</b>':'')+'</p>'
-    +'<label>4-digit code<input id="signupCode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="one-time-code"></label>'
+    +'<p class="muted">Number verified: <b dir="ltr">'+esc(st.phone)+'</b></p>'
     +'<label>Username<input id="signupUsername" required pattern="[a-z0-9_-]{3,32}" placeholder="lowercase letters, digits, _ or -" autocomplete="username"></label>'
     +'<label>Password<input id="signupPassword" type="password" required minlength="8" autocomplete="new-password"></label>'
     +'<label>Confirm password<input id="signupPassword2" type="password" required minlength="8" autocomplete="new-password"></label>'
     +'<label>Name (optional)<input id="signupName" autocomplete="name"></label>'
     +'<label>Email (optional)<input id="signupEmail" type="email" autocomplete="email"></label>'
-    +'<button class="btn primary">Create account</button>'
-    +'<button class="btn ghost" type="button" onclick="signupSendCode(event,true)">Send a new code</button></form>');
+    +'<button class="btn primary">Create account</button></form>');
 }
 async function signupSendCode(e,again){
   if(e&&e.preventDefault)e.preventDefault();
@@ -1051,9 +1107,20 @@ async function signupSendCode(e,again){
   if(!phone){toast('Enter your WhatsApp number');return}
   try{
     const d=await api('/api/auth/signup/start',{method:'POST',body:JSON.stringify({phone})});
-    st.phone=phone; st.step=2; st.devCode=d.devCode||'';
+    st.phone=phone; st.step=2; st.devCode=d.devCode||''; st.code='';
     signupStep();
-    toast(again?'New code sent':'Code sent on WhatsApp');
+    if(again)toast('New code sent');
+  }catch(x){toast(x.message)}
+}
+async function signupCheckCode(e){
+  e.preventDefault();
+  const st=window.b4Signup||{};
+  const code=otpValue('su');
+  if(code.length!==4){toast('Enter the 4-digit code');return}
+  try{
+    await api('/api/auth/signup/check-code',{method:'POST',body:JSON.stringify({phone:st.phone,code})});
+    st.code=code; st.step=3;
+    signupStep();
   }catch(x){toast(x.message)}
 }
 async function signupVerify(e){
@@ -1063,7 +1130,7 @@ async function signupVerify(e){
   if(password!==$('#signupPassword2').value){toast('The two passwords do not match');return}
   try{
     await api('/api/auth/signup/verify',{method:'POST',body:JSON.stringify({
-      phone:st.phone,code:$('#signupCode').value.trim(),username:$('#signupUsername').value.trim().toLowerCase(),
+      phone:st.phone,code:st.code,username:$('#signupUsername').value.trim().toLowerCase(),
       password,displayName:$('#signupName').value.trim(),email:$('#signupEmail').value.trim()
     })});
     window.b4Signup=null; close(); await loadMe(); toast('Account created ✓'); go('exams');
@@ -1075,7 +1142,8 @@ function resetV(){
     +'<div class="grid c2"><article class="card"><form class="form" onsubmit="resetPassword(event)">'
     +'<label>Phone, username or email<input id="resetLogin" required autocomplete="username"></label>'
     +'<button class="btn ghost" type="button" onclick="sendResetCode()">Send code on WhatsApp</button>'
-    +'<label>4-digit code<input id="resetCode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="one-time-code"></label>'
+    +'<div><b>Code</b>'+otpBoxes('rs')+'</div>'
+    +'<div id="resetCodeHint"></div>'
     +'<label>New password<input id="resetPassword1" type="password" required minlength="8" autocomplete="new-password"></label>'
     +'<label>Confirm new password<input id="resetPassword2" type="password" required minlength="8" autocomplete="new-password"></label>'
     +'<button class="btn primary">Change password</button>'
@@ -1087,15 +1155,21 @@ async function sendResetCode(){
   if(!login){toast('Enter your phone, username or email');return}
   try{
     const d=await api('/api/auth/password/forgot',{method:'POST',body:JSON.stringify({login})});
-    toast(d.devCode?('Code sent · dev code: '+d.devCode):'If that account exists, a code is on its way');
+    const hint=$('#resetCodeHint');
+    if(d.devCode&&hint){
+      hint.innerHTML='<div class="code-hint"><span>Dev code: <b dir="ltr">'+esc(d.devCode)+'</b></span><button class="btn ghost" type="button" onclick="copyCode(\''+esc(d.devCode)+'\')">Copy Code</button></div>';
+    }
+    toast(d.devCode?'Code sent':'If that account exists, a code is on its way');
   }catch(x){toast(x.message)}
 }
 async function resetPassword(e){
   e.preventDefault();
   const p1=$('#resetPassword1').value;
   if(p1!==$('#resetPassword2').value){toast('The two passwords do not match');return}
+  const code=otpValue('rs');
+  if(code.length!==4){toast('Enter the 4-digit code');return}
   try{
-    await api('/api/auth/password/reset',{method:'POST',body:JSON.stringify({phone:$('#resetLogin').value.trim(),code:$('#resetCode').value.trim(),password:p1,confirmPassword:p1})});
+    await api('/api/auth/password/reset',{method:'POST',body:JSON.stringify({phone:$('#resetLogin').value.trim(),code,password:p1,confirmPassword:p1})});
     toast('Password changed. Sign in with the new one.');
     go('home'); loginModal();
   }catch(x){toast(x.message)}
