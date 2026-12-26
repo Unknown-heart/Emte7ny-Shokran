@@ -619,13 +619,17 @@ async function lastCodeAge(phone, purpose) {
   );
   return rows[0] ? Number(rows[0].age) : null;
 }
+const isDev = () => process.env.NODE_ENV !== 'production';
 async function issueCode(phone, purpose) {
-  const age = await lastCodeAge(phone, purpose);
-  if (age !== null && age < 45) {
-    return { ok: false, status: 429, error: 'A code was just sent to this number. Give it a moment before asking for another one.' };
-  }
-  if ((await recentCodeCount(phone, purpose, 60)) >= 6) {
-    return { ok: false, status: 429, error: 'Too many codes for this number. Try again in an hour.' };
+  // Local testing sends codes freely; only production keeps a guard.
+  if (!isDev()) {
+    const age = await lastCodeAge(phone, purpose);
+    if (age !== null && age < 45) {
+      return { ok: false, status: 429, error: 'A code was just sent to this number. Give it a moment before asking for another one.' };
+    }
+    if ((await recentCodeCount(phone, purpose, 60)) >= 6) {
+      return { ok: false, status: 429, error: 'This number asked for too many codes. Try again in a few minutes.' };
+    }
   }
   const code = String(Math.floor(1000 + Math.random() * 9000));
   await q(

@@ -4488,3 +4488,22 @@ header>.search{display:flex;align-items:center;min-height:44px;overflow:visible}
 .b4-select-search{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:var(--t);font:inherit;font-size:13px;outline:0}
 .b4-select-search:focus{border-color:#7c3aed88;box-shadow:0 0 0 3px #7c3aed12}
 .b4-select-list{max-height:300px;overflow:auto}
+
+/* nav: keep rows at their own height (a lone active item must not stretch) */
+nav#nav{grid-auto-rows:min-content;align-content:start}
+
+/* country flags (local SVG) */
+.flag{width:20px;height:15px;flex:0 0 20px;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px rgba(15,23,42,.14);background:var(--s2)}
+.b4-select-label{display:flex;align-items:center;gap:8px;min-width:0}
+.b4-select-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b4-select-option{display:flex;align-items:center;gap:9px}
+.b4-select-option span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b4-select-option.selected{font-weight:800}
+
+/* light mode: modal and scrim must stay readable */
+[data-theme="light"] #back,html:not([data-theme="dark"]) #back{background:rgba(15,23,42,.26)!important}
+[data-theme="light"] .modal,html:not([data-theme="dark"]) .modal{background:rgba(255,255,255,.94)!important}
+[data-theme="light"] .toast{background:rgba(255,255,255,.96)!important}
+/* flag never shrinks inside a select trigger or option */
+.b4-select-trigger{overflow:visible}
+.b4-select-label .flag,.b4-select-option .flag{flex:0 0 20px;width:20px;height:15px;min-width:20px}

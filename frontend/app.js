@@ -1107,9 +1107,17 @@ function dialOf(iso){
   const row=COUNTRIES.find(c=>c[0]===iso);
   return row?row[1]:'+20';
 }
+function flagSrc(iso){
+  return '/assets/flags/'+String(iso||'').toLowerCase().replace(/[^a-z]/g,'')+'.svg';
+}
+function flagImg(iso){
+  const code=String(iso||'').toUpperCase().replace(/[^A-Z]/g,'');
+  if(!code)return '';
+  return '<img class="flag" src="'+flagSrc(code)+'" alt="" aria-hidden="true" loading="lazy" onerror="this.style.visibility=\'hidden\'">';
+}
 function countryOptions(selected){
   const iso=selected||'EG';
-  return COUNTRIES.map(c=>'<option value="'+c[0]+'"'+(c[0]===iso?' selected':'')+'>'+flagOf(c[0])+' '+esc(c[2])+' '+c[1]+'</option>').join('');
+  return COUNTRIES.map(c=>'<option value="'+c[0]+'" data-iso="'+c[0].toLowerCase()+'"'+(c[0]===iso?' selected':'')+'>'+esc(c[2])+' '+c[1]+'</option>').join('');
 }
 function phoneRow(prefix,iso){
   return '<div class="phone-row" style="display:flex;gap:8px;align-items:stretch;width:100%">'
@@ -2904,7 +2912,7 @@ setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme()
     const button=document.createElement('button');button.type='button';button.className='b4-select-trigger';button.setAttribute('aria-haspopup','listbox');
     button.innerHTML='<span class="b4-select-label"></span><span class="b4-select-chevron">⌄</span>';wrap.appendChild(button);
     const label=button.querySelector('.b4-select-label');
-    const refresh=()=>{const o=select.options[select.selectedIndex];label.textContent=o?o.textContent.trim():(S.lang==='ar'?'اختار':'Choose');button.classList.toggle('is-empty',!select.value);button.disabled=select.disabled;wrap.hidden=select.hidden;};
+    const refresh=()=>{const o=select.options[select.selectedIndex];const txt=o?o.textContent.trim():(S.lang==='ar'?'اختار':'Choose');const iso=o&&o.dataset?o.dataset.iso:'';label.innerHTML=(iso?flagImg(iso):'')+'<span>'+esc(txt)+'</span>';button.classList.toggle('is-empty',!select.value);button.disabled=select.disabled;wrap.hidden=select.hidden;};
     refresh();select.addEventListener('change',refresh);
     button.addEventListener('click',()=>{
       const old=document.querySelector('.b4-select-menu');if(old&&button.classList.contains('b4-select-open')){removePopup();return}
@@ -2923,16 +2931,17 @@ setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme()
         const list=document.createElement('div');list.className='b4-select-list';menu.appendChild(list);
         Array.from(select.options).forEach((o,i)=>{
           if(o.hidden)return;
-          const opt=document.createElement('button');opt.type='button';opt.className='b4-select-option'+(o.selected?' selected':'')+(o.disabled?' disabled':'');opt.textContent=o.textContent.trim();opt.disabled=o.disabled;opt.setAttribute('role','option');opt.setAttribute('aria-selected',o.selected?'true':'false');
+          const opt=document.createElement('button');opt.type='button';opt.className='b4-select-option'+(o.selected?' selected':'')+(o.disabled?' disabled':'');opt.innerHTML=(o.dataset&&o.dataset.iso?flagImg(o.dataset.iso):'')+'<span>'+esc(o.textContent.trim())+'</span>';opt.disabled=o.disabled;opt.setAttribute('role','option');opt.setAttribute('aria-selected',o.selected?'true':'false');
           opt.addEventListener('click',()=>{select.selectedIndex=i;emit(select);removePopup();button.focus()});list.appendChild(opt);
         });
         if(searchInput){
           searchInput.addEventListener('input',()=>{const q=searchInput.value.trim().toLowerCase();list.querySelectorAll('.b4-select-option').forEach(b=>{b.hidden=!!q&&!b.textContent.toLowerCase().includes(q)})});
           setTimeout(()=>searchInput.focus(),30);
         }
-        const sel=list.querySelector('.b4-select-option.selected');if(sel)sel.scrollIntoView({block:'center'});
       };
       build();document.body.appendChild(menu);menu.classList.add('b4-select-menu');positionPopup(menu,button);button.classList.add('b4-select-open');
+      const selRow=menu.querySelector('.b4-select-option.selected');const listEl=menu.querySelector('.b4-select-list');
+      if(selRow&&listEl){listEl.scrollTop=Math.max(0,selRow.offsetTop-listEl.clientHeight/2+selRow.offsetHeight/2)}
       menu.addEventListener('keydown',e=>{if(e.key==='Escape'){removePopup();button.focus()}});
     });
   }
