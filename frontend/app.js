@@ -51,7 +51,7 @@ Object.assign(UI_AR,{
 "Open the link your examiner sent you, or type the exam code.": "افتح اللينك اللي المستر بعتهولك، أو اكتب كود الامتحان.",
 "Exam code": "كود الامتحان",
 "Create exams": "اعمل امتحانات",
-"Build an exam and share one link. See every submission and score.": "اعمل امتحان وشارك لينك واحد. شوف كل تسليم ودرجته.",
+"Create Your Exam and Share it": "اعمل امتحانك وشاركه",
 "Sign in to build exams, share them and see every submission and score.": "سجّل دخولك عشان تعمل امتحانات وتشاركها وتشوف كل تسليم ودرجته.",
 "Create Exam": "اعمل امتحان",
 "＋ New exam": "＋ امتحان جديد",
@@ -1502,7 +1502,7 @@ function homeV(){
     ?(isTaker
       ?'<div class="card"><h3>My results</h3><p class="muted">Every exam you sat, with its grade.</p>'+
         '<div class="actions-row"><button class="btn primary" onclick="go(\'results\')">My results</button></div></div>'
-      :'<div class="card"><h3>Create exams</h3><p class="muted">Build an exam and share one link. See every submission and score.</p>'+
+      :'<div class="card"><h3>Create exams</h3><p class="muted">Create Your Exam and Share it</p>'+
         '<div class="actions-row"><button class="btn primary" onclick="createExamFromHome()">Create Exam</button></div></div>')
     :'<div class="card"><h3>Create exams</h3><p class="muted">Sign in to build exams, share them and see every submission and score.</p>'+
       '<div class="actions-row"><button class="btn primary" onclick="loginModal()">Sign in</button><button class="btn ghost" onclick="signupModal()">Create account</button></div></div>';
