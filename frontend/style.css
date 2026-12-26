@@ -2298,6 +2298,8 @@ html[data-theme="light"],html:not(.dark):not([data-theme="dark"]){color-scheme:l
 .b4-date-trigger.is-empty .b4-date-value,.b4-select-trigger.is-empty .b4-select-label{color:var(--m)}
 .b4-date-icon{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:9px;background:#a855f71b;color:#c084fc;font-size:18px}
 .b4-date-value,.b4-select-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b4-select-label{display:flex;align-items:center;gap:9px}
+.b4-select-label>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .b4-date-chevron,.b4-select-chevron{color:#c084fc;font-size:17px;transition:transform .18s}
 .b4-picker-open .b4-date-chevron,.b4-select-open .b4-select-chevron{transform:rotate(180deg)}
 .b4-picker-popover,.b4-select-menu{
@@ -2332,7 +2334,9 @@ html[data-theme="light"],html:not(.dark):not([data-theme="dark"]){color-scheme:l
 .b4-picker-actions .b4-picker-done{background:linear-gradient(135deg,#7c3aed,#a855f7)!important;color:white!important;border-color:transparent!important}
 .b4-picker-actions .b4-picker-clear{color:#c084fc!important}
 .b4-select-menu{padding:6px;display:flex;flex-direction:column;gap:3px}
-.b4-select-option{width:100%;padding:10px 12px!important;text-align:start!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:var(--t)!important;font:inherit!important;font-size:13px!important;cursor:pointer!important}
+.b4-select-option{display:flex!important;align-items:center;gap:9px;width:100%;padding:10px 12px!important;text-align:start!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:var(--t)!important;font:inherit!important;font-size:13px!important;cursor:pointer!important}
+.b4-select-option[hidden]{display:none!important}
+.b4-select-option>span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
 .b4-select-option:hover{background:#a855f718!important;border-color:#a855f733!important}
 .b4-select-option.selected{background:linear-gradient(90deg,#7c3aed24,#a855f70d)!important;border-color:#a855f755!important;color:#c084fc!important;font-weight:800!important}
 .b4-select-option.disabled{opacity:.45;cursor:not-allowed!important}
@@ -4441,6 +4445,13 @@ header>.search{display:flex;align-items:center;min-height:44px;overflow:visible}
 .otp-msg.show{opacity:1}
 .code-hint{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--s2);border:1px dashed var(--line);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--muted)}
 .code-hint b{font-size:16px;letter-spacing:2px;color:var(--t)}
+
+/* Password reset: three steps on one card */
+.reset-card{max-width:560px}
+.reset-steps{display:flex;align-items:center;gap:8px;margin:0 0 16px}
+.reset-step{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--s2);color:var(--m);border:1px solid var(--line)}
+.reset-step.on{background:var(--p);border-color:var(--p);color:#fff;box-shadow:0 6px 18px #7c3aed3d}
+.reset-step.done{background:transparent;border-color:var(--p);color:var(--p)}
 @media(max-width:420px){.otp{gap:9px}.otp-box{width:52px;height:60px;font-size:23px;border-radius:14px}}
 
 

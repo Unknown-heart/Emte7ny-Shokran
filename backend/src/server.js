@@ -751,45 +751,73 @@ app.post('/api/auth/signup/verify', async (req, res) => {
   }
 });
 
-// Forgot password: 4-digit code to the number on the account.
-app.post('/api/auth/password/forgot', async (req, res) => {
-  const raw = String(req.body?.login || req.body?.phone || req.body?.email || '').trim();
+// Accounts that can reset a password: creators, teachers and admins (not takers).
+async function findResetUser(raw) {
   const phone = normalizePhone(raw);
   const username = normalizeUsername(raw);
-  const email = raw.toLowerCase();
+  const email = String(raw || '').toLowerCase();
+  const [rows] = await q(
+    `SELECT id,phone FROM users WHERE (phone=? OR username=? OR (email IS NOT NULL AND email=?)) AND role<>'TAKER' LIMIT 1`,
+    [phone || '', username, email]
+  );
+  return rows[0] || null;
+}
+function maskPhone(phone) {
+  const s = String(phone || '');
+  if (s.length < 8) return s;
+  return s.slice(0, 4) + '•'.repeat(Math.max(3, s.length - 7)) + s.slice(-3);
+}
+
+// Step 1 of a password reset: say whether the account exists, and send the code if it does.
+app.post('/api/auth/password/forgot', async (req, res) => {
+  const raw = String(req.body?.login || req.body?.phone || req.body?.email || '').trim();
+  if (!raw) return res.status(400).json({ error: 'Enter your phone, username or email' });
   try {
-    const [rows] = await q(
-      `SELECT id,phone FROM users WHERE (phone=? OR username=? OR (email IS NOT NULL AND email=?)) AND role<>'TAKER' LIMIT 1`,
-      [phone || '', username, email]
-    );
-    const user = rows[0];
-    if (!user || !user.phone) return res.json({ ok: true });
+    const user = await findResetUser(raw);
+    if (!user) return res.status(404).json({ error: 'No account uses that number, username or email' });
+    if (!user.phone) return res.status(400).json({ error: 'That account has no WhatsApp number saved. Ask the site admin for help.' });
     const issued = await issueCode(user.phone, 'RESET');
     if (!issued.ok) return res.status(issued.status || 400).json({ error: issued.error });
-    res.json(codePayload(issued.code));
+    res.json({ ...codePayload(issued.code), exists: true, phoneHint: maskPhone(user.phone) });
   } catch (e) {
     console.error('Forgot password failed:', e.message);
     res.status(500).json({ error: 'Could not send the code' });
   }
 });
 
-// Change password with the code from the message.
+// Step 2: check the code without spending it, so a mistake on the password step does not cost a new message.
+app.post('/api/auth/password/check-code', async (req, res) => {
+  const raw = String(req.body?.login || req.body?.phone || '').trim();
+  if (!raw) return res.status(400).json({ error: 'Enter your phone, username or email' });
+  try {
+    const user = await findResetUser(raw);
+    if (!user || !user.phone) return res.status(404).json({ error: 'No account uses that number, username or email' });
+    const checked = await checkCode(user.phone, 'RESET', req.body?.code);
+    if (!checked.ok) return res.status(400).json({ error: checked.error });
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Reset code check failed:', e.message);
+    res.status(500).json({ error: 'Could not check the code' });
+  }
+});
+
+// Step 3: change the password with the code from the message.
 app.post('/api/auth/password/reset', async (req, res) => {
-  const phone = normalizePhone(req.body?.phone || req.body?.login);
+  const raw = String(req.body?.login || req.body?.phone || '').trim();
   const password = String(req.body?.password || req.body?.newPassword || '');
   const confirm = req.body?.confirmPassword == null ? password : String(req.body.confirmPassword);
-  if (!phone) return res.status(400).json({ error: 'Enter the WhatsApp number on the account' });
+  if (!raw) return res.status(400).json({ error: 'Enter your phone, username or email' });
   const pwProblem = passwordProblem(password);
   if (pwProblem) return res.status(400).json({ error: pwProblem });
   if (password !== confirm) return res.status(400).json({ error: 'The two passwords do not match' });
   try {
-    const verified = await checkCode(phone, 'RESET', req.body?.code);
+    const user = await findResetUser(raw);
+    if (!user || !user.phone) return res.status(400).json({ error: 'No account uses that number, username or email' });
+    const verified = await checkCode(user.phone, 'RESET', req.body?.code);
     if (!verified.ok) return res.status(400).json({ error: verified.error });
-    const [rows] = await q("SELECT id FROM users WHERE phone=? AND role<>'TAKER' LIMIT 1", [phone]);
-    if (!rows[0]) return res.status(400).json({ error: 'No account uses that number' });
     await burnCode(verified.id);
-    await q('UPDATE users SET password_hash=?,session_version=session_version+1 WHERE id=?', [await bcrypt.hash(password, 12), rows[0].id]);
-    await q('INSERT INTO security_logs(actor_user_id,action,details) VALUES(?,?,?)', [rows[0].id, 'PASSWORD_RESET', 'Password reset with a WhatsApp code']);
+    await q('UPDATE users SET password_hash=?,session_version=session_version+1 WHERE id=?', [await bcrypt.hash(password, 12), user.id]);
+    await q('INSERT INTO security_logs(actor_user_id,action,details) VALUES(?,?,?)', [user.id, 'PASSWORD_RESET', 'Password reset with a WhatsApp code']);
     res.json({ ok: true });
   } catch (e) {
     console.error('Password reset failed:', e.message);

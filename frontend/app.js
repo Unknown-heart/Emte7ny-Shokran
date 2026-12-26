@@ -10,7 +10,7 @@ const t=k=>L[S.lang][k]||k;
 
 const UI_AR={
 "Welcome to امتحني شكرا":"أهلاً بك في امتحني شكرا","امتحني شكرا":"امتحني شكرا","امتحني شكرا":"امتحني شكرا","امتحني شكرا":"امتحني شكرا","Ask امتحني شكرا":"اسأل مساعد امتحني شكرا","Students":"الطلاب","Teachers":"المدرسون","Subjects":"المواد","Assignments":"الواجبات","View":"عرض","Sign in to create and run your exams.":"سجّل الدخول لإنشاء امتحاناتك ومتابعتها.","No announcements.":"لا توجد إعلانات حاليًا.","ONLINE":"متصل","Open AI":"فتح المساعد الذكي","امتحني شكرا installed ✓":"تم تثبيت امتحني شكرا ✓","Installing امتحني شكرا…":"جارٍ تثبيت امتحني شكرا…","Could not open the install prompt":"تعذّر فتح نافذة التثبيت","Confirm action":"تأكيد الإجراء","Confirm":"تأكيد","Cancel":"إلغاء","امتحني شكرا":"امتحني شكرا","امتحني شكرا":"امتحني شكرا","امتحني شكرا":"امتحني شكرا","Subjects and resources.":"المواد والمصادر","No subjects.":"لا توجد مواد حاليًا.","Remove file":"إزالة الملف","Period":"الحصة","BREAK 1":"الفسحة الأولى","BREAK 2":"الفسحة الثانية","Edit schedule":"تعديل الجدول","Expand":"توسيع","Day":"اليوم","No deadline":"لا يوجد موعد نهائي","Deadline passed":"انتهى الموعد النهائي","Time left":"الوقت المتبقي","No file attached":"لم يتم إرفاق ملف","Submissions":"التسليمات","No exams.":"لا توجد امتحانات حاليًا.","Exam time":"مدة الامتحان","Open":"فتح","Website temporarily locked":"الموقع مغلق مؤقتًا","No file selected":"لم يتم اختيار ملف","The assignment deadline has passed":"انتهى موعد تسليم الواجب","Submit your work":"سلّم واجبك","Upload any file up to 25 MB. You can replace your submission before the deadline.":"ارفع أي ملف بحجم يصل إلى 25 ميجابايت. يمكنك استبدال التسليم قبل الموعد النهائي.","Upload & Submit":"رفع وتسليم","Your submission":"تسليمك","ASSIGNMENT":"الواجب","Open assignment file":"فتح ملف الواجب","No assignment file attached.":"لا يوجد ملف مرفق بالواجب.","Assignment":"الواجب","Title":"العنوان","Assignment file":"ملف الواجب","Current file:":"الملف الحالي:","Subject":"المادة","Description":"الوصف","Deadline":"الموعد النهائي","Save":"حفظ","TEACHER CENTER":"مركز المدرس","Assignment submissions":"تسليمات الواجبات","Open file ↗":"فتح الملف ↗","No file":"لا يوجد ملف","No student submissions yet.":"لا توجد تسليمات من الطلاب حتى الآن.","Open subject →":"فتح المادة ←","No resources.":"لا توجد مصادر حاليًا.","View Answers":"عرض الإجابات","Exam Locked — waiting for Teacher":"الامتحان مغلق — في انتظار المدرس","Continue Exam":"متابعة الامتحان","Copy Exam Link":"نسخ رابط الامتحان","Exam time":"وقت الامتحان","Exams, submissions and results.":"الامتحانات والتسليمات والنتائج","class announcements.":"إعلانات الفصل","Choose file":"اختر ملفًا","Delete your uploaded submission?":"هل تريد حذف التسليم الذي رفعته؟","Remove this assignment file?":"هل تريد إزالة ملف الواجب؟","Lessons, links and PDFs.":"الدروس والروابط وملفات PDF","Exams, submissions and results.":"الامتحانات والتسليمات والنتائج","No items yet.":"لا توجد عناصر حتى الآن.","Not sent":"لم يتم الإرسال","Seen by everyone":"تمت مشاهدته من الجميع","Delivered to everyone":"تم تسليمه للجميع","Sent":"تم الإرسال","Deleted user":"مستخدم محذوف","Roles":"الأدوار","Permissions":"الصلاحيات","Accounts":"الحسابات","Manage Students":"إدارة الطلاب","Manage Teachers":"إدارة المدرسين","Activation Keys":"مفاتيح التفعيل","Manage Badges":"إدارة الشارات","Manage Subjects":"إدارة المواد","Manage Schedule":"إدارة الجدول","Manage Assignments":"إدارة الواجبات","Manage Resources":"إدارة المصادر","Manage Exams":"إدارة الامتحانات","Manage Announcements":"إدارة الإعلانات","Teacher tools":"أدوات المدرس","Create assignments":"إنشاء واجبات","Assignment submissions":"تسليمات الواجبات","Profile":"الملف الشخصي","Display name":"اسم العرض","Profile picture":"الصورة الشخصية","Preferences":"التفضيلات","B4 Alerts":"تنبيهات B4","Device Notifications":"إشعارات الجهاز","The Wep Devoleper":"مطور الويب","No developers added yet.":"لم تتم إضافة مطورين حتى الآن.","Open profile ↗":"فتح الملف الشخصي ↗","What went wrong?":"إيه المشكلة اللي قابلتك؟","Problem description":"وصف المشكلة","Attach images or videos":"إرفاق صور أو فيديوهات","Optional • Up to 5 files • 15 MB per file":"اختياري • حتى 5 ملفات • 15 ميجابايت للملف","Submit report":"إرسال البلاغ","No files selected":"لم يتم اختيار ملفات","Description must be 10–5000 characters":"الوصف لازم يكون من 10 إلى 5000 حرف","Check the number and size of attachments":"راجع عدد الملفات وحجم المرفقات","Report submitted successfully ✓":"تم إرسال البلاغ بنجاح ✓","Your report has been received":"وصلنا بلاغك","Thanks for helping us improve the website.":"شكرًا لمساعدتنا في تحسين الموقع.","Could not submit report":"تعذّر إرسال البلاغ","Roles":"الأدوار","Account role is only Student or Teacher. Super Admin is a private system flag, never a role.":"دور الحساب إما طالب أو مدرس فقط. أما المشرف الأعلى فهو صلاحية نظام خاصة وليس دورًا.","Permissions":"الصلاحيات","Direct permissions are independent from the account role.":"الصلاحيات المباشرة مستقلة عن دور الحساب.","Login successful ✓":"تم تسجيل الدخول بنجاح ✓","Forgot my password":"نسيت كلمة المرور","One-time key":"مفتاح استخدام لمرة واحدة","Create account":"إنشاء حساب","Alerts":"التنبيهات","ACCOUNT RECOVERY":"استعادة الحساب","Find Your Account":"العثور على حسابك","Enter the Gmail address linked to your B4 Class Google account.":"أدخل عنوان Gmail المرتبط بحساب Google الخاص بك في B4 Class.","Gmail address":"عنوان Gmail","Send Verification Code →":"إرسال رمز التحقق ←","Back to Login":"العودة لتسجيل الدخول","VERIFY YOUR ACCOUNT":"التحقق من حسابك","Enter Your Code":"أدخل رمز التحقق","We sent a 4-digit code to":"أرسلنا رمزًا مكوّنًا من 4 أرقام إلى","Verify Code →":"تحقق من الرمز ←","Resend available in 60s":"يمكنك إعادة الإرسال خلال 60 ثانية","Resend Code":"إعادة إرسال الرمز","Use another email":"استخدام بريد إلكتروني آخر","ALMOST DONE":"أوشكت على الانتهاء","Create New Password":"إنشاء كلمة مرور جديدة","Choose a new password with at least 8 characters.":"اختر كلمة مرور جديدة لا تقل عن 8 أحرف.","New Password":"كلمة المرور الجديدة","Confirm Password":"تأكيد كلمة المرور","Change password":"تغيير كلمة المرور","Current password":"كلمة المرور الحالية","Ask a study question.":"اسأل سؤالًا دراسيًا.","Send":"إرسال","Message":"الرسالة","Reply":"رد","Close":"إغلاق","Edit message":"تعديل الرسالة","Message updated ✓":"تم تحديث الرسالة ✓","Message deleted ✓":"تم حذف الرسالة ✓","Delete message?":"هل تريد حذف الرسالة؟","Reply mode enabled":"تم تفعيل وضع الرد","Replying to":"الرد على","No exam activity yet.":"لا توجد أنشطة امتحانات حتى الآن.","Loading site status…":"جارٍ تحميل حالة الموقع…","SITE STATUS":"حالة الموقع","Visitor message":"رسالة الزوار","Lock":"قفل","MANAGE SITE":"إدارة الموقع","Lock Site":"قفل الموقع","Lock message":"رسالة القفل","Site is Locked":"الموقع مقفول","Site is Open":"الموقع مفتوح","Visitors are blocked. Super Admin access remains available.":"تم منع دخول الزوار. يظل دخول المشرف الأعلى متاحًا.","The website is currently available to everyone.":"الموقع متاح حاليًا للجميع.","Account role":"دور الحساب","Class identity":"هوية الفصل","System access":"صلاحية النظام","Super Admin has every permission automatically.":"يمتلك المشرف الأعلى جميع الصلاحيات تلقائيًا.","Save permissions":"حفظ الصلاحيات","Choose student":"اختر طالبًا","Choose teacher":"اختر مدرسًا","Identity type":"نوع الهوية","Student":"طالب","Teacher":"مدرس","No class identity":"لا توجد هوية فصل","Save identity":"حفظ الهوية","Link Teacher Profile":"ربط ملف المدرس","Choose the teacher profile this account represents.":"اختر ملف المدرس الذي يمثله هذا الحساب.","Save Teacher role":"حفظ دور المدرس","Link Student Profile":"ربط ملف الطالب","Choose the student profile this account represents.":"اختر ملف الطالب الذي يمثله هذا الحساب.","Save Student role":"حفظ دور الطالب","ACCOUNT MANAGEMENT":"إدارة الحسابات","Manage passwords, sessions and access":"إدارة كلمات المرور والجلسات وصلاحيات الدخول","Google not linked":"حساب Google غير مرتبط","Identity":"الهوية","Status":"الحالة","Create one-time link":"إنشاء رابط لمرة واحدة","Reset Password":"إعادة تعيين كلمة المرور","End Session":"إنهاء الجلسة","No accounts found.":"لم يتم العثور على حسابات.","One-time account link":"رابط حساب لمرة واحدة","Link copied. It expires in 15 minutes and works once only. Anyone who opens it first will enter this student account.":"تم نسخ الرابط. تنتهي صلاحيته خلال 15 دقيقة ويعمل مرة واحدة فقط. أول شخص يفتحه سيتمكن من الدخول إلى حساب الطالب هذا.","Copy link":"نسخ الرابط","this account":"هذا الحساب","ACCOUNT SECURITY":"أمان الحساب","Set a new password for":"تعيين كلمة مرور جديدة لـ","The old password will stop working immediately.":"ستتوقف كلمة المرور القديمة عن العمل فورًا.","Minimum 8 characters":"8 أحرف على الأقل","Change Password":"تغيير كلمة المرور","Session ended ✓":"تم إنهاء الجلسة ✓","ACCESS CONTROL":"التحكم في الوصول","Activation keys":"مفاتيح التفعيل","Create, copy and revoke B4 access keys.":"إنشاء مفاتيح دخول B4 ونسخها وإلغاء تفعيلها.","Generate key":"إنشاء مفتاح","Unassigned":"غير مخصص","Copy":"نسخ","Revoke":"إلغاء التفعيل","No activation keys yet.":"لا توجد مفاتيح تفعيل حتى الآن.","This older key cannot be recovered":"لا يمكن استرجاع مفتاح التفعيل القديم هذا","Activation key copied ✓":"تم نسخ مفتاح التفعيل ✓","Key revoked ✓":"تم إلغاء تفعيل المفتاح ✓","Key deleted ✓":"تم حذف المفتاح ✓","Generate activation key":"إنشاء مفتاح تفعيل","Activation key":"مفتاح التفعيل","Add badge":"إضافة شارة","Assign":"تعيين","Remove From":"إزالة من","Edit badge":"تعديل الشارة","Badge name":"اسم الشارة","Icon":"الأيقونة","Save badge":"حفظ الشارة","New badge":"شارة جديدة","Create":"إنشاء","Assign badge":"تعيين شارة","Manage admin access":"إدارة صلاحيات المشرف","Grant to a person":"منح الصلاحية لشخص","Admin access":"صلاحيات الإدارة","Save admin permissions":"حفظ صلاحيات الإدارة","Message content":"محتوى الرسالة","Additional details":"تفاصيل إضافية","Historical log":"سجل قديم","This log was created before detailed audit information was enabled. The original action, actor, time and entity information are shown above.":"تم إنشاء هذا السجل قبل تفعيل تفاصيل المراجعة. الإجراء الأصلي والمنفذ والوقت ومعلومات العنصر موضحة بالأعلى.","LOG DETAILS":"تفاصيل السجل","Activity + security · Live · Tap any log for details":"النشاط والأمان · مباشر · اضغط على أي سجل لعرض التفاصيل","No activity yet.":"لا توجد أنشطة حتى الآن.","Loading developers…":"جارٍ تحميل المطورين…","Developers":"المطورون","Title, name, photo, profile link and custom information.":"المسمى والاسم والصورة ورابط الملف الشخصي والمعلومات المخصصة.","Add developer":"إضافة مطور","No developers yet.":"لا يوجد مطورون حتى الآن.","Title / Role":"المسمى / الدور","Title / Role 2":"المسمى / الدور الثاني","Name":"الاسم","Profile / Discord / GitHub link":"رابط الملف الشخصي / Discord / GitHub","Photo":"الصورة","Save developer":"حفظ بيانات المطور","Save schedule":"حفظ الجدول","Link (optional)":"رابط (اختياري)","PDF (optional)":"ملف PDF (اختياري)","PDF files up to 20 MB.":"ملفات PDF حتى 20 ميجابايت.","Current PDF:":"ملف PDF الحالي:","Announcement":"إعلان","Publish":"نشر","TRUE":"صح","FALSE":"خطأ","Teacher graded":"تم التصحيح بواسطة المدرس","This question will not be auto-graded.":"لن يتم تصحيح هذا السؤال تلقائيًا.","Question":"السؤال","Remove":"إزالة","Type":"النوع","Multiple choice":"اختيار من متعدد","True / False":"صح / خطأ","Short answer":"إجابة قصيرة","Long answer":"إجابة مقالية","Points":"الدرجات","No questions yet. Add one.":"لا توجد أسئلة حتى الآن. أضف سؤالًا.","Add question":"إضافة سؤال","Time limit (minutes)":"المدة (بالدقائق)","Questions":"الأسئلة","Add questions from the bottom":"أضف الأسئلة من الأسفل","Save exam":"حفظ الامتحان","Exam Link":"رابط الامتحان","Copy this link and send it to your students.":"انسخ هذا الرابط وأرسله لطلابك.","Copy Link":"نسخ الرابط","EXAM CENTER":"مركز الامتحانات","Ready to start?":"جاهز للبدء؟","Full Screen & Start Exam":"ملء الشاشة وبدء الامتحان","True":"صح","False":"خطأ","Your handwritten answer":"إجابتك المكتوبة بخط اليد","Write your answer on paper, then take a clear photo.":"اكتب إجابتك على ورقة ثم التقط صورة واضحة لها.","Your answer":"إجابتك","Loading…":"جارٍ التحميل…","Submit Exam":"تسليم الامتحان","← Back to Exams":"العودة إلى الامتحانات ←","EXAM UNAVAILABLE":"الامتحان غير متاح","Back to Exams":"العودة إلى الامتحانات","EXAM LOCKED":"الامتحان مقفول","Exam Locked":"الامتحان مقفول","Your answers were not deleted. A Teacher can unlock this attempt from Submissions.":"لم يتم حذف إجاباتك. يمكن للمدرس فتح المحاولة من قسم التسليمات.","Submitted successfully":"تم التسليم بنجاح","← Back":"← رجوع","Correct questions":"الأسئلة الصحيحة","MCQ & T/F completion":"اكتمال أسئلة الاختيار من متعدد والصح والخطأ","MANUAL GRADING":"تصحيح يدوي","Grade Answer":"تصحيح الإجابة","Student answer":"إجابة الطالب","✓ Correct":"✓ صحيحة","✕ Incorrect":"✕ خاطئة","Correct Answer":"الإجابة الصحيحة","Write the correct answer. This will be shown to the student.":"اكتب الإجابة الصحيحة. ستظهر هذه الإجابة للطالب.","Save as Incorrect":"حفظ كإجابة خاطئة","Exam Security Log":"سجل أمان الامتحان","Recorded":"تم التسجيل","No security events were recorded for this attempt.":"لم يتم تسجيل أي أحداث أمنية لهذه المحاولة.","Unlock":"فتح","Delete Submission":"حذف التسليم","Screenshot attempts:":"محاولات التقاط الشاشة:","Correct answer":"الإجابة الصحيحة","Security events:":"أحداث الأمان:","No submissions yet.":"لا توجد تسليمات حتى الآن.","More":"المزيد","Class members":"أفراد الفصل","Lessons and materials":"الدروس والمواد","Class timetable":"جدول الفصل","Account and preferences":"الحساب والتفضيلات","B4 development team":"فريق تطوير B4","Edit student":"تعديل بيانات الطالب","Add student":"إضافة طالب","Edit teacher":"تعديل بيانات المدرس","Add teacher":"إضافة مدرس","Delete student?":"هل تريد حذف الطالب؟","Delete teacher?":"هل تريد حذف المدرس؟","Subject":"المادة","Delete subject?":"هل تريد حذف المادة؟","Schedule":"الجدول","Resource title":"عنوان المصدر","Description":"الوصف","Please select a PDF file":"من فضلك اختر ملف PDF","PDF is too large — maximum size is 20 MB":"حجم ملف PDF كبير — الحد الأقصى 20 ميجابايت","Resource title is required":"عنوان المصدر مطلوب","Link must start with http:// or https://":"يجب أن يبدأ الرابط بـ http:// أو https://","Resource published ✓":"تم نشر المصدر ✓","Resource upload failed":"فشل رفع المصدر","Remove the attached PDF from this resource? The resource itself will remain.":"هل تريد إزالة ملف PDF المرفق؟ سيظل المصدر نفسه موجودًا.","Resource file removed ✓":"تمت إزالة ملف المصدر ✓","Delete developer?":"هل تريد حذف المطور؟","Delete this account permanently?":"هل تريد حذف هذا الحساب نهائيًا؟","Passwords do not match":"كلمتا المرور غير متطابقتين","Password must be at least 8 characters":"يجب ألا تقل كلمة المرور عن 8 أحرف","Password changed successfully ✓":"تم تغيير كلمة المرور بنجاح ✓","Could not change password":"تعذّر تغيير كلمة المرور","Delete this activation key permanently? This cannot be undone.":"هل تريد حذف مفتاح التفعيل نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.","Revoke this activation key?":"هل تريد إلغاء تفعيل مفتاح التفعيل؟","No one has this badge":"لا يمتلك أي شخص هذه الشارة","Badge removed ✓":"تمت إزالة الشارة ✓","Badge deleted ✓":"تم حذف الشارة ✓","Badge assigned ✓":"تم تعيين الشارة ✓","Badge updated ✓":"تم تحديث الشارة ✓","Admin access":"صلاحيات الإدارة","Account deleted ✓":"تم حذف الحساب ✓","Class identity updated ✓":"تم تحديث هوية الفصل ✓","Role and profile link updated ✓":"تم تحديث الدور وربط الملف الشخصي ✓","Site locked ✓":"تم قفل الموقع ✓","Site opened ✓":"تم فتح الموقع ✓","Report status updated ✓":"تم تحديث حالة البلاغ ✓","Could not update report":"تعذّر تحديث البلاغ","Edit":"تعديل","Delete":"حذف","Add":"إضافة","No file selected":"لم يتم اختيار ملف","No one has this badge":"لا يوجد أحد لديه هذه الشارة","Open management":"فتح الإدارة","Google":"Google","Test Notification":"تجربة الإشعارات","Copy Exam Link":"نسخ رابط الامتحان","No exam activity yet.":"لا توجد أنشطة امتحانات حتى الآن."
-};
+,"Reset password":"تغيير كلمة المرور","Step 1 of 3 · Enter your phone, username or email.":"الخطوة ١ من ٣ · اكتب رقمك أو اسم المستخدم أو الإيميل.","Step 2 of 3 · Enter the 4-digit code we sent on WhatsApp.":"الخطوة ٢ من ٣ · اكتب الكود الرباعي اللي بعتناه على واتساب.","Step 3 of 3 · Choose a new password.":"الخطوة ٣ من ٣ · اختار كلمة مرور جديدة.","Next →":"التالي →","Back":"رجوع","Back to sign in":"رجوع لتسجيل الدخول","Code sent on WhatsApp to":"الكود اتبعت على واتساب على","Change number":"تغيير الرقم","Send a new code":"ابعت كود جديد","Code confirmed for":"تم تأكيد الكود لـ","Enter the 4-digit code":"اكتب الكود الرباعي","Enter your phone, username or email":"اكتب رقمك أو اسم المستخدم أو الإيميل","No account uses that number, username or email":"مفيش حساب بالرقم أو اسم المستخدم أو الإيميل ده","That code is not correct":"الكود مش صح","New code sent":"اتبعت كود جديد","Code sent on WhatsApp":"الكود اتبعت على واتساب","Could not send the code":"مقدرناش نبعت الكود","Password changed. Sign in with the new one.":"كلمة المرور اتغيرت. سجّل الدخول بالجديدة.","That account has no WhatsApp number saved. Ask the site admin for help.":"الحساب ده مفيش عليه رقم واتساب. كلّم أدمن الموقع يساعده.","That code has expired. Request a new one.":"الكود انتهت صلاحيته. اطلب واحد جديد.","Too many attempts on that code. Request a new one.":"محاولات كتير على الكود ده. اطلب واحد جديد.","Request a new code":"اطلب كود جديد","The two passwords do not match":"كلمتا المرور مش متطابقتين","Phone, username or email":"الرقم أو اسم المستخدم أو الإيميل","New password":"كلمة المرور الجديدة","Confirm new password":"تأكيد كلمة المرور الجديدة"};
 
 Object.assign(UI_AR,{
 "Scroll to latest messages":"الانتقال إلى أحدث الرسائل","Roles":"الأدوار","Account role is only Student or Teacher. Super Admin is a private system flag, never a role.":"دور الحساب إما طالب أو مدرس فقط. المشرف الأعلى صلاحية نظام خاصة وليس دورًا.","Direct permissions are independent from the account role. Administrator grants every permission.":"الصلاحيات المباشرة مستقلة عن دور الحساب. المدير يمتلك جميع الصلاحيات.","Activation key, Google link, password and sessions.":"مفتاح التفعيل وربط Google وكلمة المرور والجلسات.","Display name":"اسم العرض","Password":"كلمة المرور","or":"أو","One-time key":"مفتاح لمرة واحدة","Enable B4 Notifications":"تفعيل إشعارات B4","Allow notifications so you can receive messages, exams and assignments even when B4 is closed.":"اسمح بالإشعارات لتصلك الرسائل والامتحانات والواجبات حتى عندما يكون B4 مغلقًا.","Your browser will ask for permission once.":"سيطلب المتصفح إذنك مرة واحدة.","Allow Notifications":"السماح بالإشعارات","This browser does not support device notifications":"هذا المتصفح لا يدعم إشعارات الجهاز","Device notifications require HTTPS":"إشعارات الجهاز تتطلب اتصال HTTPS","Device notifications are not supported here — try Chrome":"إشعارات الجهاز غير مدعومة هنا — جرّب Chrome","Enabling device notifications…":"جارٍ تفعيل إشعارات الجهاز…","Notifications are blocked in browser settings — allow them for this site and try again":"الإشعارات محظورة من إعدادات المتصفح — اسمح بها للموقع ثم حاول مرة أخرى","Notification permission was not granted":"لم يتم منح إذن الإشعارات","Please log in first":"من فضلك سجّل الدخول أولًا","Device notifications enabled ✓":"تم تفعيل إشعارات الجهاز ✓","Could not enable notifications:":"تعذّر تفعيل الإشعارات:","Could not enable device notifications":"تعذّر تفعيل إشعارات الجهاز","Sending test notification…":"جارٍ إرسال إشعار تجريبي…","Test push sent ✓":"تم إرسال الإشعار التجريبي ✓","Push test failed:":"فشل اختبار الإشعار:","Device notifications disabled":"تم إيقاف إشعارات الجهاز","Could not disable device notifications":"تعذّر إيقاف إشعارات الجهاز","Notification enabled ✓":"تم تفعيل الإشعار ✓","Notification disabled":"تم إيقاف الإشعار","Read":"مقروء","Mark read":"تحديد كمقروء","No unread notifications":"لا توجد إشعارات غير مقروءة","No notifications":"لا توجد إشعارات","You are all caught up":"أنت على اطلاع بكل جديد","Notifications":"الإشعارات","unread":"غير مقروء","Everything is read":"تمت قراءة كل الإشعارات","All":"الكل","Unread":"غير مقروء","Mark all read":"تحديد الكل كمقروء","Delete read":"حذف المقروء","All notifications marked as read ✓":"تم تحديد كل الإشعارات كمقروءة ✓","Read notifications deleted":"تم حذف الإشعارات المقروءة","Find Your Account":"العثور على حسابك","Enter your Gmail address":"أدخل عنوان Gmail الخاص بك","Verification code sent ✓":"تم إرسال رمز التحقق ✓","Could not send the verification code":"تعذّر إرسال رمز التحقق","Digit 1":"الرقم الأول","Digit 2":"الرقم الثاني","Digit 3":"الرقم الثالث","Digit 4":"الرقم الرابع","Resend Code":"إعادة إرسال الرمز","New code sent ✓":"تم إرسال رمز جديد ✓","Could not resend the code":"تعذّر إعادة إرسال الرمز","Create New Password →":"إنشاء كلمة مرور جديدة ←","Enter your Gmail address":"أدخل عنوان Gmail الخاص بك","Login successful ✓":"تم تسجيل الدخول بنجاح ✓","Account created ✓":"تم إنشاء الحساب ✓","Enable B4 Notifications":"تفعيل إشعارات B4","Admin Center":"مركز الإدارة","Teacher Center":"مركز المدرس","Account role is only Student or Teacher.":"دور الحساب إما طالب أو مدرس فقط.","Administrator grants every permission.":"المدير يمتلك جميع الصلاحيات.","Accounts":"الحسابات","Manage passwords, sessions and access":"إدارة كلمات المرور والجلسات وصلاحيات الدخول","Google not linked":"حساب Google غير مرتبط","No accounts found.":"لم يتم العثور على حسابات.","Set class identity":"تعيين هوية الفصل","STUDENT":"طالب","TEACHER":"مدرس","SUPER ADMIN • SYSTEM":"مشرف أعلى • النظام","Standard":"عادي","ADMINISTRATOR":"مدير","Unassigned":"غير مخصص","Generate key":"إنشاء مفتاح","No activation keys yet.":"لا توجد مفاتيح تفعيل حتى الآن.","No one has this badge":"لا أحد يمتلك هذه الشارة","No exam activity yet.":"لا توجد أنشطة امتحانات حتى الآن.","No activity yet.":"لا توجد أنشطة حتى الآن.","No developers yet.":"لا يوجد مطورون حتى الآن.","Open link ↗":"فتح الرابط ↗","Main Dev":"المطور الرئيسي","Frontend Developer":"مطور الواجهة الأمامية","Student code":"كود الطالب","Teacher code":"كود المدرس","Official name":"الاسم الرسمي","Subject name":"اسم المادة","Teacher":"المدرس","Sunday":"الأحد","Monday":"الاثنين","Tuesday":"الثلاثاء","Wednesday":"الأربعاء","Thursday":"الخميس","Resource title":"عنوان المصدر","Save changes":"حفظ التغييرات","Publish resource":"نشر المصدر","Please select a PDF file":"من فضلك اختر ملف PDF","PDF is too large — maximum size is 20 MB":"حجم ملف PDF أكبر من المسموح — الحد الأقصى 20 ميجابايت","Resource title is required":"عنوان المصدر مطلوب","Link must start with http:// or https://":"يجب أن يبدأ الرابط بـ http:// أو https://","Resource published ✓":"تم نشر المصدر ✓","Resource upload failed":"فشل رفع المصدر","Remove the attached PDF from this resource? The resource itself will remain.":"هل تريد إزالة ملف PDF المرفق؟ سيظل المصدر نفسه موجودًا.","Could not remove resource file":"تعذّر إزالة ملف المصدر","Announcement":"إعلان","Category":"التصنيف","Publish":"نشر","Add developer":"إضافة مطور","Edit developer":"تعديل بيانات المطور","Title / Role":"المسمى / الدور","Title / Role 2":"المسمى / الدور الثاني","Profile / Discord / GitHub link":"رابط الملف الشخصي / Discord / GitHub","Photo":"الصورة","Save developer":"حفظ بيانات المطور","Add student":"إضافة طالب","Edit student":"تعديل بيانات الطالب","Add teacher":"إضافة مدرس","Edit teacher":"تعديل بيانات المدرس","Delete student?":"هل تريد حذف الطالب؟","Delete teacher?":"هل تريد حذف المدرس؟","Delete subject?":"هل تريد حذف المادة؟","Save schedule":"حفظ الجدول","Day":"اليوم","PDF files up to 20 MB.":"ملفات PDF حتى 20 ميجابايت.","Current PDF:":"ملف PDF الحالي:","Edit resource":"تعديل المصدر","New resource":"مصدر جديد","Edit announcement":"تعديل الإعلان","Delete announcement?":"هل تريد حذف الإعلان؟","Teacher graded":"تم التصحيح بواسطة المدرس","This question will not be auto-graded.":"لن يتم تصحيح هذا السؤال تلقائيًا.","Multiple choice":"اختيار من متعدد","True / False":"صح / خطأ","Short answer":"إجابة قصيرة","Long answer":"إجابة مقالية","Time limit (minutes)":"المدة (بالدقائق)","Questions":"الأسئلة","Add questions from the bottom":"أضف الأسئلة من الأسفل","Save exam":"حفظ الامتحان","Copy this link and send it to your students.":"انسخ هذا الرابط وأرسله إلى طلابك.","Ready to start?":"هل أنت جاهز للبدء؟","Full Screen & Start Exam":"ملء الشاشة وبدء الامتحان","Write your answer on paper, then take a clear photo.":"اكتب إجابتك على ورقة ثم التقط صورة واضحة لها.","Submit Exam":"تسليم الامتحان","EXAM UNAVAILABLE":"الامتحان غير متاح","EXAM LOCKED":"الامتحان مقفول","Your answers were not deleted. A Teacher can unlock this attempt from Submissions.":"لم يتم حذف إجاباتك. يمكن للمدرس فتح هذه المحاولة من قسم التسليمات.","Submitted successfully":"تم التسليم بنجاح","MANUAL GRADING":"تصحيح يدوي","Grade Answer":"تصحيح الإجابة","Student answer":"إجابة الطالب","Correct Answer":"الإجابة الصحيحة","Write the correct answer. This will be shown to the student.":"اكتب الإجابة الصحيحة. ستظهر للطالب.","Save as Incorrect":"حفظ كإجابة خاطئة","Exam Security Log":"سجل أمان الامتحان","Recorded":"تم التسجيل","No security events were recorded for this attempt.":"لم يتم تسجيل أي أحداث أمنية لهذه المحاولة.","Delete Submission":"حذف التسليم","Screenshot attempts:":"محاولات التقاط الشاشة:","Security events:":"أحداث الأمان:","No submissions yet.":"لا توجد تسليمات حتى الآن.","Class members":"أفراد الفصل","Lessons and materials":"الدروس والمواد","Class timetable":"جدول الفصل","Account and preferences":"الحساب والتفضيلات","B4 development team":"فريق تطوير B4","Open management":"فتح الإدارة","Test Notification":"إشعار تجريبي","Google":"Google","One-time account link":"رابط حساب لمرة واحدة","Copy link":"نسخ الرابط","Reset Password":"إعادة تعيين كلمة المرور","Change Password":"تغيير كلمة المرور","End Session":"إنهاء الجلسة","Create, copy and revoke B4 access keys.":"إنشاء مفاتيح دخول B4 ونسخها وإلغاء تفعيلها.","Activation keys":"مفاتيح التفعيل","ACCESS CONTROL":"التحكم في الوصول","ACTIVATION KEY":"مفتاح التفعيل","No activation keys yet.":"لا توجد مفاتيح تفعيل حتى الآن.","Assign badge":"تعيين شارة","Remove From":"إزالة من","Edit badge":"تعديل الشارة","New badge":"شارة جديدة","Manage admin access":"إدارة صلاحيات المشرف","Grant to a person":"منح الصلاحية لشخص","Save admin permissions":"حفظ صلاحيات الإدارة","Message content":"محتوى الرسالة","Additional details":"تفاصيل إضافية","Historical log":"سجل قديم","LOG DETAILS":"تفاصيل السجل","Developers":"المطورون","Title, name, photo, profile link and custom information.":"المسمى والاسم والصورة ورابط الملف الشخصي والمعلومات المخصصة.","Open profile ↗":"فتح الملف الشخصي ↗","Link (optional)":"رابط (اختياري)","PDF (optional)":"ملف PDF (اختياري)","Announcement":"إعلان","Edit message":"تعديل الرسالة","Reply":"رد","Edit":"تعديل","Delete":"حذف","Save":"حفظ","Send":"إرسال","or":"أو"
@@ -1033,7 +1033,7 @@ function homeV(){
       '<div class="actions-row"><button class="btn primary" onclick="loginModal()">Sign in</button><button class="btn ghost" onclick="signupModal()">Create account</button></div></div>';
   return title('امتحني شكرا','Create an exam and share one link. Anyone with the link types their name and takes it - no account needed.')+
   '<div class="grid c2">'+takeCard+sideCard+'</div>'+
-  '<div class="home-footer-link"><button class="btn ghost" onclick="go(\'developers\')">⌘ Developers</button><span class="muted">The people behind امتحني شكرا</span></div>';
+  '<div class="home-footer-link"><button class="btn ghost" onclick="go(\'developers\')">⌘ Developers</button></div>';
 }
 
 function joinV(){
@@ -1146,7 +1146,7 @@ function developerCardHTML(d,manage=false,index=0){
 }
 function developersV(){
   const ar=S.lang==='ar';
-  return title(ar?'المطورون':'Developers',ar?'الناس اللي بيعملوا امتحني شكرا.':'The people behind امتحني شكرا.')+'<div id="developersRoot"><div class="card empty">Loading…</div></div>';
+  return title(ar?'المطورون':'Developers','')+'<div id="developersRoot"><div class="card empty">Loading…</div></div>';
 }
 async function loadDevelopersPublic(){
   const r=$('#developersRoot');if(!r)return;
@@ -1464,6 +1464,20 @@ function phoneFromRow(prefix){
   digits=digits.replace(/^0+/,'');
   return digits?'+'+dial+digits:'';
 }
+// A single login field can hold a username, an email or a number. A number typed
+// without a country code is read as an Egyptian one (+20), which is what the site assumes.
+function e164OrRaw(value){
+  const raw=String(value||'').trim();
+  if(!raw)return '';
+  if(!/^[0-9+\s()\-]+$/.test(raw))return raw;
+  const dial='20';
+  let digits=raw.replace(/[^0-9]/g,'');
+  if(raw.startsWith('+'))return digits?'+'+digits:'';
+  if(digits.startsWith('00'))return digits.length>2?'+'+digits.slice(2):'';
+  if(digits.startsWith(dial)&&digits.length>=11)return '+'+digits;
+  digits=digits.replace(/^0+/,'');
+  return digits?'+'+dial+digits:'';
+}
 // A login field can be a username, an email or a number; only the number gets a country code.
 function identifierFrom(prefix){
   const raw=$('#'+prefix+'Number')?$('#'+prefix+'Number').value.trim():'';
@@ -1555,46 +1569,130 @@ async function signupVerify(e){
   }catch(x){toast(x.message)}
 }
 
-function resetV(){
-  return title('Reset password','Enter the code we send on WhatsApp, then choose a new password.')
-    +'<div class="grid c2"><article class="card"><form class="form" onsubmit="resetPassword(event)">'
-    +'<label>Phone, username or email'+phoneRow('reset',S.resetCountry||'EG')+'</label>'
-    +'<button class="btn ghost" type="button" onclick="sendResetCode()">Send code on WhatsApp</button>'
-    +'<div><b>Code</b>'+otpBoxes('rs')+'</div><div class="otp-msg" id="rsMsg" role="status" aria-live="polite"></div>'
-    +'<div id="resetCodeHint"></div>'
-    +'<label>New password<input id="resetPassword1" type="password" required minlength="8" autocomplete="new-password"></label>'
-    +'<label>Confirm new password<input id="resetPassword2" type="password" required minlength="8" autocomplete="new-password"></label>'
-    +'<button class="btn primary">Change password</button>'
-    +'<button class="btn ghost" type="button" onclick="go(\'home\');loginModal()">Back to sign in</button>'
-    +'</form></article><article class="card"><h3>How it works</h3><p class="muted">The code goes to the WhatsApp number saved on the account. It is valid for a few minutes and can be used once. If you no longer have that number, ask the site admin to help.</p></article></div>';
+/* Password reset is three steps: who you are, the code, the new password. */
+function resetState(){
+  if(!window.b4Reset||typeof window.b4Reset!=='object')window.b4Reset={step:1,login:'',phoneHint:'',devCode:''};
+  return window.b4Reset;
 }
-async function sendResetCode(){
-  const login=identifierFrom('reset');
-  if($('#resetCountry'))S.resetCountry=$('#resetCountry').value;
-  if(!login){toast('Enter your phone, username or email');return}
+function resetV(){
+  const st=resetState();
+  const step=Number(st.step)||1;
+  const bar='<div class="reset-steps" aria-hidden="true">'+[1,2,3].map(n=>'<span class="reset-step'+(n===step?' on':'')+(n<step?' done':'')+'">'+(n<step?'✓':n)+'</span>').join('')+'</div>';
+  const sub=step===1?'Step 1 of 3 · Enter your phone, username or email.'
+    :step===2?'Step 2 of 3 · Enter the 4-digit code we sent on WhatsApp.'
+    :'Step 3 of 3 · Choose a new password.';
+  let body='';
+  if(step===1){
+    body='<form class="form" onsubmit="resetLookup(event)">'
+      +'<label>Phone, username or email<input id="resetNumber" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label>'
+      +'<div class="otp-msg" id="rsLookupMsg" role="status" aria-live="polite"></div>'
+      +'<button class="btn primary">Next →</button>'
+      +'<button class="btn ghost" type="button" onclick="go(\'home\');loginModal()">Back to sign in</button>'
+      +'</form>';
+  }else if(step===2){
+    body='<form class="form" onsubmit="resetCheckCode(event)">'
+      +'<p class="muted">Code sent on WhatsApp to <b dir="ltr">'+esc(st.phoneHint||'')+'</b></p>'
+      +otpBoxes('rs')
+      +'<div class="otp-msg" id="rsMsg" role="status" aria-live="polite"></div>'
+      +(st.devCode?'<div class="code-hint"><span>Dev code: <b dir="ltr">'+esc(st.devCode)+'</b></span><button class="btn ghost" type="button" onclick="copyCode(\''+esc(st.devCode)+'\')">Copy Code</button></div>':'')
+      +'<button class="btn primary">Next →</button>'
+      +'<div class="actions-row"><button class="btn ghost" type="button" onclick="resetResend()">Send a new code</button>'
+      +'<button class="btn ghost" type="button" onclick="resetBack()">Change number</button></div>'
+      +'</form>';
+  }else{
+    body='<form class="form" onsubmit="resetPassword(event)">'
+      +'<p class="muted">Code confirmed for <b dir="ltr">'+esc(st.phoneHint||'')+'</b></p>'
+      +'<label>New password<input id="resetPassword1" type="password" required minlength="8" autocomplete="new-password"></label>'
+      +'<label>Confirm new password<input id="resetPassword2" type="password" required minlength="8" autocomplete="new-password"></label>'
+      +'<button class="btn primary">Change password</button>'
+      +'<button class="btn ghost" type="button" onclick="resetBack()">Back</button>'
+      +'</form>';
+  }
+  return title('Reset password',sub)+'<article class="card reset-card">'+bar+body+'</article>';
+}
+function resetMsg(id,message){
+  const el=$('#'+id);
+  if(!el)return;
+  el.textContent=message||'';
+  el.classList.toggle('show',Boolean(message));
+}
+function resetBusy(e,busyLabel){
+  const btn=e&&e.target?e.target.querySelector('button.primary'):null;
+  if(!btn)return;
+  if(!btn.dataset.label)btn.dataset.label=btn.textContent;
+  btn.disabled=Boolean(busyLabel);
+  btn.textContent=busyLabel||btn.dataset.label;
+}
+async function resetLookup(e){
+  if(e)e.preventDefault();
+  const st=resetState();
+  const login=e164OrRaw($('#resetNumber')?.value||'');
+  resetMsg('rsLookupMsg','');
+  if(!login){resetMsg('rsLookupMsg','Enter your phone, username or email');return}
+  resetBusy(e,'Checking…');
   try{
     const d=await api('/api/auth/password/forgot',{method:'POST',body:JSON.stringify({login})});
-    const hint=$('#resetCodeHint');
-    if(d.devCode&&hint){
-      hint.innerHTML='<div class="code-hint"><span>Dev code: <b dir="ltr">'+esc(d.devCode)+'</b></span><button class="btn ghost" type="button" onclick="copyCode(\''+esc(d.devCode)+'\')">Copy Code</button></div>';
-    }
-    toast(d.devCode?'Code sent':'If that account exists, a code is on its way');
-  }catch(x){toast(x.message)}
+    st.login=login;st.phoneHint=d.phoneHint||'';st.devCode=d.devCode||'';st.step=2;
+    render();
+    setTimeout(()=>{const b=$('#rs0');if(b)b.focus()},90);
+    toast('Code sent on WhatsApp');
+  }catch(x){
+    resetBusy(e,null);
+    resetMsg('rsLookupMsg',x.message||'Could not send the code');
+    toast(x.message||'Could not send the code');
+  }
 }
-async function resetPassword(e){
-  e.preventDefault();
-  const p1=$('#resetPassword1').value;
-  if(p1!==$('#resetPassword2').value){toast('The two passwords do not match');return}
+async function resetCheckCode(e){
+  if(e)e.preventDefault();
+  const st=resetState();
   const code=otpValue('rs');
   if(code.length!==4){otpSetError('rs','Enter the 4-digit code');return}
+  resetBusy(e,'Checking…');
   try{
-    await api('/api/auth/password/reset',{method:'POST',body:JSON.stringify({phone:identifierFrom('reset'),code,password:p1,confirmPassword:p1})});
+    await api('/api/auth/password/check-code',{method:'POST',body:JSON.stringify({login:st.login,code})});
     otpClearError('rs');
-    toast('Password changed. Sign in with the new one.');
-    go('home'); loginModal();
-  }catch(x){otpSetError('rs',x.message)}
+    st.code=code;st.step=3;
+    render();
+    setTimeout(()=>{const p=$('#resetPassword1');if(p)p.focus()},90);
+  }catch(x){
+    resetBusy(e,null);
+    otpSetError('rs',x.message||'That code is not correct');
+  }
 }
-
+async function resetResend(){
+  const st=resetState();
+  if(!st.login)return;
+  try{
+    const d=await api('/api/auth/password/forgot',{method:'POST',body:JSON.stringify({login:st.login})});
+    st.phoneHint=d.phoneHint||st.phoneHint;st.devCode=d.devCode||'';
+    render();
+    setTimeout(()=>{const b=$('#rs0');if(b)b.focus()},90);
+    toast('New code sent');
+  }catch(x){toast(x.message||'Could not send the code')}
+}
+function resetBack(){
+  const st=resetState();
+  st.step=Math.max(1,(Number(st.step)||1)-1);
+  if(st.step===1)st.code='';
+  render();
+}
+async function resetPassword(e){
+  if(e)e.preventDefault();
+  const st=resetState();
+  const p1=$('#resetPassword1').value;
+  if(p1!==$('#resetPassword2').value){toast('The two passwords do not match');return}
+  resetBusy(e,'Saving…');
+  try{
+    await api('/api/auth/password/reset',{method:'POST',body:JSON.stringify({login:st.login,code:st.code,password:p1,confirmPassword:p1})});
+    window.b4Reset=null;
+    toast('Password changed. Sign in with the new one.');
+    go('home');loginModal();
+  }catch(x){
+    resetBusy(e,null);
+    if(/code/i.test(String(x.message||''))){st.step=2;render();setTimeout(()=>otpSetError('rs',x.message),90);return}
+    toast(x.message||'Could not change the password');
+  }
+}
 function render(){
   window.b4SaveView?.(S.view);
   // Keep the browser history aligned with in-app navigation so Android Back returns to the previous view.
@@ -1663,7 +1761,7 @@ async function loadMe(){
     ensureGlobalRealtime();
   }catch(error){
     S.me=null;S.offlineMode=false;S.notificationSettings={exam_notifications:1,exam_results:1,system_notifications:1,push_enabled:0};S.vapidPublicKey='';
-    if(!['join','home','developers','settings'].includes(S.view))S.view='home';
+    if(!['join','home','login','signup','reset','developers','settings'].includes(S.view))S.view='home';
   }
   await loadData();render();updateNotificationBadge();liveDataLoop();
   if(S.me)maybeEnableDeviceNotifications();
@@ -1687,8 +1785,8 @@ async function loadExams(){
 }
 
 
-async function login(e){e.preventDefault();try{const who=identifierFrom('login');if($('#loginCountry'))S.loginCountry=$('#loginCountry').value;await api('/api/auth/login',{method:'POST',body:JSON.stringify({login:who,password:$('#loginPassword').value})});close();await loadMe();toast('Login successful ✓');if(S.pendingExamId)startExam(S.pendingExamId)}catch(x){toast(x.message)}}
-function loginModal(){modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Phone, username or email'+phoneRow('login',S.loginCountry||'EG')+'</label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="btn primary">'+t('login')+' →</button></form><button class="btn ghost" onclick="b4Close();go(\'reset\')">Forgot password?</button><button class="btn ghost" onclick="b4Close();signupModal()">Create account</button>')}
+async function login(e){e.preventDefault();try{const who=e164OrRaw($('#loginNumber')?.value||'');await api('/api/auth/login',{method:'POST',body:JSON.stringify({login:who,password:$('#loginPassword').value})});close();await loadMe();toast('Login successful ✓');if(S.pendingExamId)startExam(S.pendingExamId)}catch(x){toast(x.message)}}
+function loginModal(){modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Phone, username or email<input id="loginNumber" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="btn primary">'+t('login')+' →</button></form><button class="btn ghost" onclick="b4Close();window.b4Reset=null;go(\'reset\')">Forgot password?</button><button class="btn ghost" onclick="b4Close();signupModal()">Create account</button>')}
 
 
 
@@ -3389,10 +3487,23 @@ setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme()
         Array.from(select.options).forEach((o,i)=>{
           if(o.hidden)return;
           const opt=document.createElement('button');opt.type='button';opt.className='b4-select-option'+(o.selected?' selected':'')+(o.disabled?' disabled':'');opt.innerHTML=(o.dataset&&o.dataset.iso?flagImg(o.dataset.iso):'')+'<span>'+esc(o.textContent.trim())+'</span>';opt.disabled=o.disabled;opt.setAttribute('role','option');opt.setAttribute('aria-selected',o.selected?'true':'false');
+          // Search matches the label, the country code and the dial code (so "20", "eg" and "egypt" all find Egypt).
+          opt.dataset.q=(o.textContent.trim()+' '+(o.dataset?.iso||'')+' '+(o.value||'')).toLowerCase();
           opt.addEventListener('click',()=>{select.selectedIndex=i;emit(select);removePopup();button.focus()});list.appendChild(opt);
         });
         if(searchInput){
-          searchInput.addEventListener('input',()=>{const q=searchInput.value.trim().toLowerCase();list.querySelectorAll('.b4-select-option').forEach(b=>{b.hidden=!!q&&!b.textContent.toLowerCase().includes(q)})});
+          searchInput.addEventListener('input',()=>{
+            const raw=searchInput.value.trim().toLowerCase().replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)-0x0660)).replace(/[\u06f0-\u06f9]/g,d=>String(d.charCodeAt(0)-0x06f0));
+            const q=raw.replace(/^\+/,'');
+            let first=null;
+            list.querySelectorAll('.b4-select-option').forEach(b=>{
+              const hay=String(b.dataset.q||'');
+              const hit=!q||hay.includes(q)||hay.replace(/\+/g,'').includes(q);
+              b.hidden=!hit;
+              if(hit&&!first&&!b.classList.contains('selected'))first=b;
+            });
+            if(first)list.scrollTop=Math.max(0,first.offsetTop-list.clientHeight/2+first.offsetHeight/2);
+          });
           setTimeout(()=>searchInput.focus(),30);
         }
       };
