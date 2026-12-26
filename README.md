@@ -8,6 +8,23 @@ A public exam site. Anyone with an account can build and run exams; anyone takin
 - **Takers need no account.** They open the exam link (`/e/<code>`), or paste the code on the home page, type their name and start. A taker record is created behind the scenes for the attempt so the one-device lock and results work.
 - **One admin role** (the site owner) manages accounts and sees everything.
 
+## Accounts and sign-in
+
+- Sign-up starts with the phone number. A 4-digit code goes to that number on WhatsApp; the code creates the account. Then the person picks a username (lowercase letters, digits, `_` and `-`, 3 to 32 characters, unique) and a password (8 characters or more). Email is optional.
+- Sign-in accepts the phone number, the username or the email, plus the password.
+- Forgot password sends a 4-digit code to the number on the account, then the change-password page asks for the new password twice.
+
+## WhatsApp sender
+
+All WhatsApp delivery sits behind `backend/src/whatsapp/provider.js`; nothing else in the app talks to a provider. Pick one with `WHATSAPP_PROVIDER`:
+
+- `stub` (default): codes are only written to the server log. Outside production the API also returns the code so the flow can be tested. Nothing is sent.
+- `baileys`: the unofficial WhatsApp Web client on a spare number (`backend/src/whatsapp/baileys.js`).
+  - Pairing is by code, not QR. On a fresh session the server asks WhatsApp for a pairing code for `WHATSAPP_PHONE` and prints it in the log: on that phone open WhatsApp, Settings, Linked devices, Link with phone number, and type the code.
+  - The session is stored in MySQL (`whatsapp_auth`), so a restart reconnects without pairing again.
+  - The connection is opened at start-up and retried automatically if it drops. A logged-out session is cleared and needs pairing again.
+  - If the session is not paired or the connection is down, the site keeps running: `GET /api/health` reports `whatsapp.connected`, and sign-up says the sender is not connected instead of pretending a code was sent.
+
 ## What the exam does
 
 - Builder: MCQ, True/False, Short and Long questions, points per question, optional start and end time, optional duration, autosaved draft.

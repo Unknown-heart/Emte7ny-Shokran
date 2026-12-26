@@ -278,7 +278,7 @@ function confirmAction(message,options={}){
 }
 const can=p=>{if(!S.me)return false;if(Number(S.me.is_super_admin)===1)return true;return (S.me.permissions||[]).includes(p)};
 const nav=[];
-const B4_ROUTE_PATHS={home:'/',join:'/join',exams:'/exam',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:logs':'/admin/logs','teacher:exam-logs':'/exam-logs'};
+const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:logs':'/admin/logs','teacher:exam-logs':'/exam-logs'};
 function b4PathForView(view){
   if(view==='join'&&S.joinCode)return '/e/'+String(S.joinCode).toUpperCase();
   if(['exam-fullscreen','exam-run','exam-locked','exam-unavailable','exam-result','exam-answers','exam-review'].includes(view)){
@@ -299,7 +299,7 @@ function b4ReadRoute(pathname){
 }
 
 function go(v){
-  const guestOk=['home','join','login','signup'].includes(v);
+  const guestOk=['home','join','login','signup','reset'].includes(v);
   if(!S.me&&!guestOk){loginModal();return}
   if(S.view==='exam-run'&&v!=='exam-run'&&isExamCameraCaptureActive())return;
   if(S.view==='exam-run'&&v!=='exam-run'&&!window.examExitAllowed)lockActiveExam('LEFT_EXAM');
@@ -1018,16 +1018,88 @@ async function beginTakerExam(event,examId){
   await startExam(examId,name);
 }
 
-function signupModal(){modal('<div class="modalhead"><h2>Create account</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="signup(event)"><label>Name<input id="signupName" autocomplete="name" required></label><label>Email<input id="signupEmail" type="email" required autocomplete="email"></label><label>WhatsApp number<input id="signupPhone" type="tel" required placeholder="+20 100 000 0000" autocomplete="tel"></label><label>Password<input id="signupPassword" type="password" required minlength="8" autocomplete="new-password"></label><button class="btn primary">Create account</button></form>')}
-
-async function signup(e){
-  e.preventDefault();
+function signupModal(){
+  window.b4Signup={step:1,phone:'',code:'',devCode:''};
+  signupStep();
+}
+function signupStep(){
+  const st=window.b4Signup||(window.b4Signup={step:1,phone:''});
+  const head='<div class="modalhead"><h2>'+(st.step===1?'Create account':'Almost there')+'</h2><button class="close" onclick="b4Close()">×</button></div>';
+  if(st.step===1){
+    modal(head+'<form class="form" onsubmit="signupSendCode(event)">'
+      +'<p class="muted">We send a 4-digit code to your WhatsApp number to verify it. Your account is created after the code.</p>'
+      +'<label>WhatsApp number<input id="signupPhone" type="tel" required placeholder="+20 100 000 0000" autocomplete="tel" value="'+esc(st.phone||'')+'"></label>'
+      +'<button class="btn primary">Send code</button></form>'
+      +'<button class="btn ghost" onclick="b4Close();loginModal()">I already have an account</button>');
+    return;
+  }
+  modal(head+'<form class="form" onsubmit="signupVerify(event)">'
+    +'<p class="muted">Code sent to <b>'+esc(st.phone)+'</b>'+(st.devCode?' · dev code: <b>'+esc(st.devCode)+'</b>':'')+'</p>'
+    +'<label>4-digit code<input id="signupCode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="one-time-code"></label>'
+    +'<label>Username<input id="signupUsername" required pattern="[a-z0-9_-]{3,32}" placeholder="lowercase letters, digits, _ or -" autocomplete="username"></label>'
+    +'<label>Password<input id="signupPassword" type="password" required minlength="8" autocomplete="new-password"></label>'
+    +'<label>Confirm password<input id="signupPassword2" type="password" required minlength="8" autocomplete="new-password"></label>'
+    +'<label>Name (optional)<input id="signupName" autocomplete="name"></label>'
+    +'<label>Email (optional)<input id="signupEmail" type="email" autocomplete="email"></label>'
+    +'<button class="btn primary">Create account</button>'
+    +'<button class="btn ghost" type="button" onclick="signupSendCode(event,true)">Send a new code</button></form>');
+}
+async function signupSendCode(e,again){
+  if(e&&e.preventDefault)e.preventDefault();
+  const st=window.b4Signup||(window.b4Signup={step:1});
+  const phone=$('#signupPhone')?$('#signupPhone').value.trim():(st.phone||'');
+  if(!phone){toast('Enter your WhatsApp number');return}
   try{
-    await api('/api/auth/signup',{method:'POST',body:JSON.stringify({email:$('#signupEmail').value.trim(),phone:$('#signupPhone').value.trim(),displayName:$('#signupName').value.trim(),password:$('#signupPassword').value})});
-    close(); await loadMe(); toast('Account created ✓'); go('exams');
-  }catch(x){ toast(x.message); }
+    const d=await api('/api/auth/signup/start',{method:'POST',body:JSON.stringify({phone})});
+    st.phone=phone; st.step=2; st.devCode=d.devCode||'';
+    signupStep();
+    toast(again?'New code sent':'Code sent on WhatsApp');
+  }catch(x){toast(x.message)}
+}
+async function signupVerify(e){
+  e.preventDefault();
+  const st=window.b4Signup||{};
+  const password=$('#signupPassword').value;
+  if(password!==$('#signupPassword2').value){toast('The two passwords do not match');return}
+  try{
+    await api('/api/auth/signup/verify',{method:'POST',body:JSON.stringify({
+      phone:st.phone,code:$('#signupCode').value.trim(),username:$('#signupUsername').value.trim().toLowerCase(),
+      password,displayName:$('#signupName').value.trim(),email:$('#signupEmail').value.trim()
+    })});
+    window.b4Signup=null; close(); await loadMe(); toast('Account created ✓'); go('exams');
+  }catch(x){toast(x.message)}
 }
 
+function resetV(){
+  return title('Reset password','Enter the code we send on WhatsApp, then choose a new password.')
+    +'<div class="grid c2"><article class="card"><form class="form" onsubmit="resetPassword(event)">'
+    +'<label>Phone, username or email<input id="resetLogin" required autocomplete="username"></label>'
+    +'<button class="btn ghost" type="button" onclick="sendResetCode()">Send code on WhatsApp</button>'
+    +'<label>4-digit code<input id="resetCode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="one-time-code"></label>'
+    +'<label>New password<input id="resetPassword1" type="password" required minlength="8" autocomplete="new-password"></label>'
+    +'<label>Confirm new password<input id="resetPassword2" type="password" required minlength="8" autocomplete="new-password"></label>'
+    +'<button class="btn primary">Change password</button>'
+    +'<button class="btn ghost" type="button" onclick="go(\'home\');loginModal()">Back to sign in</button>'
+    +'</form></article><article class="card"><h3>How it works</h3><p class="muted">The code goes to the WhatsApp number saved on the account. It is valid for a few minutes and can be used once. If you no longer have that number, ask the site admin to help.</p></article></div>';
+}
+async function sendResetCode(){
+  const login=$('#resetLogin').value.trim();
+  if(!login){toast('Enter your phone, username or email');return}
+  try{
+    const d=await api('/api/auth/password/forgot',{method:'POST',body:JSON.stringify({login})});
+    toast(d.devCode?('Code sent · dev code: '+d.devCode):'If that account exists, a code is on its way');
+  }catch(x){toast(x.message)}
+}
+async function resetPassword(e){
+  e.preventDefault();
+  const p1=$('#resetPassword1').value;
+  if(p1!==$('#resetPassword2').value){toast('The two passwords do not match');return}
+  try{
+    await api('/api/auth/password/reset',{method:'POST',body:JSON.stringify({phone:$('#resetLogin').value.trim(),code:$('#resetCode').value.trim(),password:p1,confirmPassword:p1})});
+    toast('Password changed. Sign in with the new one.');
+    go('home'); loginModal();
+  }catch(x){toast(x.message)}
+}
 
 function render(){
   window.b4SaveView?.(S.view);
@@ -1044,6 +1116,7 @@ function render(){
   morphHtml($('#nav'),buildNav());
   let html=v==='home'?(S.me?examsV():homeV())
     :v==='join'?joinV()
+    :v==='reset'?resetV()
     :v==='teacher:exam-logs'?title(S.lang==='ar'?'سجلات الامتحانات':'Exam Logs',S.lang==='ar'?'سجل أنشطة الامتحانات فقط.':'Exam-related activity only.')+'<div id="teacherExamLogsRoot"></div>'
     :v==='exams'?examsV()
     :v==='admin'?adminV()
@@ -1122,7 +1195,7 @@ async function loadExams(){
 
 
 async function login(e){e.preventDefault();try{await api('/api/auth/login',{method:'POST',body:JSON.stringify({login:$('#loginName').value.trim(),password:$('#loginPassword').value})});close();await loadMe();toast('Login successful ✓');if(S.pendingExamId)startExam(S.pendingExamId)}catch(x){toast(x.message)}}
-function loginModal(){modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Email or WhatsApp number<input id="loginName" required autocomplete="username"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="btn primary">'+t('login')+' →</button></form><button class="btn ghost" onclick="b4Close();signupModal()">Create account</button>')}
+function loginModal(){modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Phone, username or email<input id="loginName" required autocomplete="username"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="btn primary">'+t('login')+' →</button></form><button class="btn ghost" onclick="b4Close();go(\'reset\')">Forgot password?</button><button class="btn ghost" onclick="b4Close();signupModal()">Create account</button>')}
 
 
 

@@ -1,0 +1,87 @@
+// WhatsApp delivery seam.
+//
+// Nothing else in the app knows how a code reaches a phone. The only functions
+// anything outside this folder calls are sendVerificationCode(), whatsappStatus()
+// and startWhatsApp().
+//
+// Configuration
+//   WHATSAPP_PROVIDER     stub (default) | baileys | meta
+//   WHATSAPP_PHONE        E.164 number the sender uses, e.g. +201101891816
+//   WHATSAPP_AUTO_PAIR    default 1: request a pairing code when the session is new
+//   WHATSAPP_STUB_ECHO    default on outside production; the API then also returns
+//                         the code so local runs and tests can continue without a
+//                         real provider. Never enable in production.
+
+import * as baileys from './baileys.js';
+
+const PROVIDER = (process.env.WHATSAPP_PROVIDER || 'stub').toLowerCase();
+
+export function providerName() {
+  return PROVIDER;
+}
+
+export function isConfigured() {
+  if (PROVIDER === 'stub') return true;
+  if (PROVIDER === 'baileys') return Boolean(process.env.WHATSAPP_PHONE);
+  if (PROVIDER === 'meta') return Boolean(process.env.WHATSAPP_META_TOKEN && process.env.WHATSAPP_META_PHONE_ID);
+  return false;
+}
+
+// Local development and tests only.
+export function echoCodes() {
+  if (PROVIDER !== 'stub') return false;
+  if (process.env.NODE_ENV === 'production') return false;
+  return process.env.WHATSAPP_STUB_ECHO !== '0';
+}
+
+function messageFor(purpose, code) {
+  const minutes = Number(process.env.WHATSAPP_CODE_MINUTES || 10);
+  if (purpose === 'RESET') {
+    return `Exam Center: your password reset code is ${code}. It expires in ${minutes} minutes. If you did not ask for it, ignore this message.`;
+  }
+  return `Exam Center: your verification code is ${code}. It expires in ${minutes} minutes.`;
+}
+
+export function configureWhatsApp({ query }) {
+  baileys.configure({ query });
+}
+
+export async function startWhatsApp() {
+  if (PROVIDER !== 'baileys') return { started: false, provider: PROVIDER };
+  return baileys.start();
+}
+
+export function whatsappStatus() {
+  if (PROVIDER === 'stub') return { provider: 'stub', configured: true, connected: true, paired: true, phone: null, note: 'Stub sender: codes are logged, nothing leaves the machine.' };
+  if (PROVIDER === 'baileys') return baileys.status();
+  return { provider: PROVIDER, configured: isConfigured(), connected: false, paired: false, phone: null };
+}
+
+/**
+ * Send a verification code to a phone number.
+ * @param {{phone:string, code:string, purpose:'SIGNUP'|'RESET'}} input
+ * @returns {Promise<{ok:boolean, provider:string, error?:string, notConnected?:boolean}>}
+ */
+export async function sendVerificationCode({ phone, code, purpose }) {
+  const text = messageFor(purpose, code);
+
+  if (PROVIDER === 'stub') {
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`[whatsapp:stub] ${purpose} -> ${phone}: ${code}`);
+    }
+    return { ok: true, provider: 'stub' };
+  }
+
+  if (PROVIDER === 'baileys') {
+    return baileys.sendText(phone, text);
+  }
+
+  if (PROVIDER === 'meta') {
+    // Placeholder for the WhatsApp Cloud API.
+    // Expected wiring: POST https://graph.facebook.com/v21.0/<WHATSAPP_META_PHONE_ID>/messages
+    //   with WHATSAPP_META_TOKEN and a template approved for authentication codes.
+    return { ok: false, provider: 'meta', error: 'WhatsApp provider is not wired up yet' };
+  }
+
+  return { ok: false, provider: PROVIDER, error: 'Unknown WhatsApp provider' };
+}

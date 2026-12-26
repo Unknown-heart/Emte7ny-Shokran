@@ -4,6 +4,8 @@ import cors from 'cors';
 import session from 'express-session';
 import MySQLStoreFactory from 'express-mysql-session';
 import bcrypt from 'bcryptjs';
+import { sendVerificationCode, providerName, isConfigured, echoCodes, whatsappStatus, startWhatsApp, configureWhatsApp } from './whatsapp/provider.js';
+import * as whatsappBaileys from './whatsapp/baileys.js';
 import crypto from 'crypto';
 import mysql from 'mysql2/promise';
 import multer from 'multer';
@@ -299,6 +301,12 @@ const PERMISSION_DEFS = [
 ];
 
 async function ensurePermissionSchema() {
+  await q("CREATE TABLE IF NOT EXISTS whatsapp_auth(id VARCHAR(120) PRIMARY KEY,value LONGTEXT NOT NULL,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  await q("CREATE TABLE IF NOT EXISTS phone_verifications(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,phone VARCHAR(32) NOT NULL,purpose ENUM('SIGNUP','RESET') NOT NULL,code_hash VARCHAR(255) NOT NULL,attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,consumed_at DATETIME NULL,expires_at DATETIME NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,INDEX idx_phone_purpose(phone,purpose,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  for (const [column, definition] of [['username','VARCHAR(32) NULL UNIQUE'],['phone_verified','TINYINT(1) NOT NULL DEFAULT 0']]) {
+    const [exists] = await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND COLUMN_NAME=? LIMIT 1", [column]);
+    if (!exists.length) await q('ALTER TABLE users ADD COLUMN ' + column + ' ' + definition);
+  }
   await q("CREATE TABLE IF NOT EXISTS b4_account_link_tokens(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,token_hash CHAR(64) NOT NULL UNIQUE,expires_at DATETIME NOT NULL,used_at DATETIME NULL,created_by BIGINT UNSIGNED NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,FOREIGN KEY(created_by) REFERENCES users(id) ON DELETE CASCADE,INDEX idx_account_link_expiry(expires_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await q("CREATE TABLE IF NOT EXISTS exam_security_events(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,attempt_id BIGINT UNSIGNED NOT NULL,exam_id BIGINT UNSIGNED NOT NULL,user_id BIGINT UNSIGNED NOT NULL,event_type VARCHAR(40) NOT NULL,source VARCHAR(60) NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,INDEX idx_exam_security_attempt(attempt_id,event_type,created_at),INDEX idx_exam_security_exam(exam_id,created_at),FOREIGN KEY(attempt_id) REFERENCES exam_attempts(id) ON DELETE CASCADE,FOREIGN KEY(exam_id) REFERENCES exams(id) ON DELETE CASCADE,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await q("CREATE TABLE IF NOT EXISTS b4_exam_drafts(user_id BIGINT UNSIGNED PRIMARY KEY,draft_json LONGTEXT NOT NULL,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
@@ -432,7 +440,7 @@ const requireAnyPermission = permissions => async (req,res,next) => {
 
 async function userById(id) {
   const [r] = await q(
-    `SELECT id,email,display_name,role,is_super_admin,status
+    `SELECT id,email,phone,username,phone_verified,display_name,role,is_super_admin,status
      FROM users WHERE id=? LIMIT 1`,
     [id]
   );
@@ -463,7 +471,7 @@ app.get('/api/live/stream',requireAuth,async(req,res)=>{
 app.get('/api/health', async (req, res) => {
   try {
     await q('SELECT 1');
-    res.json({ ok: true, service: 'B4 backend', database: true });
+    res.json({ ok: true, service: 'Exam Center', database: true, whatsapp: whatsappStatus() });
   } catch (e) {
     console.error('Database health check failed:', e.message);
     res.status(500).json({ ok: false, database: false, error: 'Database connection failed' });
@@ -534,22 +542,177 @@ app.get('/api/auth/me', async (req, res) => {
   res.json({ user });
 });
 
-app.post('/api/auth/signup', async (req, res) => {
-  const email=String(req.body?.email||'').trim().toLowerCase();
-  const password=String(req.body?.password||'');
-  const displayName=String(req.body?.displayName||req.body?.name||'').trim()||email.split('@')[0];
-  const phone=normalizePhone(req.body?.phone);
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({error:'Enter a valid email address'});
-  if(password.length<8) return res.status(400).json({error:'Password must be at least 8 characters'});
-  if(!phone) return res.status(400).json({error:'Enter your WhatsApp number with the country code'});
-  try{
-    const [existing]=await q('SELECT id FROM users WHERE email=? OR phone=? LIMIT 1',[email,phone]);
-    if(existing[0]) return res.status(409).json({error:'An account with that email or number already exists'});
-    const [created]=await q("INSERT INTO users(email,phone,display_name,password_hash,role,status) VALUES(?,?,?,?,'CREATOR','ACTIVE')",[email,phone,displayName.slice(0,120),await bcrypt.hash(password,12)]);
-    req.session.userId=created.insertId; req.session.role='CREATOR'; req.session.sessionVersion=1;
-    await audit(req,'SIGNUP','user',created.insertId,{email});
-    res.json({ok:true,user:await userById(created.insertId)});
-  }catch(e){ console.error('Signup failed:',e.message); res.status(500).json({error:'Could not create the account'}); }
+const USERNAME_RE = /^[a-z0-9_-]{3,32}$/;
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const CODE_TTL_MINUTES = Number(process.env.WHATSAPP_CODE_MINUTES || 10);
+
+function normalizeUsername(value) {
+  return String(value || '').trim().toLowerCase();
+}
+function passwordProblem(password) {
+  const value = String(password || '');
+  if (value.length < 8) return 'Password must be at least 8 characters';
+  if (value.length > 200) return 'Password is too long';
+  return null;
+}
+async function recentCodeCount(phone, purpose, minutes) {
+  const [rows] = await q(
+    'SELECT COUNT(*) AS n FROM phone_verifications WHERE phone=? AND purpose=? AND created_at > DATE_SUB(NOW(), INTERVAL ? MINUTE)',
+    [phone, purpose, minutes]
+  );
+  return Number(rows[0]?.n || 0);
+}
+async function lastCodeAge(phone, purpose) {
+  const [rows] = await q(
+    'SELECT TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age FROM phone_verifications WHERE phone=? AND purpose=? ORDER BY id DESC LIMIT 1',
+    [phone, purpose]
+  );
+  return rows[0] ? Number(rows[0].age) : null;
+}
+async function issueCode(phone, purpose) {
+  const age = await lastCodeAge(phone, purpose);
+  if (age !== null && age < 45) {
+    return { ok: false, status: 429, error: `Wait ${45 - age} seconds before asking for another code` };
+  }
+  if ((await recentCodeCount(phone, purpose, 60)) >= 6) {
+    return { ok: false, status: 429, error: 'Too many codes for this number. Try again in an hour.' };
+  }
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  await q(
+    'INSERT INTO phone_verifications(phone,purpose,code_hash,expires_at) VALUES(?,?,?,DATE_ADD(NOW(), INTERVAL ? MINUTE))',
+    [phone, purpose, await bcrypt.hash(code, 10), CODE_TTL_MINUTES]
+  );
+  const sent = await sendVerificationCode({ phone, code, purpose });
+  if (!sent.ok) {
+    console.error('WhatsApp send failed:', sent.provider, sent.error);
+    if (sent.notConnected) {
+      return { ok: false, status: 503, error: 'The WhatsApp sender is not connected yet, so codes cannot be sent. The site owner has to pair it once.' };
+    }
+    return { ok: false, status: 503, error: 'Could not send the code right now. Try again in a moment.' };
+  }
+  return { ok: true, code };
+}
+// Checks a code and counts the attempt, but does not spend it: the caller burns it
+// only once the rest of the request is going to succeed.
+async function checkCode(phone, purpose, code) {
+  const [rows] = await q(
+    'SELECT id,code_hash,attempts,expires_at,consumed_at FROM phone_verifications WHERE phone=? AND purpose=? ORDER BY id DESC LIMIT 1',
+    [phone, purpose]
+  );
+  const row = rows[0];
+  if (!row || row.consumed_at) return { ok: false, error: 'Request a new code' };
+  if (new Date(row.expires_at).getTime() < Date.now()) return { ok: false, error: 'That code has expired. Request a new one.' };
+  if (Number(row.attempts) >= 5) return { ok: false, error: 'Too many attempts on that code. Request a new one.' };
+  const matches = await bcrypt.compare(String(code || ''), row.code_hash);
+  await q('UPDATE phone_verifications SET attempts=attempts+1 WHERE id=?', [row.id]);
+  if (!matches) return { ok: false, error: 'That code is not correct' };
+  return { ok: true, id: row.id };
+}
+async function burnCode(id) {
+  await q('UPDATE phone_verifications SET consumed_at=NOW() WHERE id=?', [id]);
+}
+function codePayload(code) {
+  const body = { ok: true, expiresInMinutes: CODE_TTL_MINUTES };
+  if (echoCodes()) body.devCode = code;
+  return body;
+}
+
+// Step 1 of sign-up: phone in, code out.
+app.post('/api/auth/signup/start', async (req, res) => {
+  const phone = normalizePhone(req.body?.phone);
+  if (!phone) return res.status(400).json({ error: 'Enter your WhatsApp number with the country code' });
+  try {
+    const [existing] = await q('SELECT id FROM users WHERE phone=? LIMIT 1', [phone]);
+    if (existing[0]) return res.status(409).json({ error: 'That number already has an account. Sign in instead.' });
+    const issued = await issueCode(phone, 'SIGNUP');
+    if (!issued.ok) return res.status(issued.status || 400).json({ error: issued.error });
+    res.json(codePayload(issued.code));
+  } catch (e) {
+    console.error('Signup start failed:', e.message);
+    res.status(500).json({ error: 'Could not send the code' });
+  }
+});
+
+// Step 2 of sign-up: code plus username and password create the account.
+app.post('/api/auth/signup/verify', async (req, res) => {
+  const phone = normalizePhone(req.body?.phone);
+  const username = normalizeUsername(req.body?.username);
+  const password = String(req.body?.password || '');
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const displayName = String(req.body?.displayName || req.body?.name || '').trim() || username;
+  if (!phone) return res.status(400).json({ error: 'Enter your WhatsApp number with the country code' });
+  if (!USERNAME_RE.test(username)) return res.status(400).json({ error: 'Username: 3 to 32 characters, lowercase English letters, digits, underscore or hyphen only' });
+  const pwProblem = passwordProblem(password);
+  if (pwProblem) return res.status(400).json({ error: pwProblem });
+  if (email && !EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address or leave it empty' });
+  try {
+    const verified = await checkCode(phone, 'SIGNUP', req.body?.code);
+    if (!verified.ok) return res.status(400).json({ error: verified.error });
+    const [clash] = await q(
+      'SELECT id FROM users WHERE username=? OR (email IS NOT NULL AND email=?) OR phone=? LIMIT 1',
+      [username, email || null, phone]
+    );
+    if (clash[0]) return res.status(409).json({ error: 'That username, email or number is already taken' });
+    await burnCode(verified.id);
+    const [created] = await q(
+      "INSERT INTO users(email,phone,username,phone_verified,display_name,password_hash,role,status) VALUES(?,?,?,1,?,?,'CREATOR','ACTIVE')",
+      [email || null, phone, username, displayName.slice(0, 120), await bcrypt.hash(password, 12)]
+    );
+    req.session.userId = created.insertId;
+    req.session.role = 'CREATOR';
+    req.session.sessionVersion = 1;
+    await audit(req, 'SIGNUP', 'user', created.insertId, { username, phone });
+    res.json({ ok: true, user: await userById(created.insertId) });
+  } catch (e) {
+    console.error('Signup verify failed:', e.message);
+    res.status(500).json({ error: 'Could not create the account' });
+  }
+});
+
+// Forgot password: 4-digit code to the number on the account.
+app.post('/api/auth/password/forgot', async (req, res) => {
+  const raw = String(req.body?.login || req.body?.phone || req.body?.email || '').trim();
+  const phone = normalizePhone(raw);
+  const username = normalizeUsername(raw);
+  const email = raw.toLowerCase();
+  try {
+    const [rows] = await q(
+      `SELECT id,phone FROM users WHERE (phone=? OR username=? OR (email IS NOT NULL AND email=?)) AND role<>'TAKER' LIMIT 1`,
+      [phone || '', username, email]
+    );
+    const user = rows[0];
+    if (!user || !user.phone) return res.json({ ok: true });
+    const issued = await issueCode(user.phone, 'RESET');
+    if (!issued.ok) return res.status(issued.status || 400).json({ error: issued.error });
+    res.json(codePayload(issued.code));
+  } catch (e) {
+    console.error('Forgot password failed:', e.message);
+    res.status(500).json({ error: 'Could not send the code' });
+  }
+});
+
+// Change password with the code from the message.
+app.post('/api/auth/password/reset', async (req, res) => {
+  const phone = normalizePhone(req.body?.phone || req.body?.login);
+  const password = String(req.body?.password || req.body?.newPassword || '');
+  const confirm = req.body?.confirmPassword == null ? password : String(req.body.confirmPassword);
+  if (!phone) return res.status(400).json({ error: 'Enter the WhatsApp number on the account' });
+  const pwProblem = passwordProblem(password);
+  if (pwProblem) return res.status(400).json({ error: pwProblem });
+  if (password !== confirm) return res.status(400).json({ error: 'The two passwords do not match' });
+  try {
+    const verified = await checkCode(phone, 'RESET', req.body?.code);
+    if (!verified.ok) return res.status(400).json({ error: verified.error });
+    const [rows] = await q("SELECT id FROM users WHERE phone=? AND role<>'TAKER' LIMIT 1", [phone]);
+    if (!rows[0]) return res.status(400).json({ error: 'No account uses that number' });
+    await burnCode(verified.id);
+    await q('UPDATE users SET password_hash=?,session_version=session_version+1 WHERE id=?', [await bcrypt.hash(password, 12), rows[0].id]);
+    await q('INSERT INTO security_logs(actor_user_id,action,details) VALUES(?,?,?)', [rows[0].id, 'PASSWORD_RESET', 'Password reset with a WhatsApp code']);
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Password reset failed:', e.message);
+    res.status(500).json({ error: 'Could not change the password' });
+  }
 });
 
 app.post('/api/auth/login', async (req, res) => {
@@ -558,12 +721,12 @@ app.post('/api/auth/login', async (req, res) => {
   const phone=normalizePhone(rawLogin);
   const { password } = req.body || {};
   const [rows] = await q(
-    `SELECT * FROM users WHERE (LOWER(email)=? OR phone=?) AND status='ACTIVE' LIMIT 1`,
-    [login, phone||'']
+    `SELECT * FROM users WHERE (phone=? OR username=? OR (email IS NOT NULL AND LOWER(email)=?)) AND status='ACTIVE' LIMIT 1`,
+    [phone||'', login, login]
   );
   const u = rows[0];
   if (!u || !(await bcrypt.compare(password || '', u.password_hash))) {
-    return res.status(401).json({ error: 'Invalid email or password' });
+    return res.status(401).json({ error: 'Wrong number, username, email or password' });
   }
   req.session.userId = u.id;
   req.session.role = u.role;
@@ -1254,8 +1417,18 @@ app.get('/api/exams/:id/answers',requireAuth,async(req,res)=>{
 
 
 /* ===== B4 RESET / ACCOUNTS / ATTENDANCE / BADGES / DEVELOPERS / TEACHER CHAT ===== */
+app.get('/api/admin/whatsapp',requireSuperAdmin,async(req,res)=>{
+  res.json({whatsapp:whatsappStatus()});
+});
+app.post('/api/admin/whatsapp/pair',requireSuperAdmin,async(req,res)=>{
+  try{
+    const out=await whatsappBaileys.pairNow();
+    res.json({ok:Boolean(out.ok),pairingCode:out.pairingCode||null,error:out.error||null,whatsapp:whatsappStatus()});
+  }catch(e){res.status(500).json({error:'Could not start pairing'});}
+});
+
 app.get('/api/admin/accounts',requireSuperAdmin,async(req,res)=>{
-  const [rows]=await q(`SELECT u.id,u.email,u.display_name,u.role,u.is_super_admin,u.status,u.created_at,
+  const [rows]=await q(`SELECT u.id,u.email,u.phone,u.username,u.phone_verified,u.display_name,u.role,u.is_super_admin,u.status,u.created_at,
     NULL identity_code
     FROM users u WHERE u.role IN ('CREATOR','ADMIN')
     ORDER BY u.created_at DESC`);
@@ -1319,4 +1492,9 @@ app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
   res.sendFile(path.join(frontendPath, 'index.html'));
 });
 
-ensurePermissionSchema().then(()=>migratePushDefaultOff()).then(()=>app.listen(PORT,()=>{console.log('B4 Exams backend + frontend listening on '+PORT)})).catch(e=>{console.error('Startup schema/migration failed:',e);process.exit(1)});
+configureWhatsApp({ query: q });
+ensurePermissionSchema().then(()=>migratePushDefaultOff()).then(()=>app.listen(PORT,()=>{
+  console.log('Exam Center backend + frontend listening on '+PORT);
+  console.log('WhatsApp provider: '+providerName()+(isConfigured()?'':' (not configured)'));
+  startWhatsApp().catch(e=>console.error('[whatsapp] start failed:',e.message));
+})).catch(e=>{console.error('Startup schema/migration failed:',e);process.exit(1)});
