@@ -4976,3 +4976,22 @@ header .search{display:none!important}
 .suggestion-state.done{background:color-mix(in srgb,#0f8a4d 13%,transparent);color:#0f8a4d}
 [data-theme="dark"] .suggestion-state.done,.dark .suggestion-state.done{color:#34d399}
 [data-theme="dark"] .suggestion-state.reviewed,.dark .suggestion-state.reviewed{color:#fbbf24}
+
+/* ===== Admin accounts on a phone: one stacked card per account ===== */
+@media(max-width:700px){
+  .admin-accounts{display:block}
+  .admin-accounts thead{display:none}
+  .admin-accounts tbody{display:block}
+  .admin-accounts tr{display:block;border:1px solid var(--line);border-radius:16px;background:var(--s2);padding:13px 14px;margin:0 0 11px}
+  .admin-accounts tr:last-child{margin-bottom:0}
+  .admin-accounts td,.admin-accounts td.hide-sm{display:block;width:auto;border:0;padding:5px 0;white-space:normal;overflow-wrap:anywhere}
+  .admin-accounts td[data-label]::before{content:attr(data-label);display:block;font-size:9px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:var(--m);margin-bottom:3px}
+  .admin-accounts td.acc-main{padding:0 0 6px}
+  .admin-accounts td.acc-main::before{display:none}
+  .admin-accounts td.acc-main b{font-size:14px}
+  .admin-accounts .acc-mail{margin-top:6px;gap:7px;flex-wrap:wrap}
+  .admin-accounts .admin-row-actions{flex-direction:row;flex-wrap:wrap;margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
+  .admin-accounts .admin-row-actions .btn{flex:1 1 auto;width:auto;padding:9px 10px;font-size:10.5px;text-align:center}
+  .suggestion-admin-card .actions-row{gap:7px}
+  .suggestion-admin-card .actions-row .btn{flex:1 1 auto}
+}

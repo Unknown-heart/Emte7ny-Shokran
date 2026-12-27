@@ -773,7 +773,7 @@ function confirmAction(message,options={}){
 }
 const can=p=>{if(!S.me)return false;if(Number(S.me.is_super_admin)===1)return true;return (S.me.permissions||[]).includes(p)};
 const nav=[];
-const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',results:'/results',reportBug:'/report-bug',suggestions:'/suggestions',developers:'/developers',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:developers':'/admin/developers','admin:whatsapp':'/admin/whatsapp','teacher:exam-logs':'/exam-logs'};
+const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',results:'/results',reportBug:'/report-bug',suggestions:'/suggestions',developers:'/developers',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:suggestions':'/admin/suggestions','admin:developers':'/admin/developers','admin:whatsapp':'/admin/whatsapp','teacher:exam-logs':'/exam-logs'};
 function b4PathForView(view){
   if(view==='join'&&S.joinCode)return '/e/'+String(S.joinCode).toUpperCase();
   if(['exam-fullscreen','exam-run','exam-locked','exam-unavailable','exam-result','exam-answers','exam-review','exam-preview'].includes(view)){
@@ -1496,7 +1496,7 @@ if(!window.__b4OutboxOnlineBound){
   window.__b4OutboxOnlineBound=true;
   }
 
-const ADMIN_TABS=[['admin','Overview','نظرة عامة'],['admin:accounts','Accounts','الحسابات'],['admin:exams','Exams','الامتحانات'],['admin:submissions','Submissions','التسليمات'],['admin:reports','Reports','البلاغات'],['admin:developers','Developers','المطورون'],['admin:activity','Activity','النشاط'],['admin:whatsapp','WhatsApp','WhatsApp']];
+const ADMIN_TABS=[['admin','Overview','نظرة عامة'],['admin:accounts','Accounts','الحسابات'],['admin:exams','Exams','الامتحانات'],['admin:submissions','Submissions','التسليمات'],['admin:reports','Reports','البلاغات'],['admin:suggestions','Suggestions','الاقتراحات'],['admin:developers','Developers','المطورون'],['admin:activity','Activity','النشاط'],['admin:whatsapp','WhatsApp','WhatsApp']];
 function adminTabs(active){
   return '<div class="admin-tabs">'+ADMIN_TABS.map(([v,l,a])=>'<button class="admin-tab'+(v===active?' active':'')+'" onclick="go(\''+v+'\')">'+(S.lang==='ar'?(a||l):l)+'</button>').join('')+'</div>';
 }
@@ -2925,7 +2925,7 @@ function render(){
 
 function adminPage(p){
   if(!isAdminAccount())return title('Admin center','This page is for admins only.')+adminEmpty('Ask the owner of the site to make your account an admin.');
-  const pages={accounts:['Accounts','Every creator and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],developers:['Developers','The people behind the site, shown on the Developers page.'],activity:['Activity','What happened on the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
+  const pages={accounts:['Accounts','Every creator and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],suggestions:['Suggestions','Ideas people sent from the Suggestions page.'],developers:['Developers','The people behind the site, shown on the Developers page.'],activity:['Activity','What happened on the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
   const meta=pages[p]||['Admin center',''];
   return title(meta[0],meta[1])+adminTabs('admin:'+p)+'<div id="adminRoot"><div class="card empty">Loading…</div></div>';
 }
@@ -3251,6 +3251,7 @@ function adminLoad(p){
   if(p==='exams')return adminExams();
   if(p==='submissions')return adminSubmissions();
   if(p==='reports')return adminReports();
+  if(p==='suggestions')return adminSuggestions();
   if(p==='developers')return adminDevelopers();
   if(p==='activity')return adminActivity();
   if(p==='whatsapp')return adminWhatsapp();
@@ -3352,6 +3353,30 @@ async function deleteReport(id){
 async function setReportStatus(id,status){
   const ar=S.lang==='ar';
   try{await api('/api/admin/reports/'+id+'/status',{method:'PATCH',body:JSON.stringify({status})});toast(ar?'تم تحديث البلاغ ✓':'Report updated ✓');adminReports()}catch(e){toast(e.message||'Could not update the report')}
+}
+// Suggestions arrive from the Suggestions page. Same shape as the reports list:
+// who sent it, when, what they wrote, and three buttons to move it along.
+async function adminSuggestions(){
+  const r=$('#adminRoot');if(!r)return;
+  const ar=S.lang==='ar';
+  const badge=(label,tone)=>'<span class="badge '+(tone||'')+'">'+esc(label)+'</span>';
+  try{
+    const d=await api('/api/admin/suggestions',{cache:'no-store'});
+    const rows=d.suggestions||[];
+    const tone=st=>{const v=String(st||'OPEN').toUpperCase();return v==='DONE'?'good':(v==='REVIEWED'?'warn':'')};
+    r.innerHTML='<div class="admin-summary"><b>'+rows.length+'</b> <span class="muted">'+(ar?'اقتراح':'suggestions')+'</span></div>'+
+      (rows.length?rows.map(x=>'<article class="card report-admin-card suggestion-admin-card"><div class="report-admin-head"><div><b>'+esc(x.author_name||'—')+'</b><small class="muted"> '+esc(adminDate(x.created_at))+(x.author_role?' · '+esc(x.author_role):'')+'</small></div>'+badge(suggestionStateLabel(x.status,ar),tone(x.status))+'</div><p class="report-admin-body">'+esc(x.body||'')+'</p><div class="actions-row"><button class="btn ghost" onclick="setSuggestionStatus('+Number(x.id)+',\'OPEN\')">'+(ar?'جديد':'New')+'</button><button class="btn ghost" onclick="setSuggestionStatus('+Number(x.id)+',\'REVIEWED\')">'+(ar?'اتشاف':'Seen')+'</button><button class="btn primary" onclick="setSuggestionStatus('+Number(x.id)+',\'DONE\')">'+(ar?'تم':'Done')+'</button><button class="btn danger" onclick="deleteSuggestion('+Number(x.id)+')">'+(ar?'حذف':'Delete')+'</button></div></article>').join(''):'<div class="card empty">'+(ar?'مفيش اقتراحات لسه.':'No suggestions yet.')+'</div>');
+  }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||(ar?'مش قادر أجيب الاقتراحات':'Could not load suggestions'))+'</div>'}
+}
+async function setSuggestionStatus(id,status){
+  const ar=S.lang==='ar';
+  try{await api('/api/admin/suggestions/'+Number(id),{method:'PATCH',body:JSON.stringify({status})});toast(ar?'تم تحديث الاقتراح ✓':'Suggestion updated ✓');adminSuggestions()}catch(e){toast(e.message||'Could not update the suggestion')}
+}
+async function deleteSuggestion(id){
+  const ar=S.lang==='ar';
+  const ok=await confirmAction(ar?'تحذف الاقتراح ده؟':'Delete this suggestion?',{title:ar?'حذف':'Delete',confirmText:ar?'حذف':'Delete'});
+  if(!ok)return;
+  try{await api('/api/admin/suggestions/'+Number(id),{method:'DELETE'});toast(ar?'تم الحذف':'Suggestion deleted');adminSuggestions()}catch(e){toast(e.message||'Could not delete the suggestion')}
 }
 async function adminWhatsapp(){
   const r=$('#adminRoot');if(!r)return;
@@ -3547,13 +3572,21 @@ async function loadAccounts(options={}){
     if(v==='SUSPENDED')return ar?'موقوف':'Suspended';
     return value||'—';
   };
+  // Role and status are two different columns now, so the role says what the
+  // account is (Creator / Admin), not whether it is active.
+  const roleText=value=>{
+    const v=String(value||'').toUpperCase();
+    if(v==='ADMIN')return ar?'مشرف':'Admin';
+    if(v==='TAKER')return ar?'طالب':'Student';
+    return ar?'منشئ':'Creator';
+  };
   try{
     const d=await api('/api/admin/accounts');
     const accounts=d.accounts||[];
     S.accounts=accounts;
     const head=(ar?'الحساب':'Account');
     r.innerHTML='<div class="admin-summary"><b>'+accounts.length+'</b> <span class="muted">'+(ar?'حساب':'accounts')+'</span></div>'+
-      '<div class="card tablewrap"><table class="table admin-table"><thead><tr>'
+      '<div class="card tablewrap"><table class="table admin-table admin-accounts"><thead><tr>'
       +'<th>'+head+'</th>'
       +'<th class="hide-sm">'+(ar?'الموبايل':'Phone')+'</th>'
       +'<th>'+(ar?'الدور':'Role')+'</th>'
@@ -3565,13 +3598,13 @@ async function loadAccounts(options={}){
             +(Number(a.email_verified)===1?badge(ar?'موثّق':'Verified','ok'):badge(ar?'غير موثّق':'Not Verified','warn'))+'</div>'
           :'<div class="acc-mail"><span class="muted">'+(ar?'مفيش إيميل':'No email')+'</span></div>';
         return '<tr>'
-          +'<td><b>'+esc(a.display_name||a.username||'Unnamed')+'</b>'
+          +'<td class="acc-main" data-label="'+esc(head)+'"><b>'+esc(a.display_name||a.username||'Unnamed')+'</b>'
             +'<small class="muted"> '+(a.username?'@'+esc(a.username):(ar?'من غير يوزر':'no username'))+'</small>'
             +mail+'</td>'
-          +'<td dir="ltr" class="hide-sm">'+esc(a.phone||'—')+'</td>'
-          +'<td><span class="badge '+(Number(a.is_super_admin)===1||String(a.role)==='ADMIN'?'good':'')+'">'+esc(Number(a.is_super_admin)===1?'ADMIN':roleLabel(a.role||'CREATOR'))+'</span></td>'
-          +'<td class="hide-sm">'+esc(statusText(a.status))+'</td>'
-          +'<td class="muted hide-sm">'+esc(adminDate(a.created_at))+'</td>'
+          +'<td dir="ltr" class="hide-sm" data-label="'+esc(ar?'الموبايل':'Phone')+'">'+esc(a.phone||'—')+'</td>'
+          +'<td data-label="'+esc(ar?'الدور':'Role')+'"><span class="badge '+(Number(a.is_super_admin)===1||String(a.role)==='ADMIN'?'good':'')+'">'+esc(Number(a.is_super_admin)===1?'ADMIN':roleText(a.role||'CREATOR'))+'</span></td>'
+          +'<td class="hide-sm" data-label="'+esc(ar?'الحالة':'Status')+'">'+esc(statusText(a.status))+'</td>'
+          +'<td class="muted hide-sm" data-label="'+esc(ar?'تاريخ التسجيل':'Joined')+'">'+esc(adminDate(a.created_at))+'</td>'
           +'<td class="admin-row-actions"><button class="btn ghost" onclick="resetAccount('+Number(a.id)+')">'+(ar?'تغيير كلمة السر':'Reset password')+'</button>'
           +'<button class="btn ghost" onclick="endSession('+Number(a.id)+')">'+(ar?'إنهاء الجلسة':'End session')+'</button>'
           +'<button class="btn danger" onclick="deleteAccount('+Number(a.id)+')">'+(ar?'حذف':'Delete')+'</button></td></tr>';
@@ -4468,7 +4501,7 @@ function setupMobileDockAutoHide(){
 
 window.addEventListener('beforeunload',()=>clearInterval(window.examTimer));
 document.addEventListener('DOMContentLoaded',async()=>{
-handleGoogleResult();handleResetLink();const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:developers','admin:whatsapp','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
+handleGoogleResult();handleResetLink();const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:suggestions','admin:developers','admin:whatsapp','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
 // Establish the current page as the starting point, then restore prior in-app views on browser Back.
 history.replaceState({...(history.state||{}),b4View:S.view},'',location.href);
 window.addEventListener('popstate',event=>{
@@ -4967,7 +5000,7 @@ setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme()
 (function(){
   const viewKey='b4:current-view';
   const scrollKey='b4:scroll:'+location.pathname+location.search;
-  const valid=new Set(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:developers','admin:whatsapp','teacher:exam-logs']);
+  const valid=new Set(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:suggestions','admin:developers','admin:whatsapp','teacher:exam-logs']);
   window.b4RestoreView=()=>{try{const saved=sessionStorage.getItem(viewKey);if(saved&&valid.has(saved))return saved}catch(_){}return null};
   window.b4SaveView=view=>{try{if(valid.has(view))sessionStorage.setItem(viewKey,view)}catch(_){}};
   let savedY=null;try{const y=sessionStorage.getItem(scrollKey);if(y!==null)savedY=Number(y)}catch(_){}

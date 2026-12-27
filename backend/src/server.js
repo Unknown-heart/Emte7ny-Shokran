@@ -2724,6 +2724,28 @@ app.get('/api/admin/suggestions',requireSuperAdmin,async(req,res)=>{
   const [rows]=await q('SELECT id,user_id,author_name,author_role,body,status,created_at FROM suggestions ORDER BY created_at DESC LIMIT 200');
   res.json({suggestions:rows});
 });
+app.patch('/api/admin/suggestions/:id',requireSuperAdmin,async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'Invalid suggestion'});
+  const status=String(req.body?.status||'').toUpperCase();
+  if(!['OPEN','REVIEWED','DONE'].includes(status))return res.status(400).json({error:'Unknown state'});
+  try{
+    const [rows]=await q('SELECT id FROM suggestions WHERE id=? LIMIT 1',[id]);
+    if(!rows[0])return res.status(404).json({error:'Suggestion not found'});
+    await q('UPDATE suggestions SET status=? WHERE id=?',[status,id]);
+    await audit(req,'SUGGESTION_STATUS','suggestion',id,{status});
+    res.json({ok:true,id,status});
+  }catch(e){console.error('Suggestion update failed:',e.message);res.status(500).json({error:'Could not update the suggestion'})}
+});
+app.delete('/api/admin/suggestions/:id',requireSuperAdmin,async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'Invalid suggestion'});
+  try{
+    await q('DELETE FROM suggestions WHERE id=?',[id]);
+    await audit(req,'SUGGESTION_DELETED','suggestion',id,{});
+    res.json({ok:true});
+  }catch(e){console.error('Suggestion delete failed:',e.message);res.status(500).json({error:'Could not delete the suggestion'})}
+});
 
 app.get('/api/admin/reports/:reportId/files/:fileId',requireSuperAdmin,async(req,res)=>{
   const reportId=Number(req.params.reportId),fileId=Number(req.params.fileId);
