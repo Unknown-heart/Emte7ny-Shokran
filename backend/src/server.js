@@ -1301,13 +1301,13 @@ function examQrArt(link){
   const R=N*0.16;                 // clear circle around the mark, in modules
   const H=R*1.55;                 // mark height, comfortably inside that circle
   const MW=H*630/850;             // the icon art is 630 wide by 850 tall
-  const cx=Q+N/2, cy=Q+N/2;
+  const cx=PAD+Q+N/2, cy=PAD+Q+N/2;   // centre of the symbol, in the panel's units
   const ix=cx-MW/2, iy=cy-H/2, sc=H/850;
   const n=v=>Math.round(v*1000)/1000;
   // Nothing is drawn inside the circle: it is the mark's reserved place, so the
   // mark never covers a module and the cut-out edge is a clean circle.
   const inMark=(r,c)=>{
-    const dx=(c+Q+0.5)-cx, dy=(r+Q+0.5)-cy;
+    const dx=(c+Q+PAD+0.5)-cx, dy=(r+Q+PAD+0.5)-cy;
     return Math.sqrt(dx*dx+dy*dy)<R+0.5;
   };
   const dark=(r,c)=>!!qr.modules.get(r,c);
@@ -1318,7 +1318,7 @@ function examQrArt(link){
       if(!dark(r,c)||inMark(r,c)){c++;continue}
       let len=1;
       while(c+len<N&&dark(r,c+len)&&!inMark(r,c+len))len++;
-      runs.push('<rect x="'+(c+Q)+'" y="'+(r+Q)+'" width="'+len+'" height="1" rx="0.17"/>');
+      runs.push('<rect x="'+(c+Q+PAD)+'" y="'+(r+Q+PAD)+'" width="'+len+'" height="1" rx="0.17"/>');
       c+=len;
     }
   }
