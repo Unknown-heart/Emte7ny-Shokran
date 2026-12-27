@@ -79,44 +79,151 @@ export async function sendMail({ to, subject, html, text }) {
   }
 }
 
-// Plain, light HTML: SendLib relays through a personal Gmail account, and a
-// short message with one link lands in the inbox far more reliably than a
-// designed template.
-function wrap(title, lines) {
-  return '<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.65;color:#1b1725">'
-    + '<p style="font-size:17px;font-weight:700;margin:0 0 14px">' + title + '</p>'
-    + lines.join('')
-    + '<p style="color:#8a8794;font-size:12px;margin-top:26px">امتحني شكرا</p>'
-    + '</div>';
-}
-function p(text) {
-  return '<p style="margin:0 0 12px">' + text + '</p>';
+// One dark card, the same in every mail client: no <style> block and no
+// JavaScript, because Gmail drops both. Everything is a table with inline
+// styles, the width is capped at 460px, and the only image is the site icon at
+// an absolute URL.
+const T = {
+  page: '#0b0812',
+  card: '#141019',
+  line: '#2a2433',
+  title: '#f7f5fb',
+  text: '#a9a3b8',
+  quiet: '#8f89a0',
+  eyebrow: '#a855f7',
+  code: '#c084fc',
+  panel: '#1d1727',
+  panelLine: '#332b40',
+  button: '#7c3aed'
+};
+const FONT = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const MONO = "'Courier New',Courier,ui-monospace,Menlo,Consolas,monospace";
+
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
-export function codeEmail({ code, minutes, purpose, ar }) {
-  const subject = purpose === 'RESET'
+function emailLayout({ eyebrow, heading, greeting, intro, code, cta, note, ignore, footer, preheader }) {
+  const site = mailOrigin();
+  const logo = site + '/assets/icon-1024.png';
+  return '<!doctype html><html><head><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<meta name="color-scheme" content="dark light">'
+    + '<title>' + esc(heading) + '</title></head>'
+    + '<body style="margin:0;padding:0;background:' + T.page + '">'
+    + '<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:' + T.page + '">' + esc(preheader || heading) + '</div>'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:' + T.page + '">'
+    + '<tr><td align="center" style="padding:28px 12px">'
+    + '<table role="presentation" width="460" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:460px;background:' + T.card + ';border:1px solid ' + T.line + ';border-radius:28px">'
+    + '<tr><td align="center" style="padding:34px 26px 30px;font-family:' + FONT + '">'
+    + '<img src="' + logo + '" width="72" height="72" alt="امتحني شكرا" style="display:block;width:72px;height:72px;border:0;border-radius:20px;margin:0 auto 18px">'
+    + '<div style="font-size:11.5px;font-weight:800;letter-spacing:2.4px;text-transform:uppercase;color:' + T.eyebrow + ';margin:0 0 10px;font-family:' + FONT + '">' + eyebrow + '</div>'
+    + '<h1 style="margin:0 0 18px;font-size:27px;line-height:1.25;font-weight:800;color:' + T.title + ';font-family:' + FONT + '">' + heading + '</h1>'
+    + (greeting ? '<p style="margin:0 0 10px;font-size:15px;line-height:1.6;color:' + T.text + ';font-family:' + FONT + '">' + greeting + '</p>' : '')
+    + '<p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:' + T.text + ';font-family:' + FONT + '">' + intro + '</p>'
+    + (code
+      ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px">'
+        + '<tr><td align="center" style="background:' + T.panel + ';border:1px solid ' + T.panelLine + ';border-radius:18px;padding:20px 10px">'
+        + '<div style="font-family:' + MONO + ';font-size:36px;line-height:1.2;font-weight:700;letter-spacing:11px;color:' + T.code + ';text-indent:11px">' + esc(code) + '</div>'
+        + '</td></tr></table>'
+      : '')
+    + (cta
+      ? '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 22px"><tr>'
+        + '<td align="center" style="background:' + T.button + ';border-radius:14px">'
+        + '<a href="' + esc(cta.href) + '" style="display:inline-block;padding:14px 26px;font-size:15px;font-weight:800;color:#ffffff;text-decoration:none;font-family:' + FONT + '">' + cta.label + '</a>'
+        + '</td></tr></table>'
+      : '')
+    + (note ? '<p style="margin:0 0 10px;font-size:13.5px;line-height:1.6;color:' + T.text + ';font-family:' + FONT + '">' + note + '</p>' : '')
+    + (ignore ? '<p style="margin:0;font-size:13.5px;line-height:1.6;color:' + T.quiet + ';font-family:' + FONT + '">' + ignore + '</p>' : '')
+    + '<div style="height:1px;background:' + T.line + ';margin:24px 0 16px;font-size:0;line-height:0">&nbsp;</div>'
+    + '<p style="margin:0;font-size:12px;line-height:1.6;color:#7d7791;font-family:' + FONT + '">' + footer + '</p>'
+    + '</td></tr></table>'
+    + '</td></tr></table></body></html>';
+}
+
+function brandFooter(ar) {
+  return ar
+    ? 'امتحني شكرا &middot; منصة الامتحانات'
+    : 'Emte7ny Shokran &middot; Online exams';
+}
+function brandName(ar) {
+  return ar ? 'امتحني شكرا' : 'Emte7ny Shokran';
+}
+function eyebrowLine(ar) {
+  return ar ? 'امتحني شكرا' : 'EMTE7NY SHOKRAN &middot; EXAM CENTER';
+}
+function firstName(name) {
+  const first = String(name || '').trim().split(/\s+/)[0] || '';
+  return first.slice(0, 40);
+}
+// The button opens the reset page with the code already in the boxes, because
+// a "copy code" button cannot run inside an inbox.
+function resetLink(login, code) {
+  return mailOrigin() + '/?reset=' + encodeURIComponent(String(login || '')) + '&code=' + encodeURIComponent(String(code || ''));
+}
+
+export function codeEmail({ code, minutes, purpose, ar, name, login }) {
+  const reset = purpose === 'RESET';
+  const heading = reset ? (ar ? 'استعادة كلمة السر' : 'Password Reset') : (ar ? 'كود التحقق' : 'Verification Code');
+  const subject = reset
     ? (ar ? 'كود استعادة كلمة السر' : 'Your password reset code')
     : (ar ? 'كود التحقق' : 'Your verification code');
-  const html = wrap(ar ? 'كود التحقق الخاص بك' : 'Your code', [
-    p(ar ? 'استخدم الكود ده عشان تكمل:' : 'Use this code to continue:'),
-    '<p style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:30px;font-weight:700;letter-spacing:8px;margin:0 0 14px">' + code + '</p>',
-    p((ar ? 'الكود صالح لمدة ' : 'It works for ') + minutes + (ar ? ' دقايق.' : ' minutes.')),
-    p(ar ? 'لو مش إنت اللي طلبت الكود، اتجاهله.' : 'If you did not ask for this, you can ignore this email.')
-  ]);
-  return { subject, html, text: code };
+  const who = firstName(name);
+  const html = emailLayout({
+    eyebrow: eyebrowLine(ar),
+    heading: heading,
+    greeting: (ar ? 'أهلاً ' : 'Hello ') + (who ? '<b style="color:' + T.title + '">' + esc(who) + '</b>' : '') + (ar ? '،' : ','),
+    intro: reset
+      ? (ar
+        ? 'استخدم الكود ده عشان تغيّر كلمة السر بتاعتك على ' + brandName(true) + ':'
+        : 'Use this verification code to reset your ' + brandName(false) + ' password:')
+      : (ar
+        ? 'استخدم الكود ده عشان تكمل على ' + brandName(true) + ':'
+        : 'Use this verification code to continue on ' + brandName(false) + ':'),
+    code,
+    cta: reset && login ? { href: resetLink(login, code), label: ar ? 'تغيير كلمة السر' : 'Reset my password' } : null,
+    note: (ar ? 'الكود صالح لمدة ' : 'This code expires in ') + minutes
+      + (ar ? ' دقايق وممكن تستخدمه مرة واحدة بس.' : ' minutes and can only be used once.'),
+    ignore: ar
+      ? 'لو مش إنت اللي طلبت الكود، اتجاهله بأمان.'
+      : 'If you did not request this, you can safely ignore this email.',
+    footer: brandFooter(ar),
+    preheader: (ar ? 'كودك: ' : 'Your code: ') + code
+  });
+  return {
+    subject,
+    html,
+    text: heading + '\n\n' + code + '\n\n'
+      + (ar ? 'الكود صالح لمدة ' : 'This code expires in ') + minutes + (ar ? ' دقايق.' : ' minutes.')
+      + (reset && login ? '\n\n' + resetLink(login, code) : '')
+  };
 }
 
-// The account verification email. The heading has to read "For Verify Your
-// Account", so that is the subject and the first line of the message.
-export function verifyAccountEmail({ link, email, ar }) {
+export function verifyAccountEmail({ link, email, ar, name }) {
   const subject = 'For Verify Your Account';
-  const html = wrap('For Verify Your Account', [
-    p((ar ? 'اضغط على اللينك ده عشان نتأكد من حساب جوجل ' : 'Tap the link below to verify your Google account ') + '<b>' + email + '</b>' + (ar ? ' على امتحني شكرا.' : ' on امتحني شكرا.')),
-    '<p style="margin:0 0 18px"><a href="' + link + '" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">'
-      + (ar ? 'تأكيد الحساب' : 'Verify my account') + '</a></p>',
-    p(ar ? 'لو الزرار مش شغال، افتح اللينك ده:' : 'If the button does not work, open this link:'),
-    '<p style="margin:0 0 12px;word-break:break-all;color:#5b5566;font-size:13px">' + link + '</p>',
-    p(ar ? 'اللينك صالح لمدة 24 ساعة.' : 'The link works for 24 hours.')
-  ]);
-  return { subject, html, text: 'For Verify Your Account\n\n' + link };
+  const who = firstName(name);
+  const html = emailLayout({
+    eyebrow: eyebrowLine(ar),
+    heading: 'For Verify Your Account',
+    greeting: (ar ? 'أهلاً ' : 'Hello ') + (who ? '<b style="color:' + T.title + '">' + esc(who) + '</b>' : '') + (ar ? '،' : ','),
+    intro: (ar
+      ? 'اضغط على الزرار ده عشان نتأكد من حساب جوجل <b style="color:' + T.title + '">' + esc(email) + '</b> على ' + brandName(true) + '.'
+      : 'Tap the button below to verify your Google account <b style="color:' + T.title + '">' + esc(email) + '</b> on ' + brandName(false) + '.'),
+    cta: { href: link, label: ar ? 'تأكيد الحساب' : 'Verify my account' },
+    note: ar ? 'اللينك صالح لمدة 24 ساعة وممكن تستخدمه مرة واحدة بس.' : 'This link expires in 24 hours and can only be used once.',
+    ignore: ar
+      ? 'لو مش إنت اللي طلبت ده، اتجاهله بأمان.'
+      : 'If you did not request this, you can safely ignore this email.',
+    footer: brandFooter(ar),
+    preheader: 'For Verify Your Account'
+  });
+  return {
+    subject,
+    html,
+    text: 'For Verify Your Account\n\n' + (ar ? 'تأكيد الحساب: ' : 'Verify your account: ') + link
+  };
 }

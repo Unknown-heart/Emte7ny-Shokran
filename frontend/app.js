@@ -1653,6 +1653,33 @@ async function googleVerify(btn){
   finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.label||(ar?'تأكيد':'Verify')}}
 }
 // Google sends the browser back here with a result in the query string.
+// The reset email's button opens /?reset=<login>&code=1234. Drop the code into
+// the boxes and check it straight away, so the person lands on "choose a new
+// password" instead of retyping four digits.
+function handleResetLink(){
+  const params=new URLSearchParams(location.search);
+  const login=params.get('reset');
+  if(!login)return false;
+  const code=String(params.get('code')||'').replace(/\D/g,'').slice(0,4);
+  const clean=new URL(location.href);
+  clean.searchParams.delete('reset');clean.searchParams.delete('code');
+  history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);
+  const st=resetState();
+  st.step=2;st.login=login;st.code=code;st.verified=false;st.busy=false;st.phoneHint='';st.emailHint='';
+  let tries=0;
+  const tick=()=>{
+    tries+=1;
+    if(tries>40)return;
+    if(!document.getElementById('rs0')){S.view='reset';render();setTimeout(tick,120);return}
+    if(code.length===4){
+      [0,1,2,3].forEach(i=>{const el=document.getElementById('rs'+i);if(el){el.value=code[i];el.classList.add('filled')}});
+      const last=document.getElementById('rs3');if(last)last.focus();
+      setTimeout(()=>resetCheckCode(null),260);
+    }
+  };
+  setTimeout(tick,60);
+  return true;
+}
 function handleGoogleResult(){
   const params=new URLSearchParams(location.search);
   const result=params.get('google');
@@ -4323,7 +4350,7 @@ function setupMobileDockAutoHide(){
 
 window.addEventListener('beforeunload',()=>clearInterval(window.examTimer));
 document.addEventListener('DOMContentLoaded',async()=>{
-handleGoogleResult();const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:developers','admin:whatsapp','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
+handleGoogleResult();handleResetLink();const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:developers','admin:whatsapp','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
 // Establish the current page as the starting point, then restore prior in-app views on browser Back.
 history.replaceState({...(history.state||{}),b4View:S.view},'',location.href);
 window.addEventListener('popstate',event=>{

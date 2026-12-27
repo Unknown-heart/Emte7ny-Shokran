@@ -762,7 +762,7 @@ async function findResetUser(raw) {
   const username = normalizeUsername(raw);
   const email = String(raw || '').toLowerCase();
   const [rows] = await q(
-    `SELECT id,phone,email FROM users WHERE (phone=? OR username=? OR (email IS NOT NULL AND email=?)) AND role<>'TAKER' LIMIT 1`,
+    `SELECT id,phone,email,username,display_name FROM users WHERE (phone=? OR username=? OR (email IS NOT NULL AND email=?)) AND role<>'TAKER' LIMIT 1`,
     [phone || '', username, email]
   );
   return rows[0] || null;
@@ -783,7 +783,11 @@ app.post('/api/auth/password/forgot', async (req, res) => {
     const channel = String(req.body?.channel || 'whatsapp') === 'email' ? 'email' : 'whatsapp';
     if (channel === 'email') {
       if (!user.email) return res.status(400).json({ error: 'That account has no email saved. Use WhatsApp instead.' });
-      const issuedByMail = await issueEmailCode({ id: user.id, email: user.email }, 'RESET');
+      const issuedByMail = await issueEmailCode({ id: user.id, email: user.email }, 'RESET', {
+        name: user.display_name,
+        login: user.email || user.username || user.phone || raw,
+        ar: S_isArabic(req)
+      });
       if (!issuedByMail.ok) return res.status(issuedByMail.status || 400).json({ error: issuedByMail.error });
       return res.json({ ...codePayload(issuedByMail.code), exists: true, channel: 'email', emailHint: maskEmail(user.email) });
     }
@@ -1145,7 +1149,12 @@ app.post('/api/account/google/verify', requireAuth, async (req, res) => {
       [req.session.userId, account.google.email, tokenHash]
     );
     const link = publicBaseUrl(req) + '/api/auth/google/verify?token=' + token;
-    const mail = verifyAccountEmail({ link, email: account.google.email, ar: S_isArabic(req) });
+    const mail = verifyAccountEmail({
+      link,
+      email: account.google.email,
+      ar: S_isArabic(req),
+      name: account.displayName
+    });
     const sent = await sendMail({ to: account.google.email, subject: mail.subject, html: mail.html, text: mail.text });
     if (!sent.ok) return res.status(503).json({ error: sent.error || 'Could not send the verification email' });
     await audit(req, 'GOOGLE_VERIFY_SENT', 'user', req.session.userId, { email: account.google.email });
@@ -1212,7 +1221,7 @@ function verifyResultPage(ok, message, email) {
 }
 
 /* --- Emailed codes, for the reset flow -------------------------------- */
-async function issueEmailCode(user, purpose) {
+async function issueEmailCode(user, purpose, extra = {}) {
   if (!mailConfigured()) return { ok: false, status: 503, error: 'Email sending is not configured on the server yet' };
   if (!isDev()) {
     const [recent] = await q(
@@ -1228,7 +1237,14 @@ async function issueEmailCode(user, purpose) {
     "INSERT INTO email_verifications(user_id,email,purpose,code_hash,expires_at) VALUES(?,?,?,?,DATE_ADD(NOW(), INTERVAL ? MINUTE))",
     [user.id, user.email, purpose, await bcrypt.hash(code, 10), CODE_TTL_MINUTES]
   );
-  const mail = codeEmail({ code, minutes: CODE_TTL_MINUTES, purpose, ar: false });
+  const mail = codeEmail({
+    code,
+    minutes: CODE_TTL_MINUTES,
+    purpose,
+    ar: Boolean(extra.ar),
+    name: extra.name,
+    login: extra.login || user.email
+  });
   const sent = await sendMail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text });
   if (!sent.ok) return { ok: false, status: 503, error: sent.error || 'Could not send the email' };
   return { ok: true, code };
