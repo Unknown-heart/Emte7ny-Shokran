@@ -1524,6 +1524,8 @@ function settingsV(){
   '<article class="card settings-card"><div class="settings-head"><span class="settings-ico">'+icon('contrast')+'</span><div><h3>'+(ar?'المظهر':'Appearance')+'</h3><p class="muted">'+(ar?'اختر شكل الموقع':'Pick how the site looks')+'</p></div></div>'+
     row(ar?'الوضع':'Theme',ar?'فاتح أو غامق أو حسب جهازك':'Light, dark, or follow your device',
       seg([['dark',ar?'غامق':'Dark'],['light',ar?'فاتح':'Light'],['system',ar?'النظام':'System']],S.theme,'setTheme'))+
+    row(ar?'أجواء الكريسماس':'Winter',ar?'تلج وأجواء العيد على الموقع':'Snow and a bit of festive cheer',
+      seg([['on',ar?'مفتوح':'On'],['off',ar?'مقفول':'Off']],winterOn()?'on':'off','setWinter'))+
   '</article>'+
 
   '<article class="card settings-card"><div class="settings-head"><span class="settings-ico">'+icon('globe')+'</span><div><h3>'+(ar?'اللغة':'Language')+'</h3><p class="muted">'+(ar?'لغة الواجهة':'Interface language')+'</p></div></div>'+
@@ -4521,6 +4523,8 @@ function setTheme(mode){
   S.theme=['dark','light','system'].includes(mode)?mode:'dark';
   localStorage.b4Theme=S.theme;
   if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.startViewTransition(()=>applyTheme())}else applyTheme();
+  // The snow colour comes from the theme, so pick it up again after a switch.
+  setTimeout(()=>{if(snowCanvas)snowResize()},60);
 }
 function toggleTheme(){setTheme(resolvedTheme()==='dark'?'light':'dark')}
 if(typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').addEventListener){
@@ -5091,3 +5095,106 @@ setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme()
     applySuperAdminCrown();
   }catch(error){console.warn('Could not load public Super Admin identity:',error.message)}
 })();
+
+/* ===== Winter: snow you can switch off ===== */
+// One canvas, a few dozen flakes, drawn only while the tab is visible. The
+// choice lives in localStorage so the season can be closed from Settings
+// without touching code, and a phone set to reduce motion gets no snow at all.
+const WINTER_KEY='b4.winter';
+let snowRaf=0,snowCanvas=null,snowCtx=null,snowFlakes=[],snowLast=0,snowDpr=1,snowColor='#fff';
+function winterOn(){
+  try{
+    const v=localStorage.getItem(WINTER_KEY);
+    if(v==='0')return false;
+    if(v==='1')return true;
+  }catch(e){}
+  return !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+}
+function setWinter(value){
+  try{localStorage.setItem(WINTER_KEY,value==='on'?'1':'0')}catch(e){}
+  winterApply();
+  render();
+}
+function winterApply(){
+  const on=winterOn();
+  document.body.classList.toggle('winter',on);
+  if(!on){
+    stopSnow();
+    snowCanvas?.remove();snowCanvas=null;
+    return;
+  }
+  if(!snowCanvas){
+    snowCanvas=document.createElement('canvas');
+    snowCanvas.id='snow';
+    snowCanvas.setAttribute('aria-hidden','true');
+    document.body.appendChild(snowCanvas);
+    snowCtx=snowCanvas.getContext('2d');
+    window.addEventListener('resize',snowResize,{passive:true});
+  }
+  snowResize();
+  snowDraw(0);   // one frame straight away, so the snow is there before the first tick
+  startSnow();
+}
+function snowResize(){
+  if(!snowCanvas||!snowCtx)return;
+  const w=window.innerWidth,h=window.innerHeight;
+  snowDpr=Math.min(2,window.devicePixelRatio||1);
+  snowCanvas.width=Math.round(w*snowDpr);
+  snowCanvas.height=Math.round(h*snowDpr);
+  snowCanvas.style.width=w+'px';
+  snowCanvas.style.height=h+'px';
+  snowCtx.setTransform(snowDpr,0,0,snowDpr,0,0);
+  snowColor=getComputedStyle(document.body).getPropertyValue('--snow').trim()||'#ffffff';
+  const count=w<520?46:88;
+  if(snowFlakes.length!==count){
+    snowFlakes=Array.from({length:count},()=>({
+      x:Math.random()*w,
+      y:Math.random()*h,
+      r:0.9+Math.random()*2.1,
+      vy:0.25+Math.random()*0.75,
+      drift:0.25+Math.random()*0.7,
+      phase:Math.random()*Math.PI*2,
+      alpha:0.35+Math.random()*0.5
+    }));
+  }
+}
+function snowTick(now){
+  snowRaf=requestAnimationFrame(snowTick);
+  const dt=Math.min(48,now-(snowLast||now));
+  snowLast=now;
+  snowDraw(dt);
+}
+function snowDraw(dt){
+  if(!snowCtx)return;
+  const w=window.innerWidth,h=window.innerHeight;
+  snowCtx.clearRect(0,0,w,h);
+  snowCtx.fillStyle=snowColor;
+  const step=dt/16.67;
+  for(const f of snowFlakes){
+    f.y+=f.vy*step;
+    f.phase+=0.012*step;
+    f.x+=Math.sin(f.phase)*f.drift*step;
+    if(f.y>h+6){f.y=-6;f.x=Math.random()*w}
+    if(f.x<-8)f.x=w+8;else if(f.x>w+8)f.x=-8;
+    snowCtx.globalAlpha=f.alpha;
+    snowCtx.beginPath();
+    snowCtx.arc(f.x,f.y,f.r,0,Math.PI*2);
+    snowCtx.fill();
+  }
+  snowCtx.globalAlpha=1;
+}
+function startSnow(){
+  if(snowRaf||!snowCtx)return;
+  if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
+  snowLast=0;
+  snowRaf=requestAnimationFrame(snowTick);
+}
+function stopSnow(){
+  if(snowRaf)cancelAnimationFrame(snowRaf);
+  snowRaf=0;
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)stopSnow();
+  else if(snowCanvas)startSnow();
+});
+winterApply();
