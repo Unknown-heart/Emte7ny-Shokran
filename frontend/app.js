@@ -2097,13 +2097,31 @@ async function beginTakerExam(event,examId){
 // the heading, the number it went to with only the last four digits showing,
 // four boxes that take one digit each, and the resend line under them. When the
 // code is accepted the four boxes resolve into one green cell with a check.
-// window.OTP_ACCENT picks the glow: 'blue' (the reference) or 'purple' (the site accent).
-window.OTP_ACCENT=window.OTP_ACCENT||'blue';
+// window.OTP_ACCENT picks the glow: 'purple' (the site accent, shipped) or 'blue' (the reference).
+window.OTP_ACCENT=window.OTP_ACCENT||'purple';
 function otpMask(phone){
   const digits=String(phone||'').replace(/[^0-9]/g,'');
   if(digits.length<7)return String(phone||'');
   const hidden=Math.max(2,Math.min(6,digits.length-8));
   return '+'+digits.slice(0,4)+'\u2022'.repeat(hidden)+digits.slice(-4);
+}
+// The code panel is the card itself: strip the shared modal shell down to a
+// bare, invisible wrapper for this one screen. Inline so it cannot be beaten by
+// the theme rules that paint every other modal.
+function otpBareShell(){
+  const m=$('#modal .modal');
+  if(!m)return;
+  m.classList.add('modal-otp');
+  const set=(k,v)=>m.style.setProperty(k,v,'important');
+  set('background','transparent');
+  set('padding','0');
+  set('border','0');
+  set('box-shadow','none');
+  set('overflow','visible');
+  set('width','min(430px,calc(100vw - 26px))');
+  set('max-width','430px');
+  set('backdrop-filter','none');
+  set('-webkit-backdrop-filter','none');
 }
 function otpPanel(o){
   const ar=S.lang==='ar',prefix=o.prefix,verified=!!o.verified;
@@ -2316,6 +2334,8 @@ function signupStep(){
           +'<div class="otp-under"><button type="button" class="otp-link otp-link-quiet" onclick="b4Signup.verified=false;b4Signup.step=1;signupStep()">'+(ar?'غيّر الرقم':'Change number')+'</button></div>'})
       +'<button type="submit" class="otp-submit-sr" tabindex="-1" aria-hidden="true">'+(ar?'تحقق':'Verify')+'</button>'
       +'</form></div>');
+    // The panel is the card, so the modal shell drops its own box for this one.
+    otpBareShell();
     setTimeout(()=>{if(!st.verified)$('#su0')?.focus()},90);
     return;
   }
