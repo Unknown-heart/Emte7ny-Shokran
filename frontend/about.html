@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090b16" id="themeColor">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="امتحني شكرا — منصة امتحانات: مين اللي مشغّلها، إزاي الحساب بيتعمل، وإيه اللي إحنا مش بنطلبه منك. About امتحني شكرا exam platform.">
+  <title>عن الموقع · About · امتحني شكرا</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=2">
+  <link rel="apple-touch-icon" sizes="1024x1024" href="/assets/icon-1024.png?v=2">
+  <style>
+    *{box-sizing:border-box}
+    :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-synthesis:none;text-rendering:optimizeLegibility}
+    html[data-theme="dark"]{--bg:#080a13;--text:#f8f7ff;--muted:#aaa8bd;--card:rgba(24,25,43,.62);--stroke:rgba(255,255,255,.13);--accent:#c084fc;--accent2:#8b5cf6;--shadow:rgba(0,0,0,.38);--orb1:rgba(124,58,237,.35);--orb2:rgba(56,189,248,.16);--good:#86efac;--bad:#fca5a5}
+    html[data-theme="light"]{--bg:#f3f1fb;--text:#211b32;--muted:#5f5972;--card:rgba(255,255,255,.72);--stroke:rgba(87,65,125,.16);--accent:#7c3aed;--accent2:#6d28d9;--shadow:rgba(75,50,110,.13);--orb1:rgba(167,139,250,.35);--orb2:rgba(56,189,248,.20);--good:#15803d;--bad:#b91c1c}
+    html,body{min-height:100%;margin:0}
+    body{min-height:100svh;padding:clamp(18px,4vw,44px) clamp(14px,4vw,32px) 60px;color:var(--text);background:var(--bg);transition:background .35s,color .35s;isolation:isolate}
+    body:before,body:after{content:"";position:fixed;z-index:-1;width:min(70vw,560px);aspect-ratio:1;border-radius:50%;filter:blur(80px);pointer-events:none;opacity:.85}
+    body:before{top:-26%;inset-inline-start:-16%;background:var(--orb1)}
+    body:after{bottom:-30%;inset-inline-end:-20%;background:var(--orb2)}
+    .wrap{width:min(760px,100%);margin:0 auto}
+    .top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+    .top img{width:46px;height:46px;border-radius:14px}
+    .top b{font-size:16px;display:block}
+    .top small{color:var(--muted);font-size:11px}
+    .theme-btn{margin-inline-start:auto;border:1px solid var(--stroke);background:var(--card);color:var(--text);border-radius:12px;padding:9px 13px;font:inherit;font-size:12px;cursor:pointer}
+    .card{border:1px solid var(--stroke);border-radius:26px;background:var(--card);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);box-shadow:0 24px 70px var(--shadow);padding:clamp(20px,5vw,34px)}
+    h1{font-size:clamp(23px,5vw,30px);letter-spacing:-.03em;margin:0 0 6px}
+    .lede{color:var(--muted);font-size:14px;line-height:1.85;margin:0 0 4px}
+    h2{font-size:15px;margin:26px 0 8px;letter-spacing:-.01em}
+    h2:first-of-type{margin-top:20px}
+    p,li{font-size:13.5px;line-height:1.9;color:var(--text)}
+    p{margin:0 0 8px}
+    ul,ol{margin:0;padding-inline-start:20px}
+    li{margin:4px 0}
+    .muted{color:var(--muted)}
+    .steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:8px}
+    .steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--stroke);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.7}
+    .steps li:before{content:counter(s);flex:0 0 22px;height:22px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(120deg,var(--accent2),var(--accent));color:#fff;font-size:11px;font-weight:800}
+    .never{border-inline-start:4px solid var(--bad);padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--bad) 8%,transparent);margin:10px 0}
+    .never li{color:var(--text)}
+    .ok{border-inline-start:4px solid var(--good);padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--good) 8%,transparent);margin:10px 0;font-size:13px;line-height:1.8}
+    .divider{height:1px;background:var(--stroke);margin:34px 0 26px;border:0}
+    .en{direction:ltr;text-align:left;font-family:Inter,system-ui,sans-serif}
+    .foot{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .foot a{color:var(--accent);text-decoration:none;font-size:12.5px;font-weight:700;border:1px solid var(--stroke);border-radius:11px;padding:9px 13px}
+    .foot a:hover{background:var(--card)}
+    .fine{color:var(--muted);font-size:11px;margin-top:14px;line-height:1.7}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <img src="/assets/icon.svg?v=2" alt="امتحني شكرا">
+      <div>
+        <b>امتحني شكرا</b>
+        <small>منصة امتحانات · Exam platform</small>
+      </div>
+      <button class="theme-btn" id="themeBtn" type="button">فاتح / Light</button>
+    </div>
+
+    <main class="card">
+      <h1>عن الموقع</h1>
+      <p class="lede">امتحني شكرا منصة امتحانات. اللي بيعمل الامتحان بيدخل بحسابه، يبني الامتحان، ويشارك لينك واحد أو كود. الطالب بيفتح اللينك، يكتب اسمه، ويمتحن من غير حساب.</p>
+
+      <h2>مين اللي مشغّل الموقع</h2>
+      <p>الموقع بيشغّله <b>كريم طارق</b> من مصر. للتواصل: من جوه الموقع فيه <b>Report bug</b> و<b>Suggestions</b>، وأي رسالة توصلنا بترجع على نفس القناة.</p>
+
+      <h2>إزاي الحساب بيتعمل</h2>
+      <ol class="steps">
+        <li>بتكتب رقم الموبايل بتاعك.</li>
+        <li>بيوصلك كود من 4 أرقام على <b>واتساب</b> على نفس الرقم.</li>
+        <li>بتختار اسم مستخدم وكلمة سر.</li>
+      </ol>
+      <p class="fine">الكود صالح 10 دقايق وبيتستخدم مرة واحدة، وبيتبعت على الرقم اللي كتبته إنت بس.</p>
+
+      <h2>إحنا مش بنطلب منك</h2>
+      <div class="never">
+        <ul>
+          <li>كلمة سر واتساب أو جوجل، ولا أي كلمة سر في رسالة.</li>
+          <li>كود اتبعت لحد تاني، ولا بنطلب منك تحوّل كود لأي حد.</li>
+          <li>بيانات كارت، ولا تحويل فلوس.</li>
+        </ul>
+      </div>
+      <div class="ok">لو حد طلب منك حاجة من دي باسم الموقع، يبقى مش إحنا. بلّغنا من <b>Report bug</b> في الموقع.</div>
+
+      <h2>بياناتك</h2>
+      <p>بنحفظ اسمك، رقمك، إيميلك لو ضفته، وإجاباتك ونتايجك، عشان الامتحان يشتغل وتشوف نتيجتك، وصاحب الامتحان يشوف تسليمات الامتحان بتاعه. مش بنبيع البيانات ومش بنشاركها مع حد تاني.</p>
+      <p>على جهازك بنحفظ اللغة والوضع (فاتح/غامق) عشان تفضل زي ما اخترتها المرة الجاية.</p>
+
+      <hr class="divider">
+
+      <section class="en" lang="en" dir="ltr">
+        <h1>About this site</h1>
+        <p class="lede">امتحني شكرا is an exam platform. An examiner signs in, builds an exam, and shares one link or one code. A student opens the link, types a name, and takes the exam without an account.</p>
+
+        <h2>Who runs it</h2>
+        <p>This site is run by <b>Kareem Tarek</b>, Egypt. To reach us, use <b>Report bug</b> or <b>Suggestions</b> inside the app; a message there reaches the person who runs the site.</p>
+
+        <h2>How an account is created</h2>
+        <ol class="steps">
+          <li>You enter your phone number.</li>
+          <li>A 4-digit code arrives on <b>WhatsApp</b>, to that same number.</li>
+          <li>You choose a username and a password.</li>
+        </ol>
+        <p class="fine">The code is valid for 10 minutes, works once, and is only ever sent to the number you typed.</p>
+
+        <h2>What we never ask you for</h2>
+        <div class="never">
+          <ul>
+            <li>Your WhatsApp or Google password, or any password inside a message.</li>
+            <li>A code that was sent to someone else, or a code forwarded on to anyone.</li>
+            <li>Card details, or a money transfer.</li>
+          </ul>
+        </div>
+        <div class="ok">If someone asks you for any of these in this site's name, it is not us. Report it with <b>Report bug</b> in the app.</div>
+
+        <h2>Your data</h2>
+        <p>We store your name, your phone number, your email if you add one, and your exam answers and results, so an exam can run, you can see your result, and the examiner can see the submissions to their own exam. We do not sell it and do not share it with anyone else.</p>
+        <p>On your device we keep your language and light/dark choice so the site opens the way you left it.</p>
+      </section>
+
+      <div class="foot">
+        <a href="/">العودة للموقع · Back to the site</a>
+        <a href="/developers" data-app-link>المطورون · Developers</a>
+      </div>
+      <p class="fine">آخر تحديث: ديسمبر 2026 · Last updated: December 2026</p>
+    </main>
+  </div>
+
+  <script>
+    (function(){
+      var root=document.documentElement,meta=document.getElementById('themeColor'),btn=document.getElementById('themeBtn');
+      function apply(theme){
+        root.dataset.theme=theme;
+        meta.content=theme==='light'?'#f3f1fb':'#090b16';
+        btn.textContent=theme==='light'?'غامق / Dark':'فاتح / Light';
+      }
+      var saved=null;
+      try{saved=localStorage.getItem('b4Theme')}catch(e){}
+      apply(saved==='light'?'light':'dark');
+      btn.addEventListener('click',function(){
+        var next=root.dataset.theme==='light'?'dark':'light';
+        apply(next);
+        try{localStorage.setItem('b4Theme',next)}catch(e){}
+      });
+    })();
+  </script>
+</body>
+</html>

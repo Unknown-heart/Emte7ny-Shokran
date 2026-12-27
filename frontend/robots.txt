@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /frontend/
+
+Sitemap: https://emte7ny-shokran-production.up.railway.app/sitemap.xml
