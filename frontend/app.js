@@ -794,6 +794,7 @@ function b4ReadRoute(pathname){
 }
 
 function go(v){
+  if(v==='settings'&&S.me)setTimeout(()=>loadAccount(false),0);
   const guestOk=['home','join','login','signup','reset','developers','settings'].includes(v);
   if(!S.me&&!guestOk){loginModal();return}
   if(S.view==='exam-run'&&v!=='exam-run'&&isExamCameraCaptureActive())return;
@@ -1523,8 +1524,7 @@ function settingsV(){
   '</article>'+
 
   (S.me
-    ?'<article class="card settings-card"><div class="settings-head"><span class="settings-ico">'+icon('user')+'</span><div><h3>'+(ar?'الحساب':'Account')+'</h3><p class="muted">'+esc(S.me.display_name||'')+' · '+esc(roleLabel(S.me.role))+'</p></div></div>'+
-      row(ar?'الاسم':'Name',esc(S.me.username?('@'+S.me.username):''),'<span class="badge">'+esc(roleLabel(S.me.role))+'</span>')+
+    ?'<article class="card settings-card account-card"><div class="settings-head"><span class="settings-ico">'+icon('user')+'</span><div><h3>'+(ar?'الحساب':'Account')+'</h3><p class="muted">'+esc(S.me.display_name||'')+' · '+esc(roleLabel(S.me.role))+'</p></div></div>'+accountSection(ar)+
       '<div class="actions-row" style="margin-top:12px"><button class="btn ghost" onclick="passwordModal()">'+(ar?'تغيير كلمة السر':'Change password')+'</button><button class="btn danger" onclick="logout()">'+t('logout')+'</button></div>'+
     '</article>'
     :'<article class="card settings-card"><div class="settings-head"><span class="settings-ico">'+icon('user')+'</span><div><h3>'+(ar?'الحساب':'Account')+'</h3><p class="muted">'+(ar?'مش مسجل دخول':'You are not signed in')+'</p></div></div>'+
@@ -1533,6 +1533,147 @@ function settingsV(){
     '</article>')+
 
   '</div>';
+}
+
+
+/* ===== Settings -> Account ===== */
+// One source of truth for the section: /api/account. It is fetched when the
+// Settings screen opens and again after every change, so what is on screen is
+// what the server just said.
+function accountData(){
+  if(!S.account){
+    const me=S.me||{};
+    return {
+      username:me.username||null,displayName:me.display_name||'',email:me.email||null,
+      phone:me.phone||null,phoneVerified:Number(me.phone_verified)===1,
+      google:{linked:Boolean(me.google_email),email:me.google_email||null,verified:Number(me.google_verified)===1},
+      canChangeUsername:true,usernameNextChangeAt:me.username_changed_at?null:null,usernameCooldownHours:24,loaded:false
+    };
+  }
+  return S.account;
+}
+function accountWhenText(iso,ar){
+  const ms=new Date(iso).getTime()-Date.now();
+  if(!Number.isFinite(ms)||ms<=0)return null;
+  const mins=Math.ceil(ms/60000);
+  const h=Math.floor(mins/60),m=mins%60;
+  const en=h?(h+'h'+(m?' '+m+'m':'')):(m+'m');
+  const arT=h?(h+' ساعة'+(m?' و'+m+' دقيقة':'')):(m+' دقيقة');
+  return ar?arT:en;
+}
+function accountSection(ar){
+  const a=accountData();
+  const locked=!a.canChangeUsername;
+  const when=locked?accountWhenText(a.usernameNextChangeAt,ar):null;
+  const phone=a.phone||'';
+  const g=a.google||{};
+  const badge=(label,tone)=>'<span class="acct-badge '+tone+'">'+label+'</span>';
+  const googleRight=g.linked
+    ?'<div class="acct-google"><div class="acct-google-mail" dir="ltr">'+esc(g.email||'')+'</div>'
+      +(g.verified
+        ?badge(ar?'موثّق':'Verified','ok')
+        :badge(ar?'غير موثّق':'Not Verified','warn')+'<button class="btn ghost acct-mini" type="button" onclick="googleVerify(this)">'+(ar?'تأكيد':'Verify')+'</button>')
+      +'<button class="btn ghost acct-mini" type="button" onclick="googleUnlink(this)">'+(ar?'فك الربط':'Unlink')+'</button></div>'
+    :'<button class="btn ghost acct-mini" type="button" onclick="googleLink()">'+(ar?'ربط جوجل':'Link Google')+'</button>';
+
+  return '<div class="acct-rows">'
+
+    +'<div class="acct-row"><div class="acct-label"><b>'+(ar?'اسم المستخدم':'Username')+'</b>'
+      +'<small>'+(locked
+        ?(ar?'تقدر تغيّره تاني بعد ':'You can change it again in ')+(when||'')
+        :(ar?'تقدر تغيّره مرة كل 24 ساعة':'You can change this once every 24 hours'))+'</small></div>'
+      +'<div class="acct-control"><input id="acctUsername" type="text" value="'+esc(a.username||'')+'" autocomplete="username" autocapitalize="none" spellcheck="false" '+(locked?'disabled':'')+'>'
+      +'<button class="btn primary acct-mini" type="button" onclick="saveUsername(this)" '+(locked?'disabled':'')+'>'+(ar?'حفظ':'Save')+'</button></div></div>'
+
+    +'<div class="acct-row"><div class="acct-label"><b>'+(ar?'الاسم الظاهر':'Display name')+'</b>'
+      +'<small>'+(ar?'الاسم اللي بيظهر للطلاب':'The name students see')+'</small></div>'
+      +'<div class="acct-control"><input id="acctDisplayName" type="text" value="'+esc(a.displayName||'')+'" maxlength="120" autocomplete="name">'
+      +'<button class="btn primary acct-mini" type="button" onclick="saveDisplayName(this)">'+(ar?'حفظ':'Save')+'</button></div></div>'
+
+    +'<div class="acct-row"><div class="acct-label"><b>'+(ar?'رقم الموبايل':'Phone number')+'</b>'
+      +'<small>'+(ar?'الرقم مربوط بحسابك ومش بيتغيّر':'Tied to your account and cannot be changed')+'</small></div>'
+      +'<div class="acct-control"><div class="acct-static" dir="ltr">'+esc(phone||'—')+'</div>'
+      +(a.phoneVerified?badge(ar?'موثّق':'Verified','ok'):badge(ar?'غير موثّق':'Not Verified','warn'))+'</div></div>'
+
+    +'<div class="acct-row acct-row-google"><div class="acct-label"><b>'+(ar?'حساب جوجل':'Google account')+'</b>'
+      +'<small>'+(ar?'اربط جوجل عشان تدخل بيه':'Link Google to sign in with it')+'</small></div>'
+      +'<div class="acct-control acct-control-google">'+googleRight+'</div></div>'
+
+    +'</div>';
+}
+async function loadAccount(force){
+  if(!S.me)return;
+  if(S.account&&!force)return;
+  try{const d=await api('/api/account');S.account=d.account||null;render()}
+  catch(e){console.error('account load failed',e.message)}
+}
+function accountMsg(text){toast(text)}
+async function saveUsername(btn){
+  const el=$('#acctUsername');
+  const value=String(el?.value||'').trim().toLowerCase();
+  if(!value)return accountMsg('Enter a username');
+  if(btn){btn.disabled=true;btn.dataset.label=btn.dataset.label||btn.textContent;btn.textContent='…'}
+  try{
+    const d=await api('/api/account/username',{method:'PATCH',body:JSON.stringify({username:value})});
+    S.account=d.account;if(S.me)S.me.username=d.account.username;render();
+    accountMsg(S.lang==='ar'?'تم تغيير اسم المستخدم':'Username updated');
+  }catch(e){
+    accountMsg(e.message||'Could not change the username');
+    if(e.status===429)loadAccount(true);
+  }finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.label||'Save'}}
+}
+async function saveDisplayName(btn){
+  const value=String($('#acctDisplayName')?.value||'').trim();
+  if(value.length<2)return accountMsg('Display name is too short');
+  if(btn){btn.disabled=true;btn.dataset.label=btn.dataset.label||btn.textContent;btn.textContent='…'}
+  try{
+    const d=await api('/api/account/display-name',{method:'PATCH',body:JSON.stringify({displayName:value})});
+    S.account=d.account;if(S.me)S.me.display_name=d.account.displayName;render();
+    accountMsg(S.lang==='ar'?'تم تغيير الاسم':'Display name updated');
+  }catch(e){accountMsg(e.message||'Could not change the display name')}
+  finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.label||'Save'}}
+}
+function googleLink(){location.href='/api/auth/google/start?flow=link'}
+async function googleUnlink(btn){
+  const ar=S.lang==='ar';
+  const ok=await confirmAction(ar?'فك ربط حساب جوجل؟':'Unlink your Google account?',{title:ar?'فك الربط':'Unlink Google',confirmText:ar?'فك الربط':'Unlink'});
+  if(!ok)return;
+  if(btn)btn.disabled=true;
+  try{const d=await api('/api/account/google/unlink',{method:'POST'});S.account=d.account;if(S.me){S.me.google_email=null;S.me.google_verified=0}render();accountMsg(ar?'تم فك الربط':'Google unlinked')}
+  catch(e){accountMsg(e.message||'Could not unlink')}
+  finally{if(btn)btn.disabled=false}
+}
+async function googleVerify(btn){
+  const ar=S.lang==='ar';
+  if(btn){btn.disabled=true;btn.dataset.label=btn.dataset.label||btn.textContent;btn.textContent='…'}
+  try{
+    const d=await api('/api/account/google/verify',{method:'POST'});
+    accountMsg((ar?'بعتنالك لينك تأكيد على ':'Verification link sent to ')+(d.email||'')+(ar?'. لو مجالكش، بص في الـSpam.':'. If it does not arrive, check Spam.'));
+  }catch(e){accountMsg(e.message||'Could not send the verification email')}
+  finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.label||(ar?'تأكيد':'Verify')}}
+}
+// Google sends the browser back here with a result in the query string.
+function handleGoogleResult(){
+  const params=new URLSearchParams(location.search);
+  const result=params.get('google');
+  if(!result)return;
+  const clean=new URL(location.href);clean.searchParams.delete('google');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);
+  const ar=S.lang==='ar';
+  const messages={
+    signedin:ar?'تم تسجيل الدخول بجوجل':'Signed in with Google',
+    linked:ar?'تم ربط حساب جوجل. محتاج تأكيد على الإيميل.':'Google linked. Verify it from the email we send you.',
+    noaccount:ar?'مفيش حساب على الموقع بالإيميل ده. اعمل حساب الأول.':'No account uses that Google address. Create an account first.',
+    inuse:ar?'حساب جوجل ده مربوط بحساب تاني.':'That Google account is already linked to another user.',
+    cancelled:ar?'تم إلغاء تسجيل الدخول بجوجل':'Google sign-in was cancelled',
+    unconfigured:ar?'الدخول بجوجل مش متظبط على السيرفر لسه':'Google sign-in is not configured on the server yet',
+    invalid:ar?'الطلب ده مش صالح. جرّب تاني.':'That sign-in request was not valid. Try again.',
+    failed:ar?'مش عرفنا نكمل مع جوجل. جرّب تاني.':'Could not complete Google sign-in. Try again.',
+    signin:ar?'سجّل دخولك الأول بعدين اربط جوجل':'Sign in first, then link Google'
+  };
+  const text=messages[result]||'Google sign-in problem';
+  if(result==='signedin'||result==='linked'){loadMe().then(()=>{if(S.me)loadAccount(true)}).catch(()=>{});}
+  if(result==='noaccount'){setTimeout(()=>loginModal(),220)}
+  setTimeout(()=>accountMsg(text),120);
 }
 
 let lastAnimatedView=null;
@@ -2470,11 +2611,18 @@ function resetV(){
     :'Step 3 of 3 · Choose a new password.';
   let body='';
   if(step===1){
+    const ar=S.lang==='ar';
+    const channels=Array.isArray(st.channels)?st.channels:[];
     body='<form class="form" onsubmit="resetLookup(event)">'
-      +'<label>Phone, username or email<input id="resetNumber" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label>'
+      +'<label>'+(ar?'الموبايل أو اسم المستخدم أو الإيميل':'Phone, username or email')+'<input id="resetNumber" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" value="'+esc(st.login||'')+'"></label>'
       +'<div class="otp-msg" id="rsLookupMsg" role="status" aria-live="polite"></div>'
-      +'<button class="btn primary">Next →</button>'
-      +'<button class="btn ghost" type="button" onclick="go(\'home\');loginModal()">Back to sign in</button>'
+      +(channels.length>1
+        ?'<div class="reset-channel"><p class="muted">'+(ar?'نبعت الكود فين؟':'Where should we send the code?')+'</p>'
+          +(channels.includes('email')?'<button class="btn ghost reset-channel-btn" type="button" onclick="resetSend(\'email\')"><span class="reset-channel-ico">✉</span><span><b>'+(ar?'إيميل':'Email')+'</b><small dir="ltr">'+esc(st.emailHint||'')+'</small></span></button>':'')
+          +(channels.includes('whatsapp')?'<button class="btn ghost reset-channel-btn" type="button" onclick="resetSend(\'whatsapp\')"><span class="reset-channel-ico">✆</span><span><b>'+(ar?'واتساب':'WhatsApp')+'</b><small dir="ltr">'+esc(st.phoneHint||'')+'</small></span></button>':'')
+          +'</div>'
+        :'<button class="btn primary">'+(ar?'التالي':'Next')+' →</button>')
+      +'<button class="btn ghost" type="button" onclick="go(\'home\');loginModal()">'+(ar?'رجوع لتسجيل الدخول':'Back to sign in')+'</button>'
       +'</form>';
   }else if(step===2){
     const ar=S.lang==='ar';
@@ -2517,13 +2665,32 @@ async function resetLookup(e){
   if(!login){resetMsg('rsLookupMsg','Enter your phone, username or email');return}
   resetBusy(e,'Checking…');
   try{
-    const d=await api('/api/auth/password/forgot',{method:'POST',body:JSON.stringify({login})});
-    st.login=login;st.phoneHint=d.phoneHint||'';st.devCode=d.devCode||'';st.step=2;
+    const d=await api('/api/auth/password/channels',{method:'POST',body:JSON.stringify({login})});
+    st.login=login;st.phoneHint=d.phoneHint||'';st.emailHint=d.emailHint||'';st.channels=d.channels||[];
+    if((st.channels||[]).length===1){resetBusy(e,null);return resetSend(st.channels[0])}
+    resetBusy(e,null);
     render();
-    setTimeout(()=>{const b=$('#rs0');if(b)b.focus()},90);
-    toast('Code sent on WhatsApp');
   }catch(x){
     resetBusy(e,null);
+    resetMsg('rsLookupMsg',x.message||'Could not send the code');
+    toast(x.message||'Could not send the code');
+  }
+}
+// Step 1b: the code goes out on the channel the person picked.
+async function resetSend(channel){
+  const st=resetState();
+  resetMsg('rsLookupMsg','');
+  const ar=S.lang==='ar';
+  try{
+    const d=await api('/api/auth/password/forgot',{method:'POST',body:JSON.stringify({login:st.login,channel})});
+    st.channel=channel;st.phoneHint=d.phoneHint||st.phoneHint||'';st.emailHint=d.emailHint||st.emailHint||'';
+    st.devCode=d.devCode||'';st.step=2;
+    render();
+    setTimeout(()=>{const b=$('#rs0');if(b)b.focus()},90);
+    toast(channel==='email'
+      ?(ar?'بعتنالك كود على الإيميل':'Code sent to your email')
+      :(ar?'بعتنالك كود على واتساب':'Code sent on WhatsApp'));
+  }catch(x){
     resetMsg('rsLookupMsg',x.message||'Could not send the code');
     toast(x.message||'Could not send the code');
   }
@@ -2681,7 +2848,17 @@ async function loadExams(){
 
 
 async function login(e){e.preventDefault();try{const who=e164OrRaw($('#loginNumber')?.value||'');await api('/api/auth/login',{method:'POST',body:JSON.stringify({login:who,password:$('#loginPassword').value})});close();await loadMe();toast('Login successful ✓');if(S.pendingExamId)startExam(S.pendingExamId)}catch(x){toast(x.message)}}
-function loginModal(){window.b4SignupReturnToLogin=false;modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Phone, username or email<input id="loginNumber" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="btn primary">'+t('login')+' →</button></form><button class="btn ghost" onclick="b4Close();window.b4Reset=null;go(\'reset\')">Forgot password?</button><button class="btn ghost" onclick="signupModal(true)">Create account</button>')}
+function loginModal(){window.b4SignupReturnToLogin=false;modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Phone, username or email<input id="loginNumber" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="btn primary">'+t('login')+' →</button></form>'+googleButton()+ '<button class="btn ghost" onclick="b4Close();window.b4Reset=null;go(\'reset\')">Forgot password?</button><button class="btn ghost" onclick="signupModal(true)">Create account</button>')}
+// Sign in with Google: only an account that already exists gets in, so the
+// button leads to Google and the callback decides.
+function googleButton(){
+  const ar=S.lang==='ar';
+  return '<div class="auth-or"><span>'+(ar?'أو':'or')+'</span></div>'
+    +'<button class="btn ghost google-login" type="button" onclick="location.href=\'/api/auth/google/start?flow=login\'">'
+    +'<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>'
+    +(ar?'الدخول بجوجل':'Continue with Google')+'</button>'
+    +'<p class="auth-note">'+(ar?'لازم يكون عندك حساب على الموقع بنفس الإيميل.':'You need an existing account with the same email.')+'</p>';
+}
 
 
 
@@ -4146,7 +4323,7 @@ function setupMobileDockAutoHide(){
 
 window.addEventListener('beforeunload',()=>clearInterval(window.examTimer));
 document.addEventListener('DOMContentLoaded',async()=>{
-const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:developers','admin:whatsapp','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
+handleGoogleResult();const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:developers','admin:whatsapp','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
 // Establish the current page as the starting point, then restore prior in-app views on browser Back.
 history.replaceState({...(history.state||{}),b4View:S.view},'',location.href);
 window.addEventListener('popstate',event=>{

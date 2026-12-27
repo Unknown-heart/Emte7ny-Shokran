@@ -4894,3 +4894,53 @@ header .search{display:none!important}
   border:0!important;box-shadow:none!important;background:transparent!important;
   border-radius:28px;
 }
+
+/* ===== Settings -> Account ===== */
+.account-card{grid-column:1/-1}
+.acct-rows{display:grid;gap:2px;margin-top:6px}
+.acct-row{display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,1.35fr);align-items:center;gap:14px;
+  padding:14px 2px;border-top:1px solid var(--line)}
+.acct-row:first-child{border-top:0}
+.acct-row-google{grid-template-columns:minmax(110px,.72fr) minmax(0,1.85fr)}
+.acct-label b{display:block;font-size:13px;font-weight:800;color:var(--t)}
+.acct-label small{display:block;margin-top:3px;font-size:11px;line-height:1.5;color:var(--m)}
+.acct-control{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap;min-width:0}
+.acct-control input{flex:1 1 150px;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+  background:var(--s2);color:var(--t);font-size:13px;outline:0;transition:border-color .18s,box-shadow .18s,background .18s}
+.acct-control input:focus{border-color:color-mix(in srgb,var(--p) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--p) 14%,transparent)}
+.acct-control input:disabled{opacity:.6;cursor:not-allowed}
+.acct-mini{padding:9px 13px!important;font-size:11px!important;min-height:0;border-radius:11px}
+.acct-static{flex:1 1 150px;padding:10px 12px;border-radius:12px;border:1px dashed var(--line);background:transparent;
+  color:var(--m);font-size:13px;font-variant-numeric:tabular-nums}
+.acct-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.02em;white-space:nowrap}
+.acct-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.acct-badge.ok{color:#0f8a4d;background:color-mix(in srgb,#0f8a4d 12%,transparent);border:1px solid color-mix(in srgb,#0f8a4d 32%,transparent)}
+.acct-badge.warn{color:#b45309;background:color-mix(in srgb,#f59e0b 14%,transparent);border:1px solid color-mix(in srgb,#f59e0b 34%,transparent)}
+[data-theme="dark"] .acct-badge.ok,.dark .acct-badge.ok{color:#34d399;background:color-mix(in srgb,#34d399 14%,transparent);border-color:color-mix(in srgb,#34d399 30%,transparent)}
+[data-theme="dark"] .acct-badge.warn,.dark .acct-badge.warn{color:#fbbf24;background:color-mix(in srgb,#fbbf24 13%,transparent);border-color:color-mix(in srgb,#fbbf24 30%,transparent)}
+.acct-control-google{justify-content:flex-end}
+.acct-google{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+.acct-google-mail{font-size:12.5px;color:var(--t);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar .acct-control,.ar .acct-google{justify-content:flex-start}
+.ar .acct-label,.ar .acct-row{text-align:right}
+@media(max-width:700px){
+  .acct-row{grid-template-columns:1fr;gap:9px}
+  .acct-control,.acct-control-google,.acct-google{justify-content:flex-start}
+}
+
+/* Sign in with Google */
+.auth-or{display:flex;align-items:center;gap:10px;margin:4px 0 2px;color:var(--m);font-size:11px;font-weight:700}
+.auth-or::before,.auth-or::after{content:'';flex:1;height:1px;background:var(--line)}
+.google-login{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font-weight:800}
+.google-login svg{width:17px;height:17px;flex:0 0 auto}
+.auth-note{margin:2px 0 0;font-size:10.5px;line-height:1.5;color:var(--m);text-align:center}
+
+/* Forgot password: pick the channel */
+.reset-channel{display:grid;gap:8px;margin:2px 0 4px}
+.reset-channel p{margin:0 0 2px;font-size:11.5px}
+.reset-channel-btn{display:flex;align-items:center;gap:12px;text-align:left;padding:13px 14px!important;border-radius:14px!important}
+.reset-channel-btn span{display:block;min-width:0}
+.reset-channel-btn b{display:block;font-size:12.5px}
+.reset-channel-btn small{display:block;font-size:11px;color:var(--m);overflow:hidden;text-overflow:ellipsis}
+.reset-channel-ico{width:30px;height:30px;border-radius:10px;display:grid!important;place-items:center;background:color-mix(in srgb,var(--p) 12%,transparent);color:var(--p);font-size:14px}
+.ar .reset-channel-btn{text-align:right}

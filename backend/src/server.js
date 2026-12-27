@@ -6,6 +6,8 @@ import MySQLStoreFactory from 'express-mysql-session';
 import bcrypt from 'bcryptjs';
 import { sendVerificationCode, providerName, isConfigured, echoCodes, whatsappStatus, startWhatsApp, configureWhatsApp, whatsappQrImage } from './whatsapp/provider.js';
 import * as whatsappBaileys from './whatsapp/baileys.js';
+import { sendMail, mailConfigured, codeEmail, verifyAccountEmail } from './mail.js';
+import { ensureSchema } from './schema.js';
 import crypto from 'crypto';
 import mysql from 'mysql2/promise';
 import multer from 'multer';
@@ -499,7 +501,8 @@ const requireAnyPermission = permissions => async (req,res,next) => {
 
 async function userById(id) {
   const [r] = await q(
-    `SELECT id,email,phone,username,phone_verified,display_name,role,is_super_admin,status
+    `SELECT id,email,phone,username,phone_verified,display_name,role,is_super_admin,status,
+            google_email,google_verified,google_linked_at,username_changed_at
      FROM users WHERE id=? LIMIT 1`,
     [id]
   );
@@ -759,7 +762,7 @@ async function findResetUser(raw) {
   const username = normalizeUsername(raw);
   const email = String(raw || '').toLowerCase();
   const [rows] = await q(
-    `SELECT id,phone FROM users WHERE (phone=? OR username=? OR (email IS NOT NULL AND email=?)) AND role<>'TAKER' LIMIT 1`,
+    `SELECT id,phone,email FROM users WHERE (phone=? OR username=? OR (email IS NOT NULL AND email=?)) AND role<>'TAKER' LIMIT 1`,
     [phone || '', username, email]
   );
   return rows[0] || null;
@@ -777,10 +780,17 @@ app.post('/api/auth/password/forgot', async (req, res) => {
   try {
     const user = await findResetUser(raw);
     if (!user) return res.status(404).json({ error: 'No account uses that number, username or email' });
-    if (!user.phone) return res.status(400).json({ error: 'That account has no WhatsApp number saved. Ask the site admin for help.' });
+    const channel = String(req.body?.channel || 'whatsapp') === 'email' ? 'email' : 'whatsapp';
+    if (channel === 'email') {
+      if (!user.email) return res.status(400).json({ error: 'That account has no email saved. Use WhatsApp instead.' });
+      const issuedByMail = await issueEmailCode({ id: user.id, email: user.email }, 'RESET');
+      if (!issuedByMail.ok) return res.status(issuedByMail.status || 400).json({ error: issuedByMail.error });
+      return res.json({ ...codePayload(issuedByMail.code), exists: true, channel: 'email', emailHint: maskEmail(user.email) });
+    }
+    if (!user.phone) return res.status(400).json({ error: 'That account has no WhatsApp number saved. Use email instead, or ask the site admin for help.' });
     const issued = await issueCode(user.phone, 'RESET');
     if (!issued.ok) return res.status(issued.status || 400).json({ error: issued.error });
-    res.json({ ...codePayload(issued.code), exists: true, phoneHint: maskPhone(user.phone) });
+    res.json({ ...codePayload(issued.code), exists: true, channel: 'whatsapp', phoneHint: maskPhone(user.phone) });
   } catch (e) {
     console.error('Forgot password failed:', e.message);
     res.status(500).json({ error: 'Could not send the code' });
@@ -793,8 +803,11 @@ app.post('/api/auth/password/check-code', async (req, res) => {
   if (!raw) return res.status(400).json({ error: 'Enter your phone, username or email' });
   try {
     const user = await findResetUser(raw);
-    if (!user || !user.phone) return res.status(404).json({ error: 'No account uses that number, username or email' });
-    const checked = await checkCode(user.phone, 'RESET', req.body?.code);
+    if (!user) return res.status(404).json({ error: 'No account uses that number, username or email' });
+    const byMail = String(req.body?.channel || '') === 'email';
+    if (byMail && !user.email) return res.status(400).json({ error: 'That account has no email saved' });
+    if (!byMail && !user.phone) return res.status(400).json({ error: 'That account has no WhatsApp number saved' });
+    const checked = byMail ? await checkEmailCode(user.id, 'RESET', req.body?.code) : await checkCode(user.phone, 'RESET', req.body?.code);
     if (!checked.ok) return res.status(400).json({ error: checked.error });
     res.json({ ok: true });
   } catch (e) {
@@ -814,10 +827,14 @@ app.post('/api/auth/password/reset', async (req, res) => {
   if (password !== confirm) return res.status(400).json({ error: 'The two passwords do not match' });
   try {
     const user = await findResetUser(raw);
-    if (!user || !user.phone) return res.status(400).json({ error: 'No account uses that number, username or email' });
-    const verified = await checkCode(user.phone, 'RESET', req.body?.code);
+    if (!user) return res.status(400).json({ error: 'No account uses that number, username or email' });
+    const byMail = String(req.body?.channel || '') === 'email';
+    if (byMail && !user.email) return res.status(400).json({ error: 'That account has no email saved' });
+    if (!byMail && !user.phone) return res.status(400).json({ error: 'That account has no WhatsApp number saved' });
+    const verified = byMail ? await checkEmailCode(user.id, 'RESET', req.body?.code) : await checkCode(user.phone, 'RESET', req.body?.code);
     if (!verified.ok) return res.status(400).json({ error: verified.error });
-    await burnCode(verified.id);
+    if (byMail) await q('UPDATE email_verifications SET consumed_at=NOW() WHERE id=?', [verified.id]);
+    else await burnCode(verified.id);
     await q('UPDATE users SET password_hash=?,session_version=session_version+1 WHERE id=?', [await bcrypt.hash(password, 12), user.id]);
     await q('INSERT INTO security_logs(actor_user_id,action,details) VALUES(?,?,?)', [user.id, 'PASSWORD_RESET', 'Password reset with a WhatsApp code']);
     res.json({ ok: true });
@@ -884,6 +901,387 @@ app.patch('/api/auth/profile', requireAuth, async (req, res) => {
   await audit(req,'PROFILE_UPDATED','user',req.session.userId,{displayName:displayName.trim()});
   res.json({ ok: true, user: await userById(req.session.userId) });
 });
+
+/* ===== Account: username, display name, phone, Google ===== */
+// Settings -> Account reads and writes here. The username is the only field with
+// a limit: one change every 24 hours, counted from the moment it was last saved.
+const USERNAME_COOLDOWN_HOURS = 24;
+
+function publicBaseUrl(req) {
+  const fixed = process.env.PUBLIC_BASE_URL || process.env.FRONTEND_URL;
+  if (fixed) return String(fixed).replace(/\/+$/, '');
+  return req.protocol + '://' + req.get('host');
+}
+function hoursUntilText(iso) {
+  const ms = new Date(iso).getTime() - Date.now();
+  if (!Number.isFinite(ms) || ms <= 0) return null;
+  const hours = Math.ceil(ms / 3600000);
+  return hours <= 1 ? 'less than an hour' : hours + ' hours';
+}
+async function accountState(userId) {
+  const [rows] = await q(
+    'SELECT id,email,phone,phone_verified,username,display_name,google_email,google_verified,google_linked_at,username_changed_at FROM users WHERE id=? LIMIT 1',
+    [userId]
+  );
+  const u = rows[0];
+  if (!u) return null;
+  const changedAt = u.username_changed_at ? new Date(u.username_changed_at).getTime() : 0;
+  const nextAt = changedAt ? changedAt + USERNAME_COOLDOWN_HOURS * 3600000 : 0;
+  return {
+    username: u.username || null,
+    displayName: u.display_name || '',
+    email: u.email || null,
+    phone: u.phone || null,
+    phoneVerified: Number(u.phone_verified) === 1,
+    google: {
+      linked: Boolean(u.google_email),
+      email: u.google_email || null,
+      verified: Number(u.google_verified) === 1,
+      linkedAt: u.google_linked_at || null
+    },
+    usernameChangedAt: u.username_changed_at || null,
+    usernameNextChangeAt: nextAt ? new Date(nextAt).toISOString() : null,
+    canChangeUsername: !nextAt || Date.now() >= nextAt,
+    usernameCooldownHours: USERNAME_COOLDOWN_HOURS
+  };
+}
+
+app.get('/api/account', requireAuth, async (req, res) => {
+  try {
+    const account = await accountState(req.session.userId);
+    if (!account) return res.status(404).json({ error: 'Account not found' });
+    res.json({ account });
+  } catch (e) {
+    console.error('Account read failed:', e.message);
+    res.status(500).json({ error: 'Could not read the account' });
+  }
+});
+
+app.patch('/api/account/username', requireAuth, async (req, res) => {
+  const username = normalizeUsername(req.body?.username);
+  if (!USERNAME_RE.test(username)) {
+    return res.status(400).json({ error: 'Username: 3 to 32 characters, lowercase English letters, digits, underscore or hyphen only' });
+  }
+  try {
+    const account = await accountState(req.session.userId);
+    if (!account) return res.status(404).json({ error: 'Account not found' });
+    if (!account.canChangeUsername) {
+      const left = hoursUntilText(account.usernameNextChangeAt);
+      return res.status(429).json({
+        error: 'You can change your username again in ' + (left || 'a moment'),
+        nextChangeAt: account.usernameNextChangeAt
+      });
+    }
+    if (username === account.username) return res.json({ ok: true, account });
+    const [clash] = await q('SELECT id FROM users WHERE username=? AND id<>? LIMIT 1', [username, req.session.userId]);
+    if (clash[0]) return res.status(409).json({ error: 'That username is already taken' });
+    await q('UPDATE users SET username=?,username_changed_at=NOW() WHERE id=?', [username, req.session.userId]);
+    await audit(req, 'USERNAME_CHANGED', 'user', req.session.userId, { username });
+    res.json({ ok: true, account: await accountState(req.session.userId) });
+  } catch (e) {
+    if (e && e.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'That username is already taken' });
+    console.error('Username change failed:', e.message);
+    res.status(500).json({ error: 'Could not change the username' });
+  }
+});
+
+// The display name has no limit, but it still has to be a name and not someone
+// else's, which is what the existing profile route already enforces.
+app.patch('/api/account/display-name', requireAuth, async (req, res) => {
+  const displayName = String(req.body?.displayName || '').trim();
+  if (displayName.length < 2) return res.status(400).json({ error: 'Display name is too short' });
+  if (displayName.length > 120) return res.status(400).json({ error: 'Display name is too long' });
+  try {
+    const [x] = await q('SELECT id FROM users WHERE LOWER(display_name)=LOWER(?) AND id<>? LIMIT 1', [displayName, req.session.userId]);
+    if (x[0]) return res.status(400).json({ error: 'That display name is already in use' });
+    await q('UPDATE users SET display_name=? WHERE id=?', [displayName, req.session.userId]);
+    await audit(req, 'PROFILE_UPDATED', 'user', req.session.userId, { displayName });
+    res.json({ ok: true, account: await accountState(req.session.userId) });
+  } catch (e) {
+    console.error('Display name change failed:', e.message);
+    res.status(500).json({ error: 'Could not change the display name' });
+  }
+});
+
+/* --- Google: one account, one user --------------------------------------- */
+function googleConfigured() {
+  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+}
+function googleRedirectUri(req) {
+  return process.env.GOOGLE_REDIRECT_URI || publicBaseUrl(req) + '/api/auth/google/callback';
+}
+async function exchangeGoogleCode(req, code) {
+  const body = new URLSearchParams({
+    code,
+    client_id: process.env.GOOGLE_CLIENT_ID || '',
+    client_secret: process.env.GOOGLE_CLIENT_SECRET || '',
+    redirect_uri: googleRedirectUri(req),
+    grant_type: 'authorization_code'
+  });
+  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body
+  });
+  const tokens = await tokenRes.json().catch(() => ({}));
+  if (!tokenRes.ok || !tokens.access_token) {
+    console.error('[google] token exchange failed:', tokenRes.status, JSON.stringify(tokens).slice(0, 300));
+    return null;
+  }
+  const infoRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+    headers: { Authorization: 'Bearer ' + tokens.access_token }
+  });
+  const info = await infoRes.json().catch(() => ({}));
+  if (!infoRes.ok || !info.sub || !info.email) {
+    console.error('[google] userinfo failed:', infoRes.status);
+    return null;
+  }
+  return {
+    sub: String(info.sub),
+    email: String(info.email).toLowerCase(),
+    emailVerified: info.email_verified === true || info.email_verified === 'true',
+    name: info.name || ''
+  };
+}
+
+// Sign in with Google, and link Google to an account already signed in. Both go
+// through Google's consent screen and come back to one callback.
+app.get('/api/auth/google/start', (req, res) => {
+  const flow = String(req.query.flow || 'login') === 'link' ? 'link' : 'login';
+  if (!googleConfigured()) {
+    return res.redirect('/?google=unconfigured');
+  }
+  if (flow === 'link' && !req.session.userId) return res.redirect('/?google=signin');
+  const state = crypto.randomBytes(18).toString('hex');
+  req.session.googleOAuth = { state, flow, at: Date.now() };
+  const params = new URLSearchParams({
+    client_id: process.env.GOOGLE_CLIENT_ID || '',
+    redirect_uri: googleRedirectUri(req),
+    response_type: 'code',
+    scope: 'openid email profile',
+    state,
+    prompt: 'select_account'
+  });
+  res.redirect('https://accounts.google.com/o/oauth2/v2/auth?' + params.toString());
+});
+
+app.get('/api/auth/google/callback', async (req, res) => {
+  const saved = req.session.googleOAuth || {};
+  req.session.googleOAuth = null;
+  const back = (result) => res.redirect('/?google=' + encodeURIComponent(result));
+  if (req.query.error) return back('cancelled');
+  const code = String(req.query.code || '');
+  const state = String(req.query.state || '');
+  if (!code || !state || state !== saved.state) return back('invalid');
+  if (!googleConfigured()) return back('unconfigured');
+  try {
+    const profile = await exchangeGoogleCode(req, code);
+    if (!profile) return back('failed');
+    const [holders] = await q('SELECT id FROM users WHERE google_sub=? LIMIT 1', [profile.sub]);
+
+    if (saved.flow === 'link') {
+      if (!req.session.userId) return back('signin');
+      if (holders[0] && Number(holders[0].id) !== Number(req.session.userId)) return back('inuse');
+      await q('UPDATE users SET google_sub=?,google_email=?,google_verified=?,google_linked_at=NOW() WHERE id=?', [
+        profile.sub, profile.email, profile.emailVerified ? 1 : 0, req.session.userId
+      ]);
+      await audit(req, 'GOOGLE_LINKED', 'user', req.session.userId, { email: profile.email });
+      return back('linked');
+    }
+
+    // Sign in: only an account that already exists may come in. Nothing is
+    // created here, ever.
+    let userId = holders[0] ? Number(holders[0].id) : null;
+    if (!userId && profile.emailVerified) {
+      const [byEmail] = await q('SELECT id,status FROM users WHERE email IS NOT NULL AND LOWER(email)=? LIMIT 1', [profile.email]);
+      if (byEmail[0] && byEmail[0].status === 'ACTIVE') {
+        userId = Number(byEmail[0].id);
+        await q('UPDATE users SET google_sub=?,google_email=?,google_verified=1,google_linked_at=COALESCE(google_linked_at,NOW()) WHERE id=?', [
+          profile.sub, profile.email, userId
+        ]);
+      }
+    }
+    if (!userId) return back('noaccount');
+    const [rows] = await q("SELECT id,role,session_version,status FROM users WHERE id=? AND status='ACTIVE' LIMIT 1", [userId]);
+    const u = rows[0];
+    if (!u) return back('noaccount');
+    await q('UPDATE users SET google_email=?,google_verified=? WHERE id=?', [profile.email, profile.emailVerified ? 1 : 0, userId]);
+    req.session.userId = u.id;
+    req.session.role = u.role;
+    req.session.sessionVersion = Number(u.session_version || 1);
+    await audit(req, 'LOGIN_GOOGLE', 'user', u.id, { email: profile.email });
+    return back('signedin');
+  } catch (e) {
+    console.error('[google] callback failed:', e.message);
+    return back('failed');
+  }
+});
+
+app.post('/api/account/google/unlink', requireAuth, async (req, res) => {
+  try {
+    await q('UPDATE users SET google_sub=NULL,google_email=NULL,google_verified=0,google_linked_at=NULL WHERE id=?', [req.session.userId]);
+    await q('DELETE FROM email_verifications WHERE user_id=? AND purpose=?', [req.session.userId, 'VERIFY_ACCOUNT']);
+    await audit(req, 'GOOGLE_UNLINKED', 'user', req.session.userId);
+    res.json({ ok: true, account: await accountState(req.session.userId) });
+  } catch (e) {
+    console.error('Google unlink failed:', e.message);
+    res.status(500).json({ error: 'Could not unlink the Google account' });
+  }
+});
+
+// Ask for the verification email. The link in it is the only thing that flips
+// the row to Verified.
+app.post('/api/account/google/verify', requireAuth, async (req, res) => {
+  try {
+    const account = await accountState(req.session.userId);
+    if (!account) return res.status(404).json({ error: 'Account not found' });
+    if (!account.google.linked) return res.status(400).json({ error: 'Link a Google account first' });
+    if (account.google.verified) return res.json({ ok: true, alreadyVerified: true, email: account.google.email });
+    if (!mailConfigured()) return res.status(503).json({ error: 'Email sending is not configured on the server yet' });
+    const token = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    await q(
+      "INSERT INTO email_verifications(user_id,email,purpose,token_hash,expires_at) VALUES(?,?,'VERIFY_ACCOUNT',?,DATE_ADD(NOW(), INTERVAL 24 HOUR))",
+      [req.session.userId, account.google.email, tokenHash]
+    );
+    const link = publicBaseUrl(req) + '/api/auth/google/verify?token=' + token;
+    const mail = verifyAccountEmail({ link, email: account.google.email, ar: S_isArabic(req) });
+    const sent = await sendMail({ to: account.google.email, subject: mail.subject, html: mail.html, text: mail.text });
+    if (!sent.ok) return res.status(503).json({ error: sent.error || 'Could not send the verification email' });
+    await audit(req, 'GOOGLE_VERIFY_SENT', 'user', req.session.userId, { email: account.google.email });
+    res.json({ ok: true, email: account.google.email });
+  } catch (e) {
+    console.error('Verification email failed:', e.message);
+    res.status(500).json({ error: 'Could not send the verification email' });
+  }
+});
+
+app.get('/api/auth/google/verify', async (req, res) => {
+  const token = String(req.query.token || '');
+  const page = (ok, message) => res.status(ok ? 200 : 400).type('html').send(verifyResultPage(ok, message));
+  if (!/^[a-f0-9]{64}$/i.test(token)) return page(false, 'This link is not valid.');
+  try {
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const [rows] = await q(
+      "SELECT id,user_id,email,consumed_at,expires_at FROM email_verifications WHERE token_hash=? AND purpose='VERIFY_ACCOUNT' ORDER BY id DESC LIMIT 1",
+      [tokenHash]
+    );
+    const row = rows[0];
+    if (!row) return page(false, 'This link is not valid.');
+    if (row.consumed_at) return page(true, 'This account was already verified.');
+    if (new Date(row.expires_at).getTime() < Date.now()) return page(false, 'This link has expired. Ask for a new one from Settings.');
+    await q('UPDATE email_verifications SET consumed_at=NOW() WHERE id=?', [row.id]);
+    await q('UPDATE users SET google_verified=1,google_email=COALESCE(google_email,?) WHERE id=?', [row.email, row.user_id]);
+    await q("INSERT INTO security_logs(actor_user_id,action,details) VALUES(?,?,?)", [row.user_id, 'GOOGLE_VERIFIED', 'Google account verified by email link']);
+    res.status(200).type('html').send(verifyResultPage(true, 'Your Google account is verified.', row.email));
+  } catch (e) {
+    console.error('Verify link failed:', e.message);
+    page(false, 'Could not verify that link right now.');
+  }
+});
+
+function S_isArabic(req) {
+  return String(req.query.lang || req.headers['accept-language'] || '').toLowerCase().startsWith('ar');
+}
+function verifyResultPage(ok, message, email) {
+  const site = process.env.PUBLIC_SITE_URL || 'https://emte7ny-shokran-production.up.railway.app';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<title>' + (ok ? 'Google account verified' : 'Verification link problem') + ' · امتحني شكرا</title>'
+    + '<style>'
+    + ':root{color-scheme:light dark}'
+    + 'body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 0%,#efe7ff,#f7f5fb 60%);font-family:-apple-system,Segoe UI,Roboto,Cairo,sans-serif;color:#1b1725;padding:24px}'
+    + '@media(prefers-color-scheme:dark){body{background:radial-gradient(120% 90% at 50% 0%,#241436,#0d0a13 65%);color:#f4f2f8}}'
+    + '.card{width:min(420px,100%);text-align:center;padding:34px 26px;border-radius:30px;background:rgba(255,255,255,.86);border:1px solid rgba(23,19,31,.08);box-shadow:0 30px 80px rgba(23,19,31,.16)}'
+    + '@media(prefers-color-scheme:dark){.card{background:rgba(24,20,33,.9);border-color:rgba(255,255,255,.09);box-shadow:0 30px 80px rgba(0,0,0,.55)}}'
+    + '.mark{width:78px;height:78px;border-radius:24px;display:grid;place-items:center;margin:0 auto 18px;font-size:38px;font-weight:800}'
+    + (ok
+      ? '.mark{background:color-mix(in srgb,#0f8a4d 14%,transparent);border:2px solid #0f8a4d;color:#0f8a4d;box-shadow:0 0 38px rgba(15,138,77,.35)}'
+      : '.mark{background:color-mix(in srgb,#d92d20 12%,transparent);border:2px solid #d92d20;color:#d92d20}')
+    + 'h1{font-size:22px;margin:0 0 10px}p{margin:0 0 8px;font-size:14px;line-height:1.65;opacity:.8}'
+    + 'small{display:block;margin-top:6px;font-size:12.5px;opacity:.65;word-break:break-all}'
+    + 'a{display:inline-block;margin-top:20px;padding:12px 22px;border-radius:12px;background:linear-gradient(120deg,#7c3aed,#a855f7);color:#fff;text-decoration:none;font-weight:700;font-size:14px}'
+    + '</style></head><body><div class="card">'
+    + '<div class="mark">' + (ok ? '✓' : '!') + '</div>'
+    + '<h1>' + (ok ? 'Google account verified' : 'This link did not work') + '</h1>'
+    + '<p>' + message + '</p>'
+    + (email ? '<small>' + email + '</small>' : '')
+    + '<p style="margin-top:14px">' + (ok ? 'Go back to Settings and the row now shows Verified.' : 'Open Settings and ask for a new verification email.') + '</p>'
+    + '<a href="' + site + '/settings">Back to Settings</a>'
+    + '</div></body></html>';
+}
+
+/* --- Emailed codes, for the reset flow -------------------------------- */
+async function issueEmailCode(user, purpose) {
+  if (!mailConfigured()) return { ok: false, status: 503, error: 'Email sending is not configured on the server yet' };
+  if (!isDev()) {
+    const [recent] = await q(
+      'SELECT TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age FROM email_verifications WHERE email=? AND purpose=? ORDER BY id DESC LIMIT 1',
+      [user.email, purpose]
+    );
+    if (recent[0] && Number(recent[0].age) < 45) {
+      return { ok: false, status: 429, error: 'An email was just sent to this address. Give it a moment before asking for another one.' };
+    }
+  }
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  await q(
+    "INSERT INTO email_verifications(user_id,email,purpose,code_hash,expires_at) VALUES(?,?,?,?,DATE_ADD(NOW(), INTERVAL ? MINUTE))",
+    [user.id, user.email, purpose, await bcrypt.hash(code, 10), CODE_TTL_MINUTES]
+  );
+  const mail = codeEmail({ code, minutes: CODE_TTL_MINUTES, purpose, ar: false });
+  const sent = await sendMail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text });
+  if (!sent.ok) return { ok: false, status: 503, error: sent.error || 'Could not send the email' };
+  return { ok: true, code };
+}
+async function checkEmailCode(userId, purpose, code) {
+  const [rows] = await q(
+    'SELECT id,code_hash,attempts,expires_at,consumed_at FROM email_verifications WHERE user_id=? AND purpose=? ORDER BY id DESC LIMIT 1',
+    [userId, purpose]
+  );
+  const row = rows[0];
+  if (!row || row.consumed_at) return { ok: false, error: 'Request a new code' };
+  if (new Date(row.expires_at).getTime() < Date.now()) return { ok: false, error: 'That code has expired. Request a new one.' };
+  if (Number(row.attempts) >= 5) return { ok: false, error: 'Too many attempts on that code. Request a new one.' };
+  const matches = await bcrypt.compare(String(code || ''), row.code_hash || '');
+  await q('UPDATE email_verifications SET attempts=attempts+1 WHERE id=?', [row.id]);
+  if (!matches) return { ok: false, error: 'That code is not correct' };
+  return { ok: true, id: row.id };
+}
+function maskEmail(email) {
+  const s = String(email || '');
+  const at = s.indexOf('@');
+  if (at < 1) return s;
+  const name = s.slice(0, at);
+  const shown = name.length <= 2 ? name[0] + '•' : name.slice(0, 2) + '•'.repeat(Math.min(6, name.length - 2));
+  return shown + s.slice(at);
+}
+// Which channels this account can receive a reset code on.
+app.post('/api/auth/password/channels', async (req, res) => {
+  const raw = String(req.body?.login || req.body?.phone || req.body?.email || '').trim();
+  if (!raw) return res.status(400).json({ error: 'Enter your phone, username or email' });
+  try {
+    const [rows] = await q(
+      "SELECT id,phone,email FROM users WHERE (phone=? OR username=? OR (email IS NOT NULL AND LOWER(email)=?)) AND role<>'TAKER' LIMIT 1",
+      [normalizePhone(raw) || '', normalizeUsername(raw), String(raw).toLowerCase()]
+    );
+    const user = rows[0];
+    if (!user) return res.status(404).json({ error: 'No account uses that number, username or email' });
+    const channels = [];
+    if (user.email) channels.push('email');
+    if (user.phone) channels.push('whatsapp');
+    if (!channels.length) return res.status(400).json({ error: 'That account has no email or WhatsApp number saved. Ask the site admin for help.' });
+    res.json({
+      exists: true,
+      channels,
+      emailHint: user.email ? maskEmail(user.email) : null,
+      phoneHint: user.phone ? maskPhone(user.phone) : null
+    });
+  } catch (e) {
+    console.error('Reset channel lookup failed:', e.message);
+    res.status(500).json({ error: 'Could not check that account' });
+  }
+});
+
 
 ;
 
@@ -2457,7 +2855,7 @@ async function ensureExamModeSchema(){
 }
 
 configureWhatsApp({ query: q });
-ensureBaseSchema().then(()=>ensurePermissionSchema()).then(()=>migratePushDefaultOff()).then(()=>ensureExamModeSchema()).then(()=>app.listen(PORT,()=>{
+ensureBaseSchema().then(()=>ensurePermissionSchema()).then(()=>migratePushDefaultOff()).then(()=>ensureExamModeSchema()).then(()=>ensureSchema(pool)).catch(e=>console.error('[schema] account migration failed:',e.message)).then(()=>app.listen(PORT,()=>{
   console.log('امتحني شكرا backend + frontend listening on '+PORT);
   console.log('WhatsApp provider: '+providerName()+(isConfigured()?'':' (not configured)'));
   startWhatsApp().catch(e=>console.error('[whatsapp] start failed:',e.message));

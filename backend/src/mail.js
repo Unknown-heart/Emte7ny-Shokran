@@ -1,0 +1,97 @@
+// Email delivery seam.
+//
+// Everything that sends mail goes through sendMail(). The provider is SendLib:
+// one POST to /api/send with a Bearer API key. Nothing here knows about users,
+// tokens or codes; the caller builds the subject and body.
+//
+// Configuration (Railway environment, never the repo):
+//   SENDLIB_API_KEY   the API key from the SendLib dashboard
+//   MAIL_FROM         the connected Gmail address, optionally with a display
+//                     name: '"امتحني شكرا" <you@gmail.com>'
+//   SENDLIB_API_URL   optional, defaults to the public API host
+
+const API_URL = (process.env.SENDLIB_API_URL || 'https://sendlib.samueltuoyo.com').replace(/\/+$/, '');
+
+export function mailConfigured() {
+  return Boolean(process.env.SENDLIB_API_KEY && process.env.MAIL_FROM);
+}
+
+export function mailFrom() {
+  return String(process.env.MAIL_FROM || '');
+}
+
+export async function sendMail({ to, subject, html, text }) {
+  if (!mailConfigured()) {
+    console.error('[mail] SENDLIB_API_KEY or MAIL_FROM is missing, so nothing was sent');
+    return { ok: false, error: 'Email is not configured yet' };
+  }
+  const recipient = Array.isArray(to) ? to.filter(Boolean) : [to].filter(Boolean);
+  if (!recipient.length) return { ok: false, error: 'No recipient' };
+  try {
+    const res = await fetch(API_URL + '/api/send', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + process.env.SENDLIB_API_KEY
+      },
+      body: JSON.stringify({
+        from: mailFrom(),
+        to: recipient.length === 1 ? recipient[0] : recipient,
+        subject,
+        html,
+        text: text || undefined
+      })
+    });
+    const body = await res.text().catch(() => '');
+    if (!res.ok) {
+      console.error('[mail] SendLib refused the message:', res.status, body.slice(0, 300));
+      return { ok: false, error: 'Could not send the email right now', status: res.status };
+    }
+    return { ok: true };
+  } catch (e) {
+    console.error('[mail] SendLib request failed:', e.message);
+    return { ok: false, error: 'Could not reach the email service' };
+  }
+}
+
+// Plain, light HTML: SendLib relays through a personal Gmail account, and a
+// short message with one link lands in the inbox far more reliably than a
+// designed template.
+function wrap(title, lines) {
+  return '<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.65;color:#1b1725">'
+    + '<p style="font-size:17px;font-weight:700;margin:0 0 14px">' + title + '</p>'
+    + lines.join('')
+    + '<p style="color:#8a8794;font-size:12px;margin-top:26px">امتحني شكرا</p>'
+    + '</div>';
+}
+function p(text) {
+  return '<p style="margin:0 0 12px">' + text + '</p>';
+}
+
+export function codeEmail({ code, minutes, purpose, ar }) {
+  const subject = purpose === 'RESET'
+    ? (ar ? 'كود استعادة كلمة السر' : 'Your password reset code')
+    : (ar ? 'كود التحقق' : 'Your verification code');
+  const html = wrap(ar ? 'كود التحقق الخاص بك' : 'Your code', [
+    p(ar ? 'استخدم الكود ده عشان تكمل:' : 'Use this code to continue:'),
+    '<p style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:30px;font-weight:700;letter-spacing:8px;margin:0 0 14px">' + code + '</p>',
+    p((ar ? 'الكود صالح لمدة ' : 'It works for ') + minutes + (ar ? ' دقايق.' : ' minutes.')),
+    p(ar ? 'لو مش إنت اللي طلبت الكود، اتجاهله.' : 'If you did not ask for this, you can ignore this email.')
+  ]);
+  return { subject, html, text: code };
+}
+
+// The account verification email. The heading has to read "For Verify Your
+// Account", so that is the subject and the first line of the message.
+export function verifyAccountEmail({ link, email, ar }) {
+  const subject = 'For Verify Your Account';
+  const html = wrap('For Verify Your Account', [
+    p((ar ? 'اضغط على اللينك ده عشان نتأكد من حساب جوجل ' : 'Tap the link below to verify your Google account ') + '<b>' + email + '</b>' + (ar ? ' على امتحني شكرا.' : ' on امتحني شكرا.')),
+    '<p style="margin:0 0 18px"><a href="' + link + '" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">'
+      + (ar ? 'تأكيد الحساب' : 'Verify my account') + '</a></p>',
+    p(ar ? 'لو الزرار مش شغال، افتح اللينك ده:' : 'If the button does not work, open this link:'),
+    '<p style="margin:0 0 12px;word-break:break-all;color:#5b5566;font-size:13px">' + link + '</p>',
+    p(ar ? 'اللينك صالح لمدة 24 ساعة.' : 'The link works for 24 hours.')
+  ]);
+  return { subject, html, text: 'For Verify Your Account\n\n' + link };
+}

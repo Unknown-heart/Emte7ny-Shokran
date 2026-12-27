@@ -13,9 +13,16 @@ CREATE TABLE IF NOT EXISTS users(
  status ENUM('ACTIVE','SUSPENDED') NOT NULL DEFAULT 'ACTIVE',
  is_super_admin TINYINT(1) NOT NULL DEFAULT 0,
  session_version INT NOT NULL DEFAULT 1,
+ google_sub VARCHAR(64) NULL,
+ google_email VARCHAR(190) NULL,
+ google_verified TINYINT(1) NOT NULL DEFAULT 0,
+ google_linked_at DATETIME NULL,
+ username_changed_at DATETIME NULL,
  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
- INDEX(role),INDEX(status)
+ INDEX(role),INDEX(status),
+ UNIQUE KEY uniq_users_google_sub(google_sub),
+ INDEX idx_users_google_email(google_email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS phone_verifications(
@@ -28,6 +35,25 @@ CREATE TABLE IF NOT EXISTS phone_verifications(
  expires_at DATETIME NOT NULL,
  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
  INDEX idx_phone_purpose(phone,purpose,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Emailed codes and emailed verification links. Phone codes keep living in
+-- phone_verifications; this table is only for the email channel.
+CREATE TABLE IF NOT EXISTS email_verifications(
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ user_id BIGINT UNSIGNED NOT NULL,
+ email VARCHAR(190) NOT NULL,
+ purpose ENUM('VERIFY_ACCOUNT','RESET') NOT NULL,
+ code_hash VARCHAR(255) NULL,
+ token_hash VARCHAR(64) NULL,
+ attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+ consumed_at DATETIME NULL,
+ expires_at DATETIME NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ INDEX idx_email_purpose(email,purpose,created_at),
+ INDEX idx_user_purpose(user_id,purpose,created_at),
+ INDEX idx_token(token_hash),
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS permissions(
