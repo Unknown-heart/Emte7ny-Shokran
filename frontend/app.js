@@ -2979,7 +2979,7 @@ function resetV(){
       +'</form>';
   }else{
     body='<form class="form" onsubmit="resetPassword(event)">'
-      +'<p class="muted">Code confirmed for <b dir="ltr">'+esc(st.phoneHint||'')+'</b></p>'
+      +'<p class="muted">Code confirmed for <b dir="ltr">'+esc(st.channel==='email'?(st.emailHint||''):(st.phoneHint||''))+'</b></p>'
       +'<label>New password<input id="resetPassword1" type="password" required minlength="8" autocomplete="new-password"></label>'
       +'<label>Confirm new password<input id="resetPassword2" type="password" required minlength="8" autocomplete="new-password"></label>'
       +'<button class="btn primary">Change password</button>'
