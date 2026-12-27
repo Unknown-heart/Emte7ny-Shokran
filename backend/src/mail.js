@@ -6,8 +6,9 @@
 //
 // Configuration (Railway environment, never the repo):
 //   SENDLIB_API_KEY   the API key from the SendLib dashboard
-//   MAIL_FROM         the connected Gmail address, optionally with a display
-//                     name: '"امتحني شكرا" <you@gmail.com>'
+//   MAIL_FROM         the connected Gmail address. Only logged, never sent as
+//                     `from`: the API key's sender scope refuses an explicit
+//                     from and SendLib then uses the first connected Gmail.
 //   SENDLIB_API_URL   optional, defaults to the public API host
 //   PUBLIC_SITE_URL   optional, the origin sent as the Origin header
 
@@ -23,7 +24,7 @@ export function mailOrigin() {
 }
 
 export function mailConfigured() {
-  return Boolean(process.env.SENDLIB_API_KEY && process.env.MAIL_FROM);
+  return Boolean(process.env.SENDLIB_API_KEY);
 }
 
 export function mailFrom() {
@@ -32,9 +33,10 @@ export function mailFrom() {
 
 export async function sendMail({ to, subject, html, text }) {
   if (!mailConfigured()) {
-    console.error('[mail] SENDLIB_API_KEY or MAIL_FROM is missing, so nothing was sent');
+    console.error('[mail] SENDLIB_API_KEY is missing, so nothing was sent');
     return { ok: false, error: 'Email is not configured yet' };
   }
+  if (!mailFrom()) console.error('[mail] MAIL_FROM is not set; SendLib will use its own connected Gmail');
   const recipient = Array.isArray(to) ? to.filter(Boolean) : [to].filter(Boolean);
   if (!recipient.length) return { ok: false, error: 'No recipient' };
   try {
@@ -45,8 +47,12 @@ export async function sendMail({ to, subject, html, text }) {
         Origin: mailOrigin(),
         Authorization: 'Bearer ' + process.env.SENDLIB_API_KEY
       },
+      // No `from` on purpose. This key's sender scope refuses every explicit
+      // from value ("API key sender scope does not permit this email account"),
+      // while the same request without the field is accepted and goes out from
+      // the Gmail account connected inside SendLib. MAIL_FROM stays set only so
+      // the log can say which address was meant.
       body: JSON.stringify({
-        from: mailFrom(),
         to: recipient.length === 1 ? recipient[0] : recipient,
         subject,
         html,
@@ -54,6 +60,7 @@ export async function sendMail({ to, subject, html, text }) {
       })
     });
     const body = await res.text().catch(() => '');
+    if (res.ok) console.log('[mail] SendLib accepted the message for', recipient.join(','), body.slice(0, 160));
     if (!res.ok) {
       // The body says which refusal it is: a bad key, an origin that is not
       // allowed, or a sender the key's scope does not cover.
