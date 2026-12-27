@@ -795,7 +795,7 @@ function b4ReadRoute(pathname){
 
 function go(v){
   if(v==='settings'&&S.me)setTimeout(()=>loadAccount(true),0);
-  const guestOk=['home','join','login','signup','reset','developers','settings'].includes(v);
+  const guestOk=['home','join','login','signup','reset','developers','settings','reportBug','suggestions'].includes(v);
   if(!S.me&&!guestOk){loginModal();return}
   if(S.view==='exam-run'&&v!=='exam-run'&&isExamCameraCaptureActive())return;
   if(S.view==='exam-run'&&v!=='exam-run'&&!window.examExitAllowed)lockActiveExam('LEFT_EXAM');
@@ -812,7 +812,13 @@ function isAdminAccount(user=S.me){
 function buildNav(){
   const ar=S.lang==='ar';
   let a='<button data-v="home" class="'+(S.view==='home'?'active':'')+'">⌂ <span>'+(ar?'الرئيسية':'Home')+'</span></button>';
-  if(!S.me)return a;
+  // A visitor who is not signed in still gets the two ways to talk to us, and
+  // nothing that needs an account.
+  if(!S.me){
+    a+='<button data-v="reportBug" class="'+(S.view==='reportBug'?'active':'')+'">⚑ <span>'+(ar?'الإبلاغ عن مشكلة':'Report bug')+'</span></button>';
+    a+='<button data-v="suggestions" class="'+(S.view==='suggestions'?'active':'')+'">＋ <span>'+(ar?'اقتراحات':'Suggestions')+'</span></button>';
+    return a;
+  }
   const isTaker=String(S.me.role||'')==='TAKER';
   if(!isTaker)a+='<button data-v="exams" class="'+(S.view==='exams'?'active':'')+'">⌁ <span>'+(ar?'امتحاناتي':'My exams')+'</span></button>';
   a+='<button data-v="results" class="'+(S.view==='results'?'active':'')+'">◎ <span>'+(ar?'نتائجي':'My results')+'</span></button>';
@@ -2282,10 +2288,19 @@ async function developerDelete(id){
 }
 
 /* ===== Report bug ===== */
+// Both forms are open to a visitor who is not signed in, but sending needs an
+// account, so say it on the page and in the send action instead of failing with
+// a 401 nobody sees.
+function guestSendNotice(ar){
+  if(S.me)return '';
+  return '<div class="guest-notice"><span class="guest-notice-ico">!</span><div><b>'+(ar?'سجّل الدخول عشان تبعت':'Sign in to send this')+'</b>'
+    +'<small>'+(ar?'الصفحة مفتوحة للكل، لكن الإرسال محتاج حساب.':'The page is open to everyone, but sending needs an account.')+'</small></div>'
+    +'<button class="btn primary" type="button" onclick="loginModal()">'+(ar?'تسجيل الدخول':'Sign in')+'</button></div>';
+}
 function reportBugV(){
   const ar=S.lang==='ar';
   return title(ar?'الإبلاغ عن مشكلة':'Report bug',ar?'قولنا إيه اللي حصل، وارفع صورة أو فيديو لو ده هيساعد.':'Tell us what went wrong. Add a screenshot or a short video if it helps.')+
-  '<div class="report-layout"><div class="card report-form-card"><div class="report-intro"><span class="report-icon">⚑</span><div><h2>'+(ar?'إيه المشكلة اللي قابلتك؟':'What went wrong?')+'</h2><p class="muted">'+(ar?'اكتب التفاصيل والخطوات اللي عملتها.':'Describe the problem and the steps you took.')+'</p></div></div>'+
+  '<div class="report-layout"><div class="card report-form-card"><div class="report-intro"><span class="report-icon">⚑</span><div><h2>'+(ar?'إيه المشكلة اللي قابلتك؟':'What went wrong?')+'</h2><p class="muted">'+(ar?'اكتب التفاصيل والخطوات اللي عملتها.':'Describe the problem and the steps you took.')+'</p></div></div>'+guestSendNotice(ar)+
   '<form class="form" id="bugReportForm" onsubmit="submitBugReport(event)"><label>'+(ar?'وصف المشكلة':'Problem description')+'<textarea id="bugReportDescription" rows="8" minlength="10" maxlength="5000" required placeholder="'+(ar?'اشرح المشكلة بالتفصيل، وإيه اللي كنت بتعمله لما ظهرت…':'Explain the issue in detail, including what you clicked and what happened…')+'"></textarea></label>'+
   '<label class="report-file-picker"><span class="report-file-icon">＋</span><span><b>'+(ar?'إرفاق صور أو فيديوهات':'Attach images or videos')+'</b><small class="muted">'+(ar?'اختياري • حتى 5 ملفات • 15 ميجابايت للملف':'Optional • Up to 5 files • 15 MB per file')+'</small></span><input id="bugReportFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime" multiple onchange="showBugFiles()"></label><div id="bugReportFileList" class="report-file-list muted">'+(ar?'لم يتم اختيار ملفات':'No files selected')+'</div>'+
   '<button class="btn primary report-submit" type="submit">'+icon('send')+' '+(ar?'إرسال البلاغ':'Submit report')+'</button></form></div></div>';
@@ -2304,6 +2319,7 @@ async function submitBugReport(e){
   const description=$('#bugReportDescription')?.value.trim()||'',files=[...($('#bugReportFiles')?.files||[])];
   if(description.length<10||description.length>5000){toast(ar?'اكتب وصف من 10 إلى 5000 حرف':'Description must be 10–5000 characters');return}
   if(files.length>5||files.some(f=>f.size>15*1024*1024)){toast(ar?'راجع عدد الملفات وحجمها':'Check the number and size of the attachments');return}
+  if(!S.me){toast(ar?'سجّل الدخول الأول عشان تبعت البلاغ':'Sign in first to send the report');loginModal();return}
   const fd=new FormData();fd.append('description',description);files.forEach(f=>fd.append('files',f));
   const btn=e.submitter;if(btn){btn.disabled=true;btn.textContent=ar?'جارٍ الإرسال…':'Submitting…'}
   try{
@@ -2323,9 +2339,9 @@ function suggestionsV(){
   return title(ar?'اقتراحات':'Suggestions',ar?'قولنا فكرة تخلي الموقع أحسن.':'Tell us an idea that would make the site better.')+
   '<div class="report-layout">'+
     '<div class="card report-form-card"><div class="report-intro"><span class="report-icon">＋</span><div><h2>'+(ar?'إيه اللي ممكن نحسنه؟':'What could we improve?')+'</h2><p class="muted">'+(ar?'اكتب اقتراحك بالتفصيل. مفيش رفع صور هنا.':'Describe your idea. There are no attachments here.')+'</p></div></div>'+
-      '<form class="form" id="suggestionForm" onsubmit="submitSuggestion(event)"><label>'+(ar?'اقتراحك':'Your suggestion')+'<textarea id="suggestionBody" rows="7" minlength="10" maxlength="5000" required placeholder="'+esc(ar?'اكتب الاقتراح هنا…':'Write your idea here…')+'"></textarea></label>'+
+      guestSendNotice(ar)+'<form class="form" id="suggestionForm" onsubmit="submitSuggestion(event)"><label>'+(ar?'اقتراحك':'Your suggestion')+'<textarea id="suggestionBody" rows="7" minlength="10" maxlength="5000" required placeholder="'+esc(ar?'اكتب الاقتراح هنا…':'Write your idea here…')+'"></textarea></label>'+
       '<button class="btn primary report-submit" type="submit">'+icon('send')+' '+(ar?'إرسال الاقتراح':'Send suggestion')+'</button></form></div>'+
-    '<div class="card suggestions-card"><div class="suggestions-head"><span class="suggestions-ico">＋</span><div><h3>'+(ar?'اقتراحاتك':'Your suggestions')+'</h3><p class="muted">'+(ar?'آخر اللي بعتّه من الحساب ده.':'The latest ones you sent from this account.')+'</p></div></div><div id="suggestionsList"><div class="suggestions-empty muted">'+(ar?'بتحميل…':'Loading…')+'</div></div></div>'+
+    (S.me?'<div class="card suggestions-card"><div class="suggestions-head"><span class="suggestions-ico">＋</span><div><h3>'+(ar?'اقتراحاتك':'Your suggestions')+'</h3><p class="muted">'+(ar?'آخر اللي بعتّه من الحساب ده.':'The latest ones you sent from this account.')+'</p></div></div><div id="suggestionsList"><div class="suggestions-empty muted">'+(ar?'بتحميل…':'Loading…')+'</div></div></div>':'')+
   '</div>';
 }
 function suggestionStateLabel(status,ar){
@@ -2357,6 +2373,7 @@ async function submitSuggestion(e){
   const ar=S.lang==='ar';
   const body=String($('#suggestionBody')?.value||'').trim();
   if(body.length<10||body.length>5000){toast(ar?'اكتب اقتراح من 10 إلى 5000 حرف':'Suggestion must be 10–5000 characters');return}
+  if(!S.me){toast(ar?'سجّل الدخول الأول عشان تبعت الاقتراح':'Sign in first to send the suggestion');loginModal();return}
   const btn=e.submitter;const label=btn?btn.innerHTML:'';
   if(btn){btn.disabled=true;btn.textContent=ar?'جارٍ الإرسال…':'Sending…'}
   try{
@@ -2967,7 +2984,7 @@ function render(){
   if(v==='results'||(v==='exams'&&String(S.me?.role||'')==='TAKER'))loadResults();
   if(v==='home')loadHomeStats();
   if(v==='developers')loadDevelopersPublic();
-  if(v==='suggestions')loadSuggestions();
+  if(v==='suggestions'&&S.me)loadSuggestions();
   if(v==='admin')adminLoad('');else if(v.startsWith('admin:'))adminLoad(v.slice(6));
   if(v==='exam-answers')examAnswersLoop(S.examAnswers?.examId);
   if(S.lang==='ar')applyArabicUiTranslations($('#content')||document.body);
@@ -4520,7 +4537,7 @@ function setLang(lang){
   location.reload();
 }
 function toggleLang(){setLang(S.lang==='ar'?'en':'ar')}
-function commandCenter(){modal('<div class="modalhead"><div><span class="eyebrow">امتحني شكرا</span><h2>More</h2></div><button class="close" onclick="b4Close()">×</button></div><div class="more-menu"><button class="more-option" onclick="b4Close();go(\'exams\')"><span class="more-icon">⌁</span><span><b>Exam Center</b><small>Exams, submissions and results</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'results\')"><span class="more-icon">◎</span><span><b>My results</b><small>Exams you sat and your grades</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'reportBug\')"><span class="more-icon">⚑</span><span><b>Report bug</b><small>Tell us what went wrong</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'developers\')"><span class="more-icon">⌘</span><span><b>Developers</b><small>The people behind the site</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'settings\')"><span class="more-icon">'+icon('gear')+'</span><span><b>Settings</b><small>Account and preferences</small></span><i>›</i></button><button class="more-option" onclick="b4Close();logout()"><span class="more-icon">'+icon('logout')+'</span><span><b>Log out</b><small>End this session</small></span><i>›</i></button></div>')}
+function commandCenter(){modal('<div class="modalhead"><div><span class="eyebrow">امتحني شكرا</span><h2>More</h2></div><button class="close" onclick="b4Close()">×</button></div><div class="more-menu"><button class="more-option" onclick="b4Close();go(\'exams\')"><span class="more-icon">⌁</span><span><b>Exam Center</b><small>Exams, submissions and results</small></span><i>›</i></button>'+(S.me?'<button class="more-option" onclick="b4Close();go(\'results\')"><span class="more-icon">◎</span><span><b>My results</b><small>Exams you sat and your grades</small></span><i>›</i></button>':'')+'<button class="more-option" onclick="b4Close();go(\'reportBug\')"><span class="more-icon">⚑</span><span><b>Report bug</b><small>Tell us what went wrong</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'suggestions\')"><span class="more-icon">＋</span><span><b>Suggestions</b><small>Tell us what to improve</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'developers\')"><span class="more-icon">⌘</span><span><b>Developers</b><small>The people behind the site</small></span><i>›</i></button><button class="more-option" onclick="b4Close();go(\'settings\')"><span class="more-icon">'+icon('gear')+'</span><span><b>Settings</b><small>Account and preferences</small></span><i>›</i></button>'+(S.me?'<button class="more-option" onclick="b4Close();logout()"><span class="more-icon">'+icon('logout')+'</span><span><b>Log out</b><small>End this session</small></span><i>›</i></button>':'')+'</div>')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.view==='exam-run'){window.examTimerTick?.();window.pqTimerTick?.();}});
 function setupMobileDockAutoHide(){

@@ -5000,3 +5000,11 @@ header .search{display:none!important}
    state changes, so each state block lays itself out the same way. */
 .acct-state{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .ar .acct-state{justify-content:flex-start}
+
+/* A visitor who is not signed in can open the report and suggestion pages;
+   the send button tells them an account is needed instead of failing quietly. */
+.guest-notice{display:flex;align-items:center;gap:11px;padding:12px 14px;border:1px solid #7c3aed33;background:#7c3aed0d;border-radius:14px;margin:0 0 14px;flex-wrap:wrap}
+.guest-notice-ico{width:26px;height:26px;flex:0 0 auto;border-radius:9px;background:#7c3aed1a;color:var(--p);display:grid;place-items:center;font-weight:900;font-size:13px}
+.guest-notice>div{flex:1 1 150px;display:grid;gap:2px;min-width:0}
+.guest-notice small{color:var(--m);font-size:10.5px;line-height:1.5}
+.guest-notice .btn{flex:0 0 auto;padding:8px 14px}
