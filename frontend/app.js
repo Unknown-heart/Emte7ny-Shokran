@@ -5101,7 +5101,63 @@ setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme()
 // choice lives in localStorage so the season can be closed from Settings
 // without touching code, and a phone set to reduce motion gets no snow at all.
 const WINTER_KEY='b4.winter';
-let snowRaf=0,snowCanvas=null,snowCtx=null,snowFlakes=[],snowLast=0,snowDpr=1,snowColor='#fff';
+let snowRaf=0,snowCanvas=null,snowCtx=null,snowFlakes=[],snowLast=0,snowDpr=1,snowColor='#fff',snowSprites=[];
+
+// A flake is a real crystal: a hexagonal core, six arms, and side branches on
+// two of the three variants. Each size and shape is drawn once into a small
+// offscreen canvas, so a frame costs one stamped image per flake instead of
+// six strokes, and the drift is exactly what it was.
+function snowSprite(color,variant,radius){
+  const pad=radius*1.42;
+  const ss=Math.ceil(pad*2*2);            // built at 2x so it stays crisp when turned
+  const c=document.createElement('canvas');
+  c.width=ss;c.height=ss;
+  const g=c.getContext('2d');
+  g.setTransform(2,0,0,2,0,0);
+  g.translate(pad,pad);
+  g.strokeStyle=color;g.fillStyle=color;
+  g.lineCap='round';g.lineJoin='round';
+  g.lineWidth=Math.max(0.7,radius*0.19);
+  const arm=radius*0.94;
+  const core=radius*0.42;
+  g.beginPath();
+  for(let i=0;i<6;i++){
+    const a=Math.PI/3*i-Math.PI/2;
+    const px=Math.cos(a)*core,py=Math.sin(a)*core;
+    i?g.lineTo(px,py):g.moveTo(px,py);
+  }
+  g.closePath();
+  g.fill();
+  g.stroke();
+  for(let i=0;i<6;i++){
+    const a=Math.PI/3*i-Math.PI/2;
+    const dx=Math.cos(a),dy=Math.sin(a);
+    g.beginPath();
+    g.moveTo(dx*core*0.65,dy*core*0.65);
+    g.lineTo(dx*arm,dy*arm);
+    g.stroke();
+    for(const t of variant===0?[0.62]:[0.5,0.76]){
+      const bx=dx*arm*t,by=dy*arm*t;
+      const bl=arm*(variant===1?0.34:variant===0?0.26:0.22)*(1-t*0.35);
+      for(const side of [-1,1]){
+        const ba=a+side*Math.PI/3.4;
+        g.beginPath();
+        g.moveTo(bx,by);
+        g.lineTo(bx+Math.cos(ba)*bl,by+Math.sin(ba)*bl);
+        g.stroke();
+      }
+    }
+  }
+  return {c,pad};
+}
+function snowSpritesBuild(){
+  snowSprites=[];
+  for(let v=0;v<3;v++){
+    const row=[];
+    for(let r=2.6;r<=5.61;r+=0.75)row.push(snowSprite(snowColor,v,r));
+    snowSprites.push(row);
+  }
+}
 function winterOn(){
   try{
     const v=localStorage.getItem(WINTER_KEY);
@@ -5145,16 +5201,20 @@ function snowResize(){
   snowCanvas.style.height=h+'px';
   snowCtx.setTransform(snowDpr,0,0,snowDpr,0,0);
   snowColor=getComputedStyle(document.body).getPropertyValue('--snow').trim()||'#ffffff';
+  snowSpritesBuild();
   const count=w<520?46:88;
   if(snowFlakes.length!==count){
     snowFlakes=Array.from({length:count},()=>({
       x:Math.random()*w,
       y:Math.random()*h,
-      r:0.9+Math.random()*2.1,
+      v:Math.floor(Math.random()*3),
+      s:Math.floor(Math.random()*5),
       vy:0.25+Math.random()*0.75,
       drift:0.25+Math.random()*0.7,
       phase:Math.random()*Math.PI*2,
-      alpha:0.35+Math.random()*0.5
+      rot:Math.random()*Math.PI*2,
+      spin:(Math.random()-0.5)*0.012,
+      alpha:0.5+Math.random()*0.45
     }));
   }
 }
@@ -5168,18 +5228,22 @@ function snowDraw(dt){
   if(!snowCtx)return;
   const w=window.innerWidth,h=window.innerHeight;
   snowCtx.clearRect(0,0,w,h);
-  snowCtx.fillStyle=snowColor;
   const step=dt/16.67;
   for(const f of snowFlakes){
     f.y+=f.vy*step;
     f.phase+=0.012*step;
     f.x+=Math.sin(f.phase)*f.drift*step;
-    if(f.y>h+6){f.y=-6;f.x=Math.random()*w}
-    if(f.x<-8)f.x=w+8;else if(f.x>w+8)f.x=-8;
+    f.rot+=f.spin*step;
+    if(f.y>h+12){f.y=-12;f.x=Math.random()*w}
+    if(f.x<-12)f.x=w+12;else if(f.x>w+12)f.x=-12;
+    const sp=snowSprites[f.v]&&snowSprites[f.v][f.s];
+    if(!sp)continue;
     snowCtx.globalAlpha=f.alpha;
-    snowCtx.beginPath();
-    snowCtx.arc(f.x,f.y,f.r,0,Math.PI*2);
-    snowCtx.fill();
+    snowCtx.save();
+    snowCtx.translate(f.x,f.y);
+    snowCtx.rotate(f.rot);
+    snowCtx.drawImage(sp.c,-sp.pad,-sp.pad,sp.pad*2,sp.pad*2);
+    snowCtx.restore();
   }
   snowCtx.globalAlpha=1;
 }
