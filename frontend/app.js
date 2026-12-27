@@ -1545,6 +1545,7 @@ function accountData(){
     const me=S.me||{};
     return {
       username:me.username||null,displayName:me.display_name||'',email:me.email||null,
+      emailVerified:Number(me.email_verified)===1,
       phone:me.phone||null,phoneVerified:Number(me.phone_verified)===1,
       google:{linked:Boolean(me.google_email),email:me.google_email||null,verified:Number(me.google_verified)===1},
       canChangeUsername:true,usernameNextChangeAt:me.username_changed_at?null:null,usernameCooldownHours:24,loaded:false
@@ -1595,6 +1596,15 @@ function accountSection(ar){
       +'<div class="acct-control"><div class="acct-static" dir="ltr">'+esc(phone||'—')+'</div>'
       +(a.phoneVerified?badge(ar?'موثّق':'Verified','ok'):badge(ar?'غير موثّق':'Not Verified','warn'))+'</div></div>'
 
+    +(g.linked?''
+      :'<div class="acct-row"><div class="acct-label"><b>'+(ar?'الإيميل':'Email')+'</b>'
+        +'<small>'+(ar?'الإيميل اللي سجلت بيه':'The address you signed up with')+'</small></div>'
+        +'<div class="acct-control"><div class="acct-static" dir="ltr">'+esc(a.email||'—')+'</div>'
+        +(a.emailVerified
+          ?badge(ar?'موثّق':'Verified','ok')
+          :badge(ar?'غير موثّق':'Not Verified','warn')+(a.email?'<button class="btn ghost acct-mini" type="button" onclick="emailVerify(this)">'+(ar?'تأكيد':'Verify')+'</button>':''))
+        +'</div></div>')
+
     +'<div class="acct-row acct-row-google"><div class="acct-label"><b>'+(ar?'حساب جوجل':'Google account')+'</b>'
       +'<small>'+(ar?'اربط جوجل عشان تدخل بيه':'Link Google to sign in with it')+'</small></div>'
       +'<div class="acct-control acct-control-google">'+googleRight+'</div></div>'
@@ -1634,6 +1644,36 @@ async function saveDisplayName(btn){
   finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.label||'Save'}}
 }
 function googleLink(){location.href='/api/auth/google/start?flow=link'}
+// Verifying the address the person signed up with. The modal only says a
+// message went out: the badge flips when the link in that message is opened.
+async function emailVerify(btn){
+  const ar=S.lang==='ar';
+  const label=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='…'}
+  try{
+    const d=await api('/api/account/email/verify',{method:'POST'});
+    if(d.alreadyVerified){
+      await loadAccount(true);
+      accountMsg(ar?'الإيميل ده متأكد بالفعل':'That email is already verified');
+    }else{
+      emailSentModal(d.email||(S.account&&S.account.email)||'',ar);
+    }
+  }catch(e){
+    accountMsg(e.message||(ar?'مش عرفنا نبعت الرسالة':'Could not send the email'));
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent=label||(ar?'تأكيد':'Verify')}
+  }
+}
+function emailSentModal(email,ar){
+  const arT=ar===undefined?S.lang==='ar':ar;
+  modal('<div class="modalhead"><h2>'+(arT?'شوف بريدك':'Check your inbox')+'</h2><button class="close" onclick="b4Close()">×</button></div>'
+    +'<div class="verify-sent"><div class="verify-sent-ico">✉</div>'
+    +'<p>'+(arT?'بعتنا رسالة تأكيد على ':'We sent a verification link to ')
+      +'<b dir="ltr">'+esc(email||'')+'</b>'
+      +(arT?'. افتح اللينك اللي فيها عشان نتأكد من الإيميل.':'. Open it to confirm this address.')+'</p>'
+    +'<p class="muted">'+(arT?'لو مش لاقيها، بص في الـ Spam أو الـ Junk.':'Can\'t find it? Look in your SPAM or junk folder.')+'</p>'
+    +'<button class="btn primary" type="button" onclick="b4Close()">'+(arT?'تمام':'Got it')+'</button></div>');
+}
 async function googleUnlink(btn){
   const ar=S.lang==='ar';
   const ok=await confirmAction(ar?'فك ربط حساب جوجل؟':'Unlink your Google account?',{title:ar?'فك الربط':'Unlink Google',confirmText:ar?'فك الربط':'Unlink'});

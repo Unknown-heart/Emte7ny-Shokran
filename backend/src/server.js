@@ -924,7 +924,7 @@ function hoursUntilText(iso) {
 }
 async function accountState(userId) {
   const [rows] = await q(
-    'SELECT id,email,phone,phone_verified,username,display_name,google_email,google_verified,google_linked_at,username_changed_at FROM users WHERE id=? LIMIT 1',
+    'SELECT id,email,email_verified,phone,phone_verified,username,display_name,google_email,google_verified,google_linked_at,username_changed_at FROM users WHERE id=? LIMIT 1',
     [userId]
   );
   const u = rows[0];
@@ -935,6 +935,7 @@ async function accountState(userId) {
     username: u.username || null,
     displayName: u.display_name || '',
     email: u.email || null,
+    emailVerified: Number(u.email_verified) === 1,
     phone: u.phone || null,
     phoneVerified: Number(u.phone_verified) === 1,
     google: {
@@ -1089,6 +1090,7 @@ app.get('/api/auth/google/callback', async (req, res) => {
       await q('UPDATE users SET google_sub=?,google_email=?,google_verified=?,google_linked_at=NOW() WHERE id=?', [
         profile.sub, profile.email, profile.emailVerified ? 1 : 0, req.session.userId
       ]);
+      if (profile.emailVerified) await markEmailVerifiedIfSame(req.session.userId, profile.email);
       await audit(req, 'GOOGLE_LINKED', 'user', req.session.userId, { email: profile.email });
       return back('linked');
     }
@@ -1110,6 +1112,7 @@ app.get('/api/auth/google/callback', async (req, res) => {
     const u = rows[0];
     if (!u) return back('noaccount');
     await q('UPDATE users SET google_email=?,google_verified=? WHERE id=?', [profile.email, profile.emailVerified ? 1 : 0, userId]);
+    if (profile.emailVerified) await markEmailVerifiedIfSame(userId, profile.email);
     req.session.userId = u.id;
     req.session.role = u.role;
     req.session.sessionVersion = Number(u.session_version || 1);
@@ -1181,6 +1184,7 @@ app.get('/api/auth/google/verify', async (req, res) => {
     if (new Date(row.expires_at).getTime() < Date.now()) return page(false, 'This link has expired. Ask for a new one from Settings.');
     await q('UPDATE email_verifications SET consumed_at=NOW() WHERE id=?', [row.id]);
     await q('UPDATE users SET google_verified=1,google_email=COALESCE(google_email,?) WHERE id=?', [row.email, row.user_id]);
+    await markEmailVerifiedIfSame(row.user_id, row.email);
     await q("INSERT INTO security_logs(actor_user_id,action,details) VALUES(?,?,?)", [row.user_id, 'GOOGLE_VERIFIED', 'Google account verified by email link']);
     res.status(200).type('html').send(verifyResultPage(true, 'Your Google account is verified.', row.email));
   } catch (e) {
@@ -1189,14 +1193,86 @@ app.get('/api/auth/google/verify', async (req, res) => {
   }
 });
 
+/* --- The account's own email -------------------------------------------- */
+// A Google sign-in that proves the same address also proves the account email,
+// so the badge fills in without a second email.
+async function markEmailVerifiedIfSame(userId, email) {
+  const address = String(email || '').trim().toLowerCase();
+  if (!address) return;
+  try {
+    await q('UPDATE users SET email_verified=1 WHERE id=? AND email IS NOT NULL AND LOWER(email)=?', [userId, address]);
+  } catch (e) {
+    console.error('Could not sync the email verification state:', e.message);
+  }
+}
+
+// Ask for a verification link for the address the person signed up with.
+app.post('/api/account/email/verify', requireAuth, async (req, res) => {
+  try {
+    const account = await accountState(req.session.userId);
+    if (!account) return res.status(404).json({ error: 'Account not found' });
+    if (!account.email) return res.status(400).json({ error: 'This account has no email saved. Use WhatsApp instead.' });
+    if (account.emailVerified) return res.json({ ok: true, alreadyVerified: true, email: account.email });
+    if (!mailConfigured()) return res.status(503).json({ error: 'Email sending is not configured on the server yet' });
+    if (!isDev()) {
+      const [recent] = await q(
+        "SELECT TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age FROM email_verifications WHERE user_id=? AND purpose='EMAIL_VERIFY' ORDER BY id DESC LIMIT 1",
+        [req.session.userId]
+      );
+      if (recent[0] && Number(recent[0].age) < 45) {
+        return res.status(429).json({ error: 'An email was just sent. Give it a moment before asking for another one.' });
+      }
+    }
+    const token = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    await q(
+      "INSERT INTO email_verifications(user_id,email,purpose,token_hash,expires_at) VALUES(?,?,'EMAIL_VERIFY',?,DATE_ADD(NOW(), INTERVAL 24 HOUR))",
+      [req.session.userId, account.email, tokenHash]
+    );
+    const link = publicBaseUrl(req) + '/api/auth/email/verify?token=' + token;
+    const mail = verifyAccountEmail({ link, email: account.email, ar: S_isArabic(req), name: account.displayName });
+    const sent = await sendMail({ to: account.email, subject: mail.subject, html: mail.html, text: mail.text });
+    if (!sent.ok) return res.status(503).json({ error: sent.error || 'Could not send the verification email' });
+    await audit(req, 'EMAIL_VERIFY_SENT', 'user', req.session.userId, { email: account.email });
+    res.json({ ok: true, email: account.email });
+  } catch (e) {
+    console.error('Email verification failed:', e.message);
+    res.status(500).json({ error: 'Could not send the verification email' });
+  }
+});
+
+app.get('/api/auth/email/verify', async (req, res) => {
+  const token = String(req.query.token || '');
+  const page = (ok, message) => res.status(ok ? 200 : 400).type('html').send(verifyResultPage(ok, message, null, 'Email verified'));
+  if (!/^[a-f0-9]{64}$/i.test(token)) return page(false, 'This link is not valid.');
+  try {
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const [rows] = await q(
+      "SELECT id,user_id,email,consumed_at,expires_at FROM email_verifications WHERE token_hash=? AND purpose='EMAIL_VERIFY' ORDER BY id DESC LIMIT 1",
+      [tokenHash]
+    );
+    const row = rows[0];
+    if (!row) return page(false, 'This link is not valid.');
+    if (row.consumed_at) return page(true, 'This address was already verified.');
+    if (new Date(row.expires_at).getTime() < Date.now()) return page(false, 'This link has expired. Ask for a new one from Settings.');
+    await q('UPDATE email_verifications SET consumed_at=NOW() WHERE id=?', [row.id]);
+    await q('UPDATE users SET email_verified=1 WHERE id=?', [row.user_id]);
+    await q("INSERT INTO security_logs(actor_user_id,action,details) VALUES(?,?,?)", [row.user_id, 'EMAIL_VERIFIED', 'Account email verified by link']);
+    res.status(200).type('html').send(verifyResultPage(true, 'Your email address is verified.', row.email, 'Email verified'));
+  } catch (e) {
+    console.error('Email verify link failed:', e.message);
+    page(false, 'Could not verify that link right now.');
+  }
+});
+
 function S_isArabic(req) {
   return String(req.query.lang || req.headers['accept-language'] || '').toLowerCase().startsWith('ar');
 }
-function verifyResultPage(ok, message, email) {
+function verifyResultPage(ok, message, email, heading) {
   const site = process.env.PUBLIC_SITE_URL || 'https://emte7ny-shokran-production.up.railway.app';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8">'
     + '<meta name="viewport" content="width=device-width,initial-scale=1">'
-    + '<title>' + (ok ? 'Google account verified' : 'Verification link problem') + ' · امتحني شكرا</title>'
+    + '<title>' + (ok ? (heading || 'Google account verified') : 'Verification link problem') + ' · امتحني شكرا</title>'
     + '<style>'
     + ':root{color-scheme:light dark}'
     + 'body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 0%,#efe7ff,#f7f5fb 60%);font-family:-apple-system,Segoe UI,Roboto,Cairo,sans-serif;color:#1b1725;padding:24px}'
@@ -1212,7 +1288,7 @@ function verifyResultPage(ok, message, email) {
     + 'a{display:inline-block;margin-top:20px;padding:12px 22px;border-radius:12px;background:linear-gradient(120deg,#7c3aed,#a855f7);color:#fff;text-decoration:none;font-weight:700;font-size:14px}'
     + '</style></head><body><div class="card">'
     + '<div class="mark">' + (ok ? '✓' : '!') + '</div>'
-    + '<h1>' + (ok ? 'Google account verified' : 'This link did not work') + '</h1>'
+    + '<h1>' + (ok ? (heading || 'Google account verified') : 'This link did not work') + '</h1>'
     + '<p>' + message + '</p>'
     + (email ? '<small>' + email + '</small>' : '')
     + '<p style="margin-top:14px">' + (ok ? 'Go back to Settings and the row now shows Verified.' : 'Open Settings and ask for a new verification email.') + '</p>'

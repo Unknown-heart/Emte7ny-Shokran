@@ -4919,6 +4919,13 @@ header .search{display:none!important}
 [data-theme="dark"] .acct-badge.ok,.dark .acct-badge.ok{color:#34d399;background:color-mix(in srgb,#34d399 14%,transparent);border-color:color-mix(in srgb,#34d399 30%,transparent)}
 [data-theme="dark"] .acct-badge.warn,.dark .acct-badge.warn{color:#fbbf24;background:color-mix(in srgb,#fbbf24 13%,transparent);border-color:color-mix(in srgb,#fbbf24 30%,transparent)}
 .acct-control-google{justify-content:flex-end}
+.verify-sent{display:grid;gap:12px;justify-items:center;text-align:center;padding:4px 2px 2px}
+.verify-sent-ico{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;font-size:23px;
+  background:color-mix(in srgb,var(--p) 14%,transparent);color:var(--p);border:1px solid color-mix(in srgb,var(--p) 26%,transparent)}
+.verify-sent p{margin:0;font-size:13.5px;line-height:1.65;color:var(--t)}
+.verify-sent p.muted{color:var(--m);font-size:12.5px}
+.verify-sent b{word-break:break-all}
+.verify-sent .btn{margin-top:4px;min-width:130px;justify-content:center}
 .acct-google{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
 .acct-google-mail{font-size:12.5px;color:var(--t);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ar .acct-control,.ar .acct-google{justify-content:flex-start}

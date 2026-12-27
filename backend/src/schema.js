@@ -16,7 +16,8 @@ const USER_COLUMNS = [
   { name: 'google_email', ddl: 'VARCHAR(190) NULL' },
   { name: 'google_verified', ddl: 'TINYINT(1) NOT NULL DEFAULT 0' },
   { name: 'google_linked_at', ddl: 'DATETIME NULL' },
-  { name: 'username_changed_at', ddl: 'DATETIME NULL' }
+  { name: 'username_changed_at', ddl: 'DATETIME NULL' },
+  { name: 'email_verified', ddl: 'TINYINT(1) NOT NULL DEFAULT 0' }
 ];
 
 async function columnExists(pool, table, column) {
@@ -79,6 +80,18 @@ export async function ensureSchema(pool) {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
   );
   if (!hadTable) done.push('email_verifications');
+
+  // The account email is verified from its own link, so the purpose list grows
+  // by one value. Widening an ENUM keeps every existing row.
+  const [purposeCol] = await pool.query(
+    "SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='email_verifications' AND COLUMN_NAME='purpose' LIMIT 1"
+  );
+  if (purposeCol[0] && !String(purposeCol[0].COLUMN_TYPE || '').includes('EMAIL_VERIFY')) {
+    await pool.query(
+      "ALTER TABLE email_verifications MODIFY COLUMN purpose ENUM('VERIFY_ACCOUNT','RESET','EMAIL_VERIFY') NOT NULL"
+    );
+    done.push('email_verifications.purpose');
+  }
 
   if (done.length) console.log('[schema] applied:', done.join(', '));
   else console.log('[schema] already up to date');
