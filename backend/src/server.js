@@ -11,6 +11,7 @@ import mysql from 'mysql2/promise';
 import multer from 'multer';
 import webpush from 'web-push';
 import QRCode from 'qrcode';
+import { PNG } from 'pngjs';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -1364,6 +1365,96 @@ function examQrArt(link){
   +'</svg>';
 }
 
+// Link cards. WhatsApp, Telegram, iMessage and the rest build their preview by
+// fetching the page and reading Open Graph tags out of the HTML, and none of
+// them will take an SVG. So the same code is drawn again as a PNG at a fixed
+// size, with the site mark in the middle exactly where the app puts it.
+const shareIcon=(()=>{
+  try{return PNG.sync.read(fs.readFileSync(path.join(__dirname,'../../assets/icon-1024.png')))}
+  catch(e){console.error('Could not read the share icon:',e.message);return null}
+})();
+
+function examSharePng(link,size=1200){
+  const qr=QRCode.create(link,{errorCorrectionLevel:'H'});
+  const N=qr.modules.size,M=4;
+  const cell=Math.max(1,Math.floor(size/(N+2*M)));
+  const W=cell*(N+2*M);
+  const png=new PNG({width:W,height:W});
+  const d=png.data;
+  const ink=[109,40,217];
+  // A light ground under the modules: the card in the app is frosted glass, and
+  // the contrast under the code is what keeps a camera able to read it.
+  for(let i=0;i<W*W;i++){d[i*4]=252;d[i*4+1]=250;d[i*4+2]=255;d[i*4+3]=255}
+  const put=(x0,y0,w,h,rgb)=>{
+    for(let y=y0;y<y0+h;y++){
+      if(y<0||y>=W)continue;
+      for(let x=x0;x<x0+w;x++){
+        if(x<0||x>=W)continue;
+        const p=(y*W+x)*4;d[p]=rgb[0];d[p+1]=rgb[1];d[p+2]=rgb[2];d[p+3]=255;
+      }
+    }
+  };
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(qr.modules.get(r,c))put((c+M)*cell,(r+M)*cell,cell,cell,ink)}
+  // The clear circle with the mark in it, the same share of the code the app
+  // leaves open, so the card and the code look like one object.
+  const cx=W/2,cy=W/2,R=N*0.16*cell;
+  for(let y=Math.floor(cy-R);y<Math.ceil(cy+R);y++){
+    for(let x=Math.floor(cx-R);x<Math.ceil(cx+R);x++){
+      if(x<0||y<0||x>=W||y>=W)continue;
+      let cov=0;
+      for(let sy=0;sy<2;sy++)for(let sx=0;sx<2;sx++){
+        const dx=x+0.25+sx*0.5-cx,dy=y+0.25+sy*0.5-cy;
+        if(dx*dx+dy*dy<=R*R)cov+=0.25;
+      }
+      if(!cov)continue;
+      const p=(y*W+x)*4;
+      for(let k=0;k<3;k++)d[p+k]=Math.round(d[p+k]*(1-cov)+255*cov);
+      d[p+3]=255;
+    }
+  }
+  if(shareIcon){
+    const T=Math.round(R*1.45),x0=Math.round(cx-T/2),y0=Math.round(cy-T/2);
+    for(let y=0;y<T;y++)for(let x=0;x<T;x++){
+      const sx=Math.min(shareIcon.width-1,Math.floor(x*shareIcon.width/T));
+      const sy=Math.min(shareIcon.height-1,Math.floor(y*shareIcon.height/T));
+      const sp=(sy*shareIcon.width+sx)*4;
+      const a=shareIcon.data[sp+3]/255;
+      if(!a)continue;
+      const X=x0+x,Y=y0+y;
+      if(X<0||Y<0||X>=W||Y>=W)continue;
+      const p=(Y*W+X)*4;
+      for(let k=0;k<3;k++)d[p+k]=Math.round(d[p+k]*(1-a)+shareIcon.data[sp+k]*a);
+    }
+  }
+  return {buffer:PNG.sync.write(png),width:W};
+}
+
+// The share image for one exam's link, kept for a few minutes so a chat app
+// fetching it does not make the server redraw it every time.
+const sharePngCache=new Map();
+function sharePngFor(link){
+  const hit=sharePngCache.get(link);
+  if(hit&&Date.now()-hit.at<600000)return hit;
+  const drawn=examSharePng(link);
+  sharePngCache.set(link,{...drawn,at:Date.now()});
+  if(sharePngCache.size>40)sharePngCache.delete(sharePngCache.keys().next().value);
+  return sharePngCache.get(link);
+}
+
+app.get('/api/public/exams/:code/qr.png',async(req,res)=>{
+  const code=String(req.params.code||'').trim().toUpperCase();
+  try{
+    const [rows]=await q('SELECT code FROM exams WHERE code=? LIMIT 1',[code]);
+    if(!rows[0])return res.status(404).json({error:'No exam matches that code'});
+    const base=(process.env.PUBLIC_BASE_URL||`${req.protocol}://${req.get('host')}`).replace(/\/+$/,'');
+    const drawn=sharePngFor(`${base}/e/${encodeURIComponent(code)}`);
+    res.set('Content-Type','image/png');
+    res.set('Content-Length',String(drawn.buffer.length));
+    res.set('Cache-Control','public, max-age=600');
+    res.send(drawn.buffer);
+  }catch(e){console.error('Could not build the share image:',e.message);res.status(500).json({error:'Could not build the share image'})}
+});
+
 // QR for an exam's share link. The examiner shows it and a student scans it
 // straight into the exam, so it encodes the same /e/<code> address the Copy
 // link button copies. Built with the qrcode package that is already a
@@ -2200,11 +2291,107 @@ app.use('/assets', express.static(assetsPath, { extensions: ['svg','png','jpg','
 // This supports both the normal root paths (/app.js, /style.css) and the
 // older /frontend/* paths that may still exist in a local browser cache.
 const frontendPath = path.resolve(__dirname, '../../frontend');
+
+// The app is one page, so /e/<code> is index.html plus whatever the client does
+// with the path. A chat app never runs that client: it only reads the tags in
+// the head. Without these, a shared exam link shows no card at all, which is
+// what the missing preview was. The exam's own name, its question count and its
+// own code image go in per link; everything else gets the site's card.
+const indexTemplate=(()=>{
+  try{return fs.readFileSync(path.join(frontendPath,'index.html'),'utf8')}
+  catch(e){console.error('Could not read index.html for the share tags:',e.message);return ''}
+})();
+
+const escAttr=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/\s+/g,' ').trim();
+
+function shareTags(o){
+  const t=escAttr(o.title),d=escAttr(o.description),u=escAttr(o.url),i=escAttr(o.image);
+  return '<meta property="og:type" content="website"/>\n'
+  +'<meta property="og:site_name" content="امتحني شكرا"/>\n'
+  +'<meta property="og:title" content="'+t+'"/>\n'
+  +'<meta property="og:description" content="'+d+'"/>\n'
+  +'<meta property="og:url" content="'+u+'"/>\n'
+  +'<meta property="og:image" content="'+i+'"/>\n'
+  +'<meta property="og:image:type" content="image/png"/>\n'
+  +(o.imageWidth?'<meta property="og:image:width" content="'+escAttr(o.imageWidth)+'"/>\n<meta property="og:image:height" content="'+escAttr(o.imageHeight||o.imageWidth)+'"/>\n':'')
+  +'<meta property="og:image:alt" content="'+t+'"/>\n'
+  +'<meta name="twitter:card" content="summary"/>\n'
+  +'<meta name="twitter:title" content="'+t+'"/>\n'
+  +'<meta name="twitter:description" content="'+d+'"/>\n'
+  +'<meta name="twitter:image" content="'+i+'"/>\n';
+}
+
+function taggedPage(tags,title){
+  if(!indexTemplate)return null;
+  const headEnd=indexTemplate.indexOf('</head>');
+  if(headEnd<0)return null;
+  let html=indexTemplate.slice(0,headEnd)+tags+indexTemplate.slice(headEnd);
+  if(title)html=html.replace(/<title>[\s\S]*?<\/title>/,'<title>'+escAttr(title)+'</title>');
+  return html;
+}
+
+const publicBase=req=>(process.env.PUBLIC_BASE_URL||`${req.protocol}://${req.get('host')}`).replace(/\/+$/,'');
+
+function sendSiteCard(req,res){
+  const base=publicBase(req);
+  const html=taggedPage(shareTags({
+    title:'امتحني شكرا',
+    description:'منصة امتحانات: اعمل امتحان وشارك لينك واحد. الطالب يفتح اللينك ويمتحن من غير حساب.',
+    url:`${base}/`,
+    image:`${base}/assets/icon-1024.png`,
+    imageWidth:1024,
+    imageHeight:1024
+  }),null);
+  if(!html)return res.sendFile(path.join(frontendPath,'index.html'));
+  res.set('Content-Type','text/html; charset=utf-8');
+  res.set('Cache-Control','public, max-age=300');
+  res.send(html);
+}
+
+app.get('/e/:code',async(req,res)=>{
+  const code=String(req.params.code||'').trim().toUpperCase();
+  const base=publicBase(req);
+  const url=`${base}/e/${encodeURIComponent(code)}`;
+  let exam=null;
+  try{
+    const [rows]=await q(`SELECT e.title,e.description,e.duration_minutes,
+      (SELECT COUNT(*) FROM exam_questions qq WHERE qq.exam_id=e.id) question_count
+      FROM exams e WHERE e.code=? LIMIT 1`,[code]);
+    exam=rows[0]||null;
+  }catch(e){console.error('Could not read the exam for its share card:',e.message)}
+  if(!exam)return sendSiteCard(req,res);
+  const questions=Number(exam.question_count||0),minutes=Number(exam.duration_minutes||0);
+  // Arabic counts change shape at one, two, three and eleven, so the fallback
+  // sentence uses the right word rather than a bare number.
+  const arCount=(n,one,two,few,many)=>n===1?one:n===2?two:(n>=3&&n<=10?n+' '+few:n+' '+many);
+  const facts=[];
+  if(questions)facts.push(arCount(questions,'سؤال واحد','سؤالين','أسئلة','سؤال'));
+  if(minutes)facts.push(arCount(minutes,'دقيقة واحدة','دقيقتين','دقايق','دقيقة'));
+  const own=String(exam.description||'').trim().replace(/\s+/g,' ').slice(0,150);
+  const description=own||('امتحان على امتحني شكرا'+(facts.length?' · '+facts.join(' · '):'')+'. افتح اللينك وابدأ.');
+  const title=String(exam.title||code).trim();
+  const html=taggedPage(shareTags({
+    title:title+' · امتحني شكرا',
+    description,
+    url,
+    image:`${base}/api/public/exams/${encodeURIComponent(code)}/qr.png`
+  }),title+' · امتحني شكرا');
+  if(!html)return res.sendFile(path.join(frontendPath,'index.html'));
+  res.set('Content-Type','text/html; charset=utf-8');
+  res.set('Cache-Control','public, max-age=60');
+  res.send(html);
+});
+
+// The home page and every other client route get the site's card, so a link to
+// the site itself previews too and not only an exam link.
+app.get('/',sendSiteCard);
+
 app.use('/frontend', express.static(frontendPath, { extensions: ['html'] }));
 app.use(express.static(frontendPath, { extensions: ['html'] }));
 
 app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
-  res.sendFile(path.join(frontendPath, 'index.html'));
+  if(req.path==='/index.html')return res.sendFile(path.join(frontendPath, 'index.html'));
+  return sendSiteCard(req,res);
 });
 
 // Columns the per-question exam mode needs. Added in place so an existing
