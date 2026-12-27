@@ -1985,7 +1985,7 @@ function joinV(){
   const status=String(e.status||'OPEN');
   if(status!=='OPEN')return joinClosedV(e,status);
   return title(esc(e.title||'Exam'),esc(e.description||'Write your name to start.'))+
-  '<div class="grid c2"><div class="card"><h3>Before you start</h3><p class="muted">'+Number(e.question_count||0)+' questions'+
+  '<div class="grid c2"><div class="card"><h3>Before you start</h3><p class="muted exam-meta" dir="ltr">'+Number(e.question_count||0)+' questions'+
   (e.duration_minutes?' · '+Number(e.duration_minutes)+' minutes':'')+'</p>'+
   '<div class="card notice">Stay on this screen. If you leave, your attempt locks and your examiner has to unlock it. Your answers save as you type.</div>'+
   '<form class="form" onsubmit="beginTakerExam(event,'+Number(e.id||0)+')"><label>Your name<input id="takerName" autocomplete="name" required minlength="2" maxlength="120" placeholder="Full name"></label>'+
