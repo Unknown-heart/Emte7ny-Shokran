@@ -2704,6 +2704,27 @@ app.delete('/api/admin/reports/:id',requireSuperAdmin,async(req,res)=>{
   await audit(req,'BUG_REPORT_DELETED','bug_report',id,{reporter:found[0].reporter_name,status:found[0].status});
   res.json({ok:true});
 });
+// ---- Suggestions: the report form's twin, without attachments ----
+app.post('/api/suggestions',requireAuth,async(req,res)=>{
+  const body=String(req.body?.body||req.body?.description||'').trim();
+  if(body.length<10||body.length>5000)return res.status(400).json({error:'Write your suggestion in 10 to 5000 characters'});
+  const [users]=await q("SELECT display_name,role FROM users WHERE id=? AND status='ACTIVE' LIMIT 1",[req.session.userId]);
+  if(!users[0])return res.status(401).json({error:'Please sign in again'});
+  try{
+    const [created]=await q('INSERT INTO suggestions(user_id,author_name,author_role,body) VALUES(?,?,?,?)',[req.session.userId,users[0].display_name,users[0].role,body]);
+    await audit(req,'SUGGESTION_CREATED','suggestion',created.insertId,{length:body.length});
+    res.status(201).json({ok:true,id:created.insertId});
+  }catch(e){console.error('Suggestion failed:',e);res.status(500).json({error:'Could not send the suggestion'})}
+});
+app.get('/api/suggestions/mine',requireAuth,async(req,res)=>{
+  const [rows]=await q('SELECT id,body,status,created_at FROM suggestions WHERE user_id=? ORDER BY created_at DESC LIMIT 20',[req.session.userId]);
+  res.json({suggestions:rows});
+});
+app.get('/api/admin/suggestions',requireSuperAdmin,async(req,res)=>{
+  const [rows]=await q('SELECT id,user_id,author_name,author_role,body,status,created_at FROM suggestions ORDER BY created_at DESC LIMIT 200');
+  res.json({suggestions:rows});
+});
+
 app.get('/api/admin/reports/:reportId/files/:fileId',requireSuperAdmin,async(req,res)=>{
   const reportId=Number(req.params.reportId),fileId=Number(req.params.fileId);
   if(!Number.isSafeInteger(reportId)||!Number.isSafeInteger(fileId))return res.status(400).end();

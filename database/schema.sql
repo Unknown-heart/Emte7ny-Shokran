@@ -279,6 +279,21 @@ CREATE TABLE IF NOT EXISTS bug_report_files(
 
 -- The people behind the site. Shown on the public Developers page and managed
 -- from the Admin center.
+-- The report form's twin: an idea for the site, no attachments.
+CREATE TABLE IF NOT EXISTS suggestions(
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ user_id BIGINT UNSIGNED NULL,
+ author_name VARCHAR(120) NOT NULL,
+ author_role VARCHAR(20) NOT NULL,
+ body TEXT NOT NULL,
+ status ENUM('OPEN','REVIEWED','DONE') NOT NULL DEFAULT 'OPEN',
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ INDEX idx_suggestions_created(created_at),
+ INDEX idx_suggestions_user(user_id,created_at),
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS developers(
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
  name VARCHAR(120) NOT NULL,

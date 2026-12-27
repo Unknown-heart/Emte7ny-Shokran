@@ -773,7 +773,7 @@ function confirmAction(message,options={}){
 }
 const can=p=>{if(!S.me)return false;if(Number(S.me.is_super_admin)===1)return true;return (S.me.permissions||[]).includes(p)};
 const nav=[];
-const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',results:'/results',reportBug:'/report-bug',developers:'/developers',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:developers':'/admin/developers','admin:whatsapp':'/admin/whatsapp','teacher:exam-logs':'/exam-logs'};
+const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',results:'/results',reportBug:'/report-bug',suggestions:'/suggestions',developers:'/developers',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:developers':'/admin/developers','admin:whatsapp':'/admin/whatsapp','teacher:exam-logs':'/exam-logs'};
 function b4PathForView(view){
   if(view==='join'&&S.joinCode)return '/e/'+String(S.joinCode).toUpperCase();
   if(['exam-fullscreen','exam-run','exam-locked','exam-unavailable','exam-result','exam-answers','exam-review','exam-preview'].includes(view)){
@@ -818,6 +818,7 @@ function buildNav(){
   a+='<button data-v="results" class="'+(S.view==='results'?'active':'')+'">◎ <span>'+(ar?'نتائجي':'My results')+'</span></button>';
   if(isAdminAccount())a+='<button data-v="admin" class="'+(s_viewAdmin()?'active':'')+'">✧ <span>'+(ar?'مركز الإدارة':'Admin center')+'</span></button>';
   a+='<button data-v="reportBug" class="'+(S.view==='reportBug'?'active':'')+'">⚑ <span>'+(ar?'الإبلاغ عن مشكلة':'Report bug')+'</span></button>';
+  a+='<button data-v="suggestions" class="'+(S.view==='suggestions'?'active':'')+'">＋ <span>'+(ar?'اقتراحات':'Suggestions')+'</span></button>';
   a+='<button data-v="developers" class="'+(S.view==='developers'?'active':'')+'">⌘ <span>'+(ar?'المطورون':'Developers')+'</span></button>';
   return a;
 }
@@ -2264,6 +2265,58 @@ async function submitBugReport(e){
   finally{if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=icon('send')+' '+(ar?'إرسال البلاغ':'Submit report')}}
 }
 
+/* ===== Suggestions: the report form's twin, no attachments ===== */
+function suggestionsV(){
+  const ar=S.lang==='ar';
+  return title(ar?'اقتراحات':'Suggestions',ar?'قولنا فكرة تخلي الموقع أحسن.':'Tell us an idea that would make the site better.')+
+  '<div class="report-layout">'+
+    '<div class="card report-form-card"><div class="report-intro"><span class="report-icon">＋</span><div><h2>'+(ar?'إيه اللي ممكن نحسنه؟':'What could we improve?')+'</h2><p class="muted">'+(ar?'اكتب اقتراحك بالتفصيل. مفيش رفع صور هنا.':'Describe your idea. There are no attachments here.')+'</p></div></div>'+
+      '<form class="form" id="suggestionForm" onsubmit="submitSuggestion(event)"><label>'+(ar?'اقتراحك':'Your suggestion')+'<textarea id="suggestionBody" rows="7" minlength="10" maxlength="5000" required placeholder="'+esc(ar?'اكتب الاقتراح هنا…':'Write your idea here…')+'"></textarea></label>'+
+      '<button class="btn primary report-submit" type="submit">'+icon('send')+' '+(ar?'إرسال الاقتراح':'Send suggestion')+'</button></form></div>'+
+    '<div class="card suggestions-card"><div class="suggestions-head"><span class="suggestions-ico">＋</span><div><h3>'+(ar?'اقتراحاتك':'Your suggestions')+'</h3><p class="muted">'+(ar?'آخر اللي بعتّه من الحساب ده.':'The latest ones you sent from this account.')+'</p></div></div><div id="suggestionsList"><div class="suggestions-empty muted">'+(ar?'بتحميل…':'Loading…')+'</div></div></div>'+
+  '</div>';
+}
+function suggestionStateLabel(status,ar){
+  const v=String(status||'OPEN').toUpperCase();
+  if(v==='DONE')return ar?'تم':'Done';
+  if(v==='REVIEWED')return ar?'اتشاف':'Seen';
+  return ar?'جديد':'New';
+}
+async function loadSuggestions(){
+  const box=$('#suggestionsList');
+  if(!box)return;
+  const ar=S.lang==='ar';
+  try{
+    const d=await api('/api/suggestions/mine');
+    const rows=d.suggestions||[];
+    if(!rows.length){
+      box.innerHTML='<div class="suggestions-empty"><b>'+(ar?'مفيش اقتراحات لسه':'No suggestions yet')+'</b><span class="muted">'+(ar?'أول اقتراح ليك هيظهر هنا.':'Your first one will show up here.')+'</span></div>';
+      return;
+    }
+    box.innerHTML=rows.map(r=>'<article class="suggestion-row"><p>'+esc(r.body)+'</p><div class="suggestion-meta">'
+      +'<span class="suggestion-state '+String(r.status||'OPEN').toLowerCase()+'">'+suggestionStateLabel(r.status,ar)+'</span>'
+      +'<small class="muted">'+esc(adminDate(r.created_at))+'</small></div></article>').join('');
+  }catch(e){
+    box.innerHTML='<div class="suggestions-empty muted">'+esc(e.message||(ar?'مش عرفنا نجيب اقتراحاتك':'Could not load your suggestions'))+'</div>';
+  }
+}
+async function submitSuggestion(e){
+  e.preventDefault();
+  const ar=S.lang==='ar';
+  const body=String($('#suggestionBody')?.value||'').trim();
+  if(body.length<10||body.length>5000){toast(ar?'اكتب اقتراح من 10 إلى 5000 حرف':'Suggestion must be 10–5000 characters');return}
+  const btn=e.submitter;const label=btn?btn.innerHTML:'';
+  if(btn){btn.disabled=true;btn.textContent=ar?'جارٍ الإرسال…':'Sending…'}
+  try{
+    await api('/api/suggestions',{method:'POST',body:JSON.stringify({body})});
+    toast(ar?'تم إرسال الاقتراح ✓':'Suggestion sent ✓');
+    const form=$('#suggestionForm');
+    if(form)form.innerHTML='<div class="report-success"><span>✓</span><h2>'+(ar?'وصلنا اقتراحك':'Your suggestion is in')+'</h2><p class="muted">'+(ar?'شكرًا، هنبص عليه.':'Thanks, we will look at it.')+'</p><button class="btn ghost" type="button" onclick="go(\'home\')">'+(ar?'رجوع':'Back')+'</button></div>';
+    loadSuggestions();
+  }catch(err){toast(err.message||(ar?'مش عرفنا نبعت الاقتراح':'Could not send the suggestion'))}
+  finally{if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=label}}
+}
+
 function copyExamCode(code){
   const link=location.origin+'/e/'+String(code||'').toUpperCase();
   const done=()=>toast('Link copied: '+link);
@@ -2839,6 +2892,7 @@ function render(){
     :v==='exams'?examsV()
     :v==='results'?resultsV()
     :v==='reportBug'?reportBugV()
+    :v==='suggestions'?suggestionsV()
     :v==='developers'?developersV()
     :v==='admin'?adminV()
     :v==='teacherCenter'?teacherCenterV()
@@ -2861,6 +2915,7 @@ function render(){
   if(v==='results'||(v==='exams'&&String(S.me?.role||'')==='TAKER'))loadResults();
   if(v==='home')loadHomeStats();
   if(v==='developers')loadDevelopersPublic();
+  if(v==='suggestions')loadSuggestions();
   if(v==='admin')adminLoad('');else if(v.startsWith('admin:'))adminLoad(v.slice(6));
   if(v==='exam-answers')examAnswersLoop(S.examAnswers?.examId);
   if(S.lang==='ar')applyArabicUiTranslations($('#content')||document.body);
@@ -4413,7 +4468,7 @@ function setupMobileDockAutoHide(){
 
 window.addEventListener('beforeunload',()=>clearInterval(window.examTimer));
 document.addEventListener('DOMContentLoaded',async()=>{
-handleGoogleResult();handleResetLink();const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:developers','admin:whatsapp','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
+handleGoogleResult();handleResetLink();const params=new URLSearchParams(location.search);const accountLinkToken=params.get('account-link');if(accountLinkToken){const clean=new URL(location.href);clean.searchParams.delete('account-link');history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);try{await api('/api/auth/account-link/'+encodeURIComponent(accountLinkToken),{method:'POST'});toast('Account access granted ✓')}catch(e){toast(e.message||'This account link is invalid, expired, or already used')}}const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:developers','admin:whatsapp','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
 // Establish the current page as the starting point, then restore prior in-app views on browser Back.
 history.replaceState({...(history.state||{}),b4View:S.view},'',location.href);
 window.addEventListener('popstate',event=>{
@@ -4912,7 +4967,7 @@ setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme()
 (function(){
   const viewKey='b4:current-view';
   const scrollKey='b4:scroll:'+location.pathname+location.search;
-  const valid=new Set(['home','join','exams','results','reportBug','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:developers','admin:whatsapp','teacher:exam-logs']);
+  const valid=new Set(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:developers','admin:whatsapp','teacher:exam-logs']);
   window.b4RestoreView=()=>{try{const saved=sessionStorage.getItem(viewKey);if(saved&&valid.has(saved))return saved}catch(_){}return null};
   window.b4SaveView=view=>{try{if(valid.has(view))sessionStorage.setItem(viewKey,view)}catch(_){}};
   let savedY=null;try{const y=sessionStorage.getItem(scrollKey);if(y!==null)savedY=Number(y)}catch(_){}

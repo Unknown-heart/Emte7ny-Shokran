@@ -93,6 +93,29 @@ export async function ensureSchema(pool) {
     done.push('email_verifications.purpose');
   }
 
+  // Suggestions: the report form's twin, without attachments.
+  const [suggestionRows] = await pool.query(
+    'SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? LIMIT 1',
+    ['suggestions']
+  );
+  const hadSuggestions = suggestionRows.length > 0;
+  await pool.query(
+    `CREATE TABLE IF NOT EXISTS suggestions(
+      id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+      user_id BIGINT UNSIGNED NULL,
+      author_name VARCHAR(120) NOT NULL,
+      author_role VARCHAR(20) NOT NULL,
+      body TEXT NOT NULL,
+      status ENUM('OPEN','REVIEWED','DONE') NOT NULL DEFAULT 'OPEN',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_suggestions_created(created_at),
+      INDEX idx_suggestions_user(user_id,created_at),
+      CONSTRAINT fk_suggestions_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
+  );
+  if (!hadSuggestions) done.push('suggestions');
+
   if (done.length) console.log('[schema] applied:', done.join(', '));
   else console.log('[schema] already up to date');
   return done;
