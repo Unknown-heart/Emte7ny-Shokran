@@ -2303,7 +2303,7 @@ async function loadSuggestions(){
       box.innerHTML='<div class="suggestions-empty"><b>'+(ar?'مفيش اقتراحات لسه':'No suggestions yet')+'</b><span class="muted">'+(ar?'أول اقتراح ليك هيظهر هنا.':'Your first one will show up here.')+'</span></div>';
       return;
     }
-    box.innerHTML=rows.map(r=>'<article class="suggestion-row"><p>'+esc(r.body)+'</p><div class="suggestion-meta">'
+    box.innerHTML=rows.map(r=>'<article class="suggestion-row"><p dir="auto">'+esc(r.body)+'</p><div class="suggestion-meta">'
       +'<span class="suggestion-state '+String(r.status||'OPEN').toLowerCase()+'">'+suggestionStateLabel(r.status,ar)+'</span>'
       +'<small class="muted">'+esc(adminDate(r.created_at))+'</small></div></article>').join('');
   }catch(e){
@@ -3375,7 +3375,7 @@ async function adminSuggestions(){
     const rows=d.suggestions||[];
     const tone=st=>{const v=String(st||'OPEN').toUpperCase();return v==='DONE'?'good':(v==='REVIEWED'?'warn':'')};
     r.innerHTML='<div class="admin-summary"><b>'+rows.length+'</b> <span class="muted">'+(ar?'اقتراح':'suggestions')+'</span></div>'+
-      (rows.length?rows.map(x=>'<article class="card report-admin-card suggestion-admin-card"><div class="report-admin-head"><div><b>'+esc(x.author_name||'—')+'</b><small class="muted"> '+esc(adminDate(x.created_at))+(x.author_role?' · '+esc(x.author_role):'')+'</small></div>'+badge(suggestionStateLabel(x.status,ar),tone(x.status))+'</div><p class="report-admin-body">'+esc(x.body||'')+'</p><div class="actions-row"><button class="btn ghost" onclick="setSuggestionStatus('+Number(x.id)+',\'OPEN\')">'+(ar?'جديد':'New')+'</button><button class="btn ghost" onclick="setSuggestionStatus('+Number(x.id)+',\'REVIEWED\')">'+(ar?'اتشاف':'Seen')+'</button><button class="btn primary" onclick="setSuggestionStatus('+Number(x.id)+',\'DONE\')">'+(ar?'تم':'Done')+'</button><button class="btn danger" onclick="deleteSuggestion('+Number(x.id)+')">'+(ar?'حذف':'Delete')+'</button></div></article>').join(''):'<div class="card empty">'+(ar?'مفيش اقتراحات لسه.':'No suggestions yet.')+'</div>');
+      (rows.length?rows.map(x=>'<article class="card report-admin-card suggestion-admin-card"><div class="report-admin-head"><div><b>'+esc(x.author_name||'—')+'</b><small class="muted"> '+esc(adminDate(x.created_at))+(x.author_role?' · '+esc(x.author_role):'')+'</small></div>'+badge(suggestionStateLabel(x.status,ar),tone(x.status))+'</div><p class="report-admin-body" dir="auto">'+esc(x.body||'')+'</p><div class="actions-row"><button class="btn ghost" onclick="setSuggestionStatus('+Number(x.id)+',\'OPEN\')">'+(ar?'جديد':'New')+'</button><button class="btn ghost" onclick="setSuggestionStatus('+Number(x.id)+',\'REVIEWED\')">'+(ar?'اتشاف':'Seen')+'</button><button class="btn primary" onclick="setSuggestionStatus('+Number(x.id)+',\'DONE\')">'+(ar?'تم':'Done')+'</button><button class="btn danger" onclick="deleteSuggestion('+Number(x.id)+')">'+(ar?'حذف':'Delete')+'</button></div></article>').join(''):'<div class="card empty">'+(ar?'مفيش اقتراحات لسه.':'No suggestions yet.')+'</div>');
   }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||(ar?'مش قادر أجيب الاقتراحات':'Could not load suggestions'))+'</div>'}
 }
 async function setSuggestionStatus(id,status){
