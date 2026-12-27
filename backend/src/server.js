@@ -1370,60 +1370,104 @@ function examQrArt(link){
 // them will take an SVG. So the same code is drawn again as a PNG at a fixed
 // size, with the site mark in the middle exactly where the app puts it.
 const shareIcon=(()=>{
-  try{return PNG.sync.read(fs.readFileSync(path.join(__dirname,'../../assets/icon-1024.png')))}
-  catch(e){console.error('Could not read the share icon:',e.message);return null}
+  try{
+    const png=PNG.sync.read(fs.readFileSync(path.join(__dirname,'../../assets/icon-1024.png')));
+    // The mark does not fill its square, so its real content box is measured
+    // once and used to draw it at the proportions the sheet's SVG gives it.
+    let x0=png.width,x1=-1,y0=png.height,y1=-1;
+    for(let y=0;y<png.height;y++)for(let x=0;x<png.width;x++){
+      if(png.data[(y*png.width+x)*4+3]>8){
+        if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      }
+    }
+    if(x1<0)return null;
+    return {png,x0,y0,w:x1-x0+1,h:y1-y0+1};
+  }catch(e){console.error('Could not read the share icon:',e.message);return null}
 })();
 
-function examSharePng(link,size=1200){
+function examSharePng(link,size=1189){
   const qr=QRCode.create(link,{errorCorrectionLevel:'H'});
-  const N=qr.modules.size,M=4;
-  const cell=Math.max(1,Math.floor(size/(N+2*M)));
-  const W=cell*(N+2*M);
+  const N=qr.modules.size;
+  // The same geometry the sheet's SVG uses, so the picture in a chat is the same
+  // drawing as the code in the app: Q quiet modules, then PAD of card.
+  const Q=4,PAD=2.4,SPAN=N+2*Q+2*PAD;
+  const cell=size/SPAN,W=size;
   const png=new PNG({width:W,height:W});
   const d=png.data;
-  const ink=[109,40,217];
-  // A light ground under the modules: the card in the app is frosted glass, and
-  // the contrast under the code is what keeps a camera able to read it.
-  for(let i=0;i<W*W;i++){d[i*4]=252;d[i*4+1]=250;d[i*4+2]=255;d[i*4+3]=255}
-  const put=(x0,y0,w,h,rgb)=>{
-    for(let y=y0;y<y0+h;y++){
-      if(y<0||y>=W)continue;
-      for(let x=x0;x<x0+w;x++){
-        if(x<0||x>=W)continue;
-        const p=(y*W+x)*4;d[p]=rgb[0];d[p+1]=rgb[1];d[p+2]=rgb[2];d[p+3]=255;
+  const ink=[109,40,217],ground=[252,250,255],rim=[76,29,149];
+  for(let i=0;i<W*W;i++){d[i*4]=ground[0];d[i*4+1]=ground[1];d[i*4+2]=ground[2];d[i*4+3]=255}
+  const SS=4,step=1/SS;
+  // Ink coverage for one shape, sampled four times each way, so rounded edges
+  // and the ring come out smooth instead of stepped.
+  const paint=(x0,y0,x1,y1,cover,rgb)=>{
+    const col=rgb||ink;
+    const X0=Math.max(0,Math.floor(x0)),Y0=Math.max(0,Math.floor(y0));
+    const X1=Math.min(W,Math.ceil(x1)),Y1=Math.min(W,Math.ceil(y1));
+    for(let y=Y0;y<Y1;y++){
+      for(let x=X0;x<X1;x++){
+        let hit=0;
+        for(let sy=0;sy<SS;sy++)for(let sx=0;sx<SS;sx++)if(cover(x+(sx+0.5)*step,y+(sy+0.5)*step))hit++;
+        if(!hit)continue;
+        const a=hit/(SS*SS),p=(y*W+x)*4;
+        for(let k=0;k<3;k++)d[p+k]=Math.round(d[p+k]*(1-a)+col[k]*a);
+        d[p+3]=255;
       }
     }
   };
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(qr.modules.get(r,c))put((c+M)*cell,(r+M)*cell,cell,cell,ink)}
-  // The clear circle with the mark in it, the same share of the code the app
-  // leaves open, so the card and the code look like one object.
-  const cx=W/2,cy=W/2,R=N*0.16*cell;
-  for(let y=Math.floor(cy-R);y<Math.ceil(cy+R);y++){
-    for(let x=Math.floor(cx-R);x<Math.ceil(cx+R);x++){
-      if(x<0||y<0||x>=W||y>=W)continue;
-      let cov=0;
-      for(let sy=0;sy<2;sy++)for(let sx=0;sx<2;sx++){
-        const dx=x+0.25+sx*0.5-cx,dy=y+0.25+sy*0.5-cy;
-        if(dx*dx+dy*dy<=R*R)cov+=0.25;
-      }
-      if(!cov)continue;
-      const p=(y*W+x)*4;
-      for(let k=0;k<3;k++)d[p+k]=Math.round(d[p+k]*(1-cov)+255*cov);
-      d[p+3]=255;
-    }
+  const inRound=(px,py,x,y,w,h,r)=>{
+    const rr=Math.min(r,Math.min(w,h)/2);
+    const nx=Math.min(Math.max(px,x+rr),x+w-rr),ny=Math.min(Math.max(py,y+rr),y+h-rr);
+    const dx=px-nx,dy=py-ny;
+    return dx*dx+dy*dy<=rr*rr;
+  };
+  const m=v=>v*cell;
+  const cx=PAD+Q+N/2;            // centre of the symbol, in modules
+  const R=N*0.16;                // clear circle around the mark, in modules
+  const inFinder=(r,c)=>(r<7&&c<7)||(r<7&&c>=N-7)||(r>=N-7&&c<7);
+  // Nothing is drawn inside the mark's circle, exactly as the SVG leaves it
+  // empty: that keeps the cut edge clean instead of clipping modules in half.
+  const inMark=(r,c)=>{
+    const dx=(c+Q+PAD+0.5)-cx,dy=(r+Q+PAD+0.5)-cx;
+    return Math.sqrt(dx*dx+dy*dy)<R+0.5;
+  };
+  // Data modules: rounded cells the full module wide, so neighbours touch and
+  // fuse into one continuous blob with rounded joins, the same as the SVG.
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    if(!qr.modules.get(r,c)||inFinder(r,c)||inMark(r,c))continue;
+    const x=m(PAD+Q+c),y=m(PAD+Q+r);
+    paint(x,y,x+cell,y+cell,(px,py)=>inRound(px,py,x,y,cell,cell,0.34*cell));
   }
+  // Finder patterns: a thick ring with a solid dot in the middle, not three
+  // nested squares. Same radii the SVG strokes.
+  for(const [r0,c0] of [[0,0],[0,N-7],[N-7,0]]){
+    const x=m(PAD+Q+c0),y=m(PAD+Q+r0);
+    paint(x,y,x+7*cell,y+7*cell,(px,py)=>
+      inRound(px,py,x,y,7*cell,7*cell,0.65*cell)&&!inRound(px,py,x+cell,y+cell,5*cell,5*cell,0));
+    const dcx=x+3.5*cell,dcy=y+3.5*cell,dr=1.5*cell;
+    paint(dcx-dr,dcy-dr,dcx+dr,dcy+dr,(px,py)=>{const dx=px-dcx,dy=py-dcy;return dx*dx+dy*dy<=dr*dr});
+  }
+  // The faint rim the sheet draws around the mark's clear zone.
+  const ccx=m(cx),ccy=ccx,RR=R*cell;
+  paint(ccx-RR-2,ccy-RR-2,ccx+RR+2,ccy+RR+2,(px,py)=>{
+    const dx=px-ccx,dy=py-ccy,dist=Math.sqrt(dx*dx+dy*dy);
+    return Math.abs(dist-RR)<=0.08*cell;
+  },rim.map((v,i)=>Math.round(ground[i]*(1-0.10)+v*0.10)));
+  // The mark itself, cropped to its content and drawn at the proportions the
+  // SVG gives it, so the picture in the chat carries the same logo.
   if(shareIcon){
-    const T=Math.round(R*1.45),x0=Math.round(cx-T/2),y0=Math.round(cy-T/2);
-    for(let y=0;y<T;y++)for(let x=0;x<T;x++){
-      const sx=Math.min(shareIcon.width-1,Math.floor(x*shareIcon.width/T));
-      const sy=Math.min(shareIcon.height-1,Math.floor(y*shareIcon.height/T));
-      const sp=(sy*shareIcon.width+sx)*4;
-      const a=shareIcon.data[sp+3]/255;
+    const H=R*1.55*cell,Wm=H*(shareIcon.w/shareIcon.h);
+    const boxW=Math.round(Wm),boxH=Math.round(H);
+    const x0=Math.round(ccx-boxW/2),y0=Math.round(ccy-boxH/2);
+    for(let y=0;y<boxH;y++)for(let x=0;x<boxW;x++){
+      const sx=shareIcon.x0+Math.min(shareIcon.w-1,Math.floor(x*shareIcon.w/boxW));
+      const sy=shareIcon.y0+Math.min(shareIcon.h-1,Math.floor(y*shareIcon.h/boxH));
+      const sp=(sy*shareIcon.png.width+sx)*4;
+      const a=shareIcon.png.data[sp+3]/255;
       if(!a)continue;
       const X=x0+x,Y=y0+y;
       if(X<0||Y<0||X>=W||Y>=W)continue;
       const p=(Y*W+X)*4;
-      for(let k=0;k<3;k++)d[p+k]=Math.round(d[p+k]*(1-a)+shareIcon.data[sp+k]*a);
+      for(let k=0;k<3;k++)d[p+k]=Math.round(d[p+k]*(1-a)+shareIcon.png.data[sp+k]*a);
     }
   }
   return {buffer:PNG.sync.write(png),width:W};
