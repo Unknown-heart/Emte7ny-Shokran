@@ -2795,6 +2795,59 @@ function signupModal(fromLogin){
   window.b4Signup={step:1,phone:'',code:'',devCode:''};
   signupStep();
 }
+// One reason per field, in the field's own words, under the field itself.
+const USERNAME_MIN=3, USERNAME_MAX=32;
+function usernameProblemText(value){
+  const ar=S.lang==='ar';
+  const v=String(value||'');
+  if(!v.trim())return ar?'اكتب اسم المستخدم':'Enter a username';
+  if(/\s/.test(v))return ar?'اسم المستخدم مينفعش يكون فيه مسافة':'A username cannot contain spaces';
+  if(v.length<USERNAME_MIN)return ar?'قصير أوي: لازم '+USERNAME_MIN+' حروف على الأقل':'Too short: at least '+USERNAME_MIN+' characters';
+  if(v.length>USERNAME_MAX)return ar?'طويل أوي: الحد الأقصى '+USERNAME_MAX+' حرف':'Too long: the limit is '+USERNAME_MAX+' characters';
+  if(/[^A-Za-z0-9_-]/.test(v))return ar?'المسموح حروف إنجليزي وأرقام و _ و - بس':'Only English letters, digits, underscore and hyphen are allowed';
+  return '';
+}
+function passwordProblemText(value){
+  const ar=S.lang==='ar';
+  const v=String(value||'');
+  if(!v)return ar?'اكتب كلمة السر':'Enter a password';
+  if(v.length<8)return ar?'قصيرة أوي: لازم 8 حروف على الأقل':'Too short: at least 8 characters';
+  if(v.length>200)return ar?'طويلة أوي':'That password is too long';
+  return '';
+}
+function confirmProblemText(value,first){
+  const ar=S.lang==='ar';
+  const v=String(value||'');
+  if(!v)return ar?'أكد كلمة السر':'Confirm the password';
+  if(v!==String(first||''))return ar?'كلمتا السر مش زي بعض':'The two passwords do not match';
+  return '';
+}
+function setFieldError(id,msg){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.textContent=msg||'';
+  el.classList.toggle('on',!!msg);
+}
+function signupFieldCheck(which){
+  if(which==='username')setFieldError('signupUsernameErr',usernameProblemText($('#signupUsername')?.value||''));
+  if(which==='password'){
+    setFieldError('signupPasswordErr',passwordProblemText($('#signupPassword')?.value||''));
+    if($('#signupPassword2')?.value)setFieldError('signupPassword2Err',confirmProblemText($('#signupPassword2').value,$('#signupPassword').value));
+  }
+  if(which==='confirm')setFieldError('signupPassword2Err',confirmProblemText($('#signupPassword2')?.value||'',$('#signupPassword')?.value||''));
+}
+function signupFieldsOk(){
+  signupFieldCheck('username');signupFieldCheck('password');signupFieldCheck('confirm');
+  for(const id of ['signupUsernameErr','signupPasswordErr','signupPassword2Err']){
+    const el=document.getElementById(id);
+    if(el&&el.classList.contains('on')){
+      const input=el.parentElement.querySelector('input');
+      input?.focus();
+      return false;
+    }
+  }
+  return true;
+}
 function signupStep(){
   const st=window.b4Signup||(window.b4Signup={step:1,phone:'',code:''});
   const head='<div class="modalhead"><h2>'+(st.step===1?'Create account':st.step===2?'Enter the code':'Your account')+'</h2><button class="close" onclick="b4Close()">×</button></div>';
@@ -2820,11 +2873,11 @@ function signupStep(){
     setTimeout(()=>{if(!st.verified)$('#su0')?.focus()},90);
     return;
   }
-  modal(head+'<form class="form" onsubmit="signupVerify(event)">'
+  modal(head+'<form class="form" novalidate onsubmit="signupVerify(event)">'
     +'<p class="muted">Number verified: <b dir="ltr">'+esc(st.phone)+'</b></p>'
-    +'<label>Username<input id="signupUsername" required pattern="[A-Za-z0-9_-]{3,32}" placeholder="letters, digits, _ or -" autocomplete="username" autocapitalize="none" spellcheck="false"></label>'
-    +'<label>Password<input id="signupPassword" type="password" required minlength="8" autocomplete="new-password"></label>'
-    +'<label>Confirm password<input id="signupPassword2" type="password" required minlength="8" autocomplete="new-password"></label>'
+    +'<label>Username<input id="signupUsername" placeholder="letters, digits, _ or -" autocomplete="username" autocapitalize="none" spellcheck="false" oninput="signupFieldCheck(\'username\')"><small class="field-error" id="signupUsernameErr" role="alert"></small></label>'
+    +'<label>Password<input id="signupPassword" type="password" autocomplete="new-password" oninput="signupFieldCheck(\'password\')"><small class="field-error" id="signupPasswordErr" role="alert"></small></label>'
+    +'<label>Confirm password<input id="signupPassword2" type="password" autocomplete="new-password" oninput="signupFieldCheck(\'confirm\')"><small class="field-error" id="signupPassword2Err" role="alert"></small></label>'
     +'<label>Name (optional)<input id="signupName" autocomplete="name"></label>'
     +'<label>Email (optional)<input id="signupEmail" type="email" autocomplete="email"></label>'
     +'<button class="btn primary">Create account</button></form>');
@@ -2864,15 +2917,23 @@ async function signupCheckCode(e){
 async function signupVerify(e){
   e.preventDefault();
   const st=window.b4Signup||{};
+  if(!signupFieldsOk())return;
   const password=$('#signupPassword').value;
-  if(password!==$('#signupPassword2').value){toast('The two passwords do not match');return}
   try{
     await api('/api/auth/signup/verify',{method:'POST',body:JSON.stringify({
       phone:st.phone,code:st.code,username:$('#signupUsername').value.trim(),
       password,displayName:$('#signupName').value.trim(),email:$('#signupEmail').value.trim()
     })});
     window.b4Signup=null; close(); await loadMe(); toast('Account created ✓'); go('exams');
-  }catch(x){toast(x.message)}
+  }catch(x){
+    const ar=S.lang==='ar';
+    if(x.status===409&&/taken/i.test(String(x.message||''))){
+      setFieldError('signupUsernameErr',ar?'الاسم ده متاخد، جرّب اسم تاني أو سجّل دخول':'That name is taken. Try another one, or sign in instead');
+      $('#signupUsername')?.focus();
+      return;
+    }
+    toast(x.message);
+  }
 }
 
 /* Password reset is three steps: who you are, the code, the new password. */
