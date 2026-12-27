@@ -1279,6 +1279,10 @@ app.get('/api/public/exams/:code',async(req,res)=>{
 
 // The site mark, taken from the same assets/icon.svg the app uses as its icon,
 // so the code carries the real logo rather than a copy of it.
+// One solid purple for the whole code: the field reads as one colour, and the
+// contrast under it is what keeps it scannable.
+const INK='#6d28d9';
+
 const examQrLogo=(()=>{
   try{
     const raw=fs.readFileSync(path.join(__dirname,'../../assets/icon.svg'),'utf8');
@@ -1311,16 +1315,25 @@ function examQrArt(link){
     return Math.sqrt(dx*dx+dy*dy)<R+0.5;
   };
   const dark=(r,c)=>!!qr.modules.get(r,c);
-  // Every dark module is a round dot rather than a square: one circle per
-  // module, centred in its cell. 0.5 of a module keeps the dots apart while
-  // still covering enough of the cell for a reader.
-  const dots=[];
+  // The field is drawn as one liquid shape: a round dot in every dark cell plus
+  // a round-capped bar between touching neighbours, so a run fuses into a single
+  // blob with soft joins instead of reading as separate squares.
+  const X=c=>c+Q+PAD+0.5, Y=r=>r+Q+PAD+0.5;
+  const finderAt=(r,c)=>[[0,0],[0,N-7],[N-7,0]].some(([fr,fc])=>r>=fr&&r<fr+7&&c>=fc&&c<fc+7);
+  const dots=[], links=[];
   for(let r=0;r<N;r++){
     for(let c=0;c<N;c++){
-      if(!dark(r,c)||inMark(r,c))continue;
-      dots.push('<circle cx="'+(c+Q+PAD+0.5)+'" cy="'+(r+Q+PAD+0.5)+'" r="0.5"/>');
+      if(!dark(r,c)||inMark(r,c)||finderAt(r,c))continue;
+      dots.push('<rect x="'+(X(c)-0.5)+'" y="'+(Y(r)-0.5)+'" width="1" height="1" rx="0.34"/>');
     }
   }
+  // The three finders: a thick rounded-square ring with a solid round dot in the
+  // middle, the way the reference draws them.
+  const finders=[[0,0],[0,N-7],[N-7,0]].map(([fr,fc])=>{
+    const x=fc+Q+PAD, y=fr+Q+PAD;
+    return '<rect x="'+(x+0.5)+'" y="'+(y+0.5)+'" width="6" height="6" rx="0.15" fill="none" stroke="'+INK+'" stroke-width="1"/>'
+      +'<circle cx="'+(x+3.5)+'" cy="'+(y+3.5)+'" r="1.5" fill="'+INK+'"/>';
+  }).join('');
   const n5=v=>Math.round(v*100000)/100000;
   const iconT='translate('+n(ix)+','+n(iy)+') scale('+n5(sc)+') translate(-197,-89)';
   const iconWrap=s=>'<g transform="'+iconT+'">'+s+'</g>';
@@ -1341,7 +1354,8 @@ function examQrArt(link){
   +'<rect x="0" y="0" width="'+n(W)+'" height="'+n(W)+'" rx="'+n(W*0.085)+'" fill="url(#panel)"/>'
   +'<rect x="0" y="0" width="'+n(W)+'" height="'+n(W)+'" rx="'+n(W*0.085)+'" fill="url(#panelGlow)"/>'
   +'<rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.12)+'" fill="url(#cardGlass)"/>'
-  +'<g fill="url(#ink)">'+dots.join('')+'</g>'
+  +'<g fill="'+INK+'"><path d="'+links.join('')+'" fill="none" stroke="'+INK+'" stroke-width="1" stroke-linecap="butt"/>'+dots.join('')+'</g>'
+  +finders
   +'<circle cx="'+n(cx)+'" cy="'+n(cy)+'" r="'+n(R)+'" fill="none" stroke="#4c1d95" stroke-opacity="0.10" stroke-width="0.16"/>'
   +'<g filter="url(#carve)">'+iconWrap(mark)+'</g>'
   +'<rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.12)+'" fill="url(#sheen)" clip-path="url(#cardClip)"/>'
