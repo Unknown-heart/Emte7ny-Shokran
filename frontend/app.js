@@ -2092,14 +2092,34 @@ async function beginTakerExam(event,examId){
   await startExam(examId,name);
 }
 
-// Four separate boxes for the 4-digit code.
-function otpBoxes(prefix){
-  let out='<div class="otp" dir="ltr">';
+/* ===== The 4-digit code screen ===== */
+// One dark card for both places a code is typed (signup and password reset):
+// the heading, the number it went to with only the last four digits showing,
+// four boxes that take one digit each, and the resend line under them. When the
+// code is accepted the four boxes resolve into one green cell with a check.
+// window.OTP_ACCENT picks the glow: 'blue' (the reference) or 'purple' (the site accent).
+window.OTP_ACCENT=window.OTP_ACCENT||'blue';
+function otpMask(phone){
+  const digits=String(phone||'').replace(/[^0-9]/g,'');
+  if(digits.length<7)return String(phone||'');
+  const hidden=Math.max(2,Math.min(6,digits.length-8));
+  return '+'+digits.slice(0,4)+'\u2022'.repeat(hidden)+digits.slice(-4);
+}
+function otpPanel(o){
+  const ar=S.lang==='ar',prefix=o.prefix,verified=!!o.verified;
+  let boxes='';
   for(let i=0;i<4;i++){
-    out+='<input id="'+prefix+i+'" class="otp-box" inputmode="numeric" autocomplete="one-time-code" maxlength="1" pattern="[0-9]"'
+    boxes+='<input id="'+prefix+i+'" class="otp-box" inputmode="numeric" autocomplete="one-time-code" maxlength="1" pattern="[0-9]" aria-label="'+(ar?'رقم ':'Digit ')+(i+1)+'"'
       +' oninput="otpInput(this,'+i+',\''+prefix+'\')" onkeydown="otpKey(event,'+i+',\''+prefix+'\')" onpaste="otpPaste(event,\''+prefix+'\')">';
   }
-  return out+'</div>';
+  return '<div class="otp-panel'+(window.OTP_ACCENT==='purple'?' is-purple':'')+(verified?' is-verified':'')+'" data-otp-panel="'+prefix+'">'
+    +'<h2 class="otp-title">'+(verified?(ar?'تم التحقق':'Verified'):(ar?'اكتب الكود':'Enter your code'))+'</h2>'
+    +'<p class="otp-sub">'+(verified?(ar?'بنجهز جلستك…':'Setting up your session...'):(ar?'بعتنا كود من 4 أرقام على ':'We texted a 4-digit code to ')+'<b dir="ltr">'+esc(otpMask(o.phone))+'</b>')+'</p>'
+    +'<div class="otp-stage"><div class="otp" dir="ltr">'+boxes+'</div><div class="otp-verified" aria-hidden="true">'+icon('check')+'</div></div>'
+    +'<div class="otp-msg" id="'+prefix+'Msg" role="status" aria-live="polite"></div>'
+    +(verified?'':'<p class="otp-resend">'+(ar?'ماجالكش كود؟ ':'Didn\'t get a code? ')+'<button type="button" class="otp-link" onclick="'+o.resend+'">'+(ar?'ابعت تاني':'Resend')+'</button></p>')
+    +(verified?'':(o.extra||''))
+    +'</div>';
 }
 function otpValue(prefix){
   let v='';
@@ -2110,12 +2130,39 @@ function otpFill(prefix,code){
   const digits=String(code||'').replace(/[^0-9]/g,'');
   for(let i=0;i<4;i++){const el=$('#'+prefix+i);if(el){el.value=digits[i]||'';el.classList.toggle('filled',Boolean(el.value))}}
   otpClearError(prefix);
+  otpAutoSubmit(prefix);
 }
 function otpInput(el,i,prefix){
   el.value=(el.value||'').replace(/[^0-9]/g,'').slice(0,1);
   el.classList.toggle('filled',Boolean(el.value));
   otpClearError(prefix);
   if(el.value&&i<3)$('#'+prefix+(i+1))?.focus();
+  if(otpValue(prefix).length===4)$('#'+prefix+3)?.blur();
+  otpAutoSubmit(prefix);
+}
+// The fourth digit sends the code by itself: the screen has no submit button,
+// exactly like the reference. The existing form handler still does the work.
+function otpAutoSubmit(prefix){
+  if(otpValue(prefix).length!==4)return;
+  const form=document.querySelector('[data-otp-panel="'+prefix+'"]')?.closest('form');
+  if(!form||form.dataset.otpBusy==='1')return;
+  if(form.requestSubmit)form.requestSubmit();
+  else form.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+}
+function otpBusy(prefix,on){
+  const form=document.querySelector('[data-otp-panel="'+prefix+'"]')?.closest('form');
+  if(form)form.dataset.otpBusy=on?'1':'';
+  const panel=document.querySelector('[data-otp-panel="'+prefix+'"]');
+  if(panel)panel.classList.toggle('is-busy',!!on);
+}
+// A code the server refused: red ring, a shake, and empty boxes so the next
+// digit starts a fresh code instead of editing a rejected one.
+function otpReject(prefix,message){
+  otpFill(prefix,'');
+  otpSetError(prefix,message||(S.lang==='ar'?'الكود ده مش صح':'That code is not correct'));
+  const stage=document.querySelector('[data-otp-panel="'+prefix+'"] .otp-stage');
+  if(stage){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}
+  setTimeout(()=>$('#'+prefix+'0')?.focus(),80);
 }
 function otpSetError(prefix,message){
   const wrap=$('#'+prefix+'0')?.closest('.otp');
@@ -2261,15 +2308,15 @@ function signupStep(){
     return;
   }
   if(st.step===2){
-    modal(head+'<form class="form" onsubmit="signupCheckCode(event)">'
-      +'<p class="muted">Code sent on WhatsApp to <b dir="ltr">'+esc(st.phone)+'</b></p>'
-      +otpBoxes('su')
-      +'<div class="otp-msg" id="suMsg" role="status" aria-live="polite"></div>'
-      +(st.devCode?'<div class="code-hint"><span>Dev code: <b dir="ltr">'+esc(st.devCode)+'</b></span><button class="btn ghost" type="button" onclick="copyCode(\''+esc(st.devCode)+'\')">Copy Code</button></div>':'')
-      +'<button class="btn primary">Verify code</button>'
-      +'<div class="actions-row"><button class="btn ghost" type="button" onclick="signupSendCode(event,true)">Send a new code</button>'
-      +'<button class="btn ghost" type="button" onclick="b4Signup.step=1;signupStep()">Change number</button></div>'
-      +'</form>');
+    const ar=S.lang==='ar';
+    modal('<div class="otp-shell"><button class="close otp-close" onclick="b4Close()">×</button>'
+      +'<form class="otp-form" onsubmit="signupCheckCode(event)">'
+      +otpPanel({prefix:'su',phone:st.phone,verified:st.verified,resend:'signupSendCode(event,true)',
+        extra:(st.devCode?'<div class="code-hint"><span>Dev code: <b dir="ltr">'+esc(st.devCode)+'</b></span><button class="otp-link" type="button" onclick="copyCode(\''+esc(st.devCode)+'\')">Copy</button></div>':'')
+          +'<div class="otp-under"><button type="button" class="otp-link otp-link-quiet" onclick="b4Signup.verified=false;b4Signup.step=1;signupStep()">'+(ar?'غيّر الرقم':'Change number')+'</button></div>'})
+      +'<button type="submit" class="otp-submit-sr" tabindex="-1" aria-hidden="true">'+(ar?'تحقق':'Verify')+'</button>'
+      +'</form></div>');
+    setTimeout(()=>{if(!st.verified)$('#su0')?.focus()},90);
     return;
   }
   modal(head+'<form class="form" onsubmit="signupVerify(event)">'
@@ -2295,16 +2342,23 @@ async function signupSendCode(e,again){
   }catch(x){toast(x.message)}
 }
 async function signupCheckCode(e){
-  e.preventDefault();
+  if(e&&e.preventDefault)e.preventDefault();
   const st=window.b4Signup||{};
   const code=otpValue('su');
-  if(code.length!==4){otpSetError('su','Enter the 4-digit code');return}
+  if(code.length!==4){otpSetError('su',S.lang==='ar'?'اكتب الأربع أرقام':'Enter the 4-digit code');return}
+  if(st.busy)return;
+  st.busy=true; otpBusy('su',true);
   try{
     await api('/api/auth/signup/check-code',{method:'POST',body:JSON.stringify({phone:st.phone,code})});
     otpClearError('su');
-    st.code=code; st.step=3;
+    st.code=code; st.busy=false; st.verified=true;
     signupStep();
-  }catch(x){otpSetError('su',x.message)}
+    // Hold the accepted state for a moment, then the account step takes over.
+    setTimeout(()=>{if(window.b4Signup!==st||!st.verified)return; st.verified=false; st.step=3; signupStep()},1250);
+  }catch(x){
+    st.busy=false; otpBusy('su',false);
+    otpReject('su',x.message);
+  }
 }
 async function signupVerify(e){
   e.preventDefault();
@@ -2341,14 +2395,12 @@ function resetV(){
       +'<button class="btn ghost" type="button" onclick="go(\'home\');loginModal()">Back to sign in</button>'
       +'</form>';
   }else if(step===2){
-    body='<form class="form" onsubmit="resetCheckCode(event)">'
-      +'<p class="muted">Code sent on WhatsApp to <b dir="ltr">'+esc(st.phoneHint||'')+'</b></p>'
-      +otpBoxes('rs')
-      +'<div class="otp-msg" id="rsMsg" role="status" aria-live="polite"></div>'
-      +(st.devCode?'<div class="code-hint"><span>Dev code: <b dir="ltr">'+esc(st.devCode)+'</b></span><button class="btn ghost" type="button" onclick="copyCode(\''+esc(st.devCode)+'\')">Copy Code</button></div>':'')
-      +'<button class="btn primary">Next →</button>'
-      +'<div class="actions-row"><button class="btn ghost" type="button" onclick="resetResend()">Send a new code</button>'
-      +'<button class="btn ghost" type="button" onclick="resetBack()">Change number</button></div>'
+    const ar=S.lang==='ar';
+    body='<form class="otp-form" onsubmit="resetCheckCode(event)">'
+      +otpPanel({prefix:'rs',phone:st.phoneHint,verified:st.verified,resend:'resetResend()',
+        extra:(st.devCode?'<div class="code-hint"><span>Dev code: <b dir="ltr">'+esc(st.devCode)+'</b></span><button class="otp-link" type="button" onclick="copyCode(\''+esc(st.devCode)+'\')">Copy</button></div>':'')
+          +'<div class="otp-under"><button type="button" class="otp-link otp-link-quiet" onclick="resetBack()">'+(ar?'غيّر الرقم':'Change number')+'</button></div>'})
+      +'<button type="submit" class="otp-submit-sr" tabindex="-1" aria-hidden="true">'+(ar?'تحقق':'Verify')+'</button>'
       +'</form>';
   }else{
     body='<form class="form" onsubmit="resetPassword(event)">'
@@ -2359,6 +2411,7 @@ function resetV(){
       +'<button class="btn ghost" type="button" onclick="resetBack()">Back</button>'
       +'</form>';
   }
+  if(step===2)return title('Reset password',sub)+'<div class="otp-page">'+bar+body+'</div>';
   return title('Reset password',sub)+'<article class="card reset-card">'+bar+body+'</article>';
 }
 function resetMsg(id,message){
@@ -2397,17 +2450,22 @@ async function resetCheckCode(e){
   if(e)e.preventDefault();
   const st=resetState();
   const code=otpValue('rs');
-  if(code.length!==4){otpSetError('rs','Enter the 4-digit code');return}
-  resetBusy(e,'Checking…');
+  if(code.length!==4){otpSetError('rs',S.lang==='ar'?'اكتب الأربع أرقام':'Enter the 4-digit code');return}
+  if(st.busy)return;
+  st.busy=true; otpBusy('rs',true);
   try{
     await api('/api/auth/password/check-code',{method:'POST',body:JSON.stringify({login:st.login,code})});
     otpClearError('rs');
-    st.code=code;st.step=3;
+    st.code=code; st.busy=false; st.verified=true;
     render();
-    setTimeout(()=>{const p=$('#resetPassword1');if(p)p.focus()},90);
+    setTimeout(()=>{
+      if(!st.verified)return;
+      st.verified=false; st.step=3; render();
+      setTimeout(()=>{const p=$('#resetPassword1');if(p)p.focus()},90);
+    },1250);
   }catch(x){
-    resetBusy(e,null);
-    otpSetError('rs',x.message||'That code is not correct');
+    st.busy=false; otpBusy('rs',false);
+    otpReject('rs',x.message||'That code is not correct');
   }
 }
 async function resetResend(){
