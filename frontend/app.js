@@ -776,8 +776,8 @@ const nav=[];
 const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',results:'/results',reportBug:'/report-bug',developers:'/developers',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:developers':'/admin/developers','admin:whatsapp':'/admin/whatsapp','teacher:exam-logs':'/exam-logs'};
 function b4PathForView(view){
   if(view==='join'&&S.joinCode)return '/e/'+String(S.joinCode).toUpperCase();
-  if(['exam-fullscreen','exam-run','exam-locked','exam-unavailable','exam-result','exam-answers','exam-review'].includes(view)){
-    const examId=Number(S.pendingExamId||S.examRun?.id||S.examResult?.exam_id||S.examReview?.exam_id||S.examAnswers?.exam_id||0);
+  if(['exam-fullscreen','exam-run','exam-locked','exam-unavailable','exam-result','exam-answers','exam-review','exam-preview'].includes(view)){
+    const examId=Number(S.pendingExamId||S.examRun?.id||S.examResult?.exam_id||S.examReview?.exam_id||S.examAnswers?.exam_id||S.examPreview?.examId||0);
     return examId?'/exam/'+examId:'/exam';
   }
   return B4_ROUTE_PATHS[view]||B4_ROUTE_PATHS.home;
@@ -823,7 +823,7 @@ function buildNav(){
 const DOCK_ITEMS={home:{en:'Home',ar:'الرئيسية'},exams:{en:'Exams',ar:'امتحاناتي'},settings:{en:'Settings',ar:'الإعدادات'},more:{en:'More',ar:'المزيد'}};
 function updateMobileDock(){
   const ar=S.lang==='ar';
-  const examViews=['exams','exam-run','exam-result','exam-answers','exam-review','exam-fullscreen','exam-locked','exam-unavailable'];
+  const examViews=['exams','exam-run','exam-result','exam-answers','exam-review','exam-preview','exam-fullscreen','exam-locked','exam-unavailable'];
   document.querySelectorAll('.mobile-dock [data-view]').forEach(btn=>{
     const view=btn.dataset.view,item=DOCK_ITEMS[view];
     const label=btn.querySelector('.dock-cap');
@@ -1205,13 +1205,13 @@ async function syncLiveData(forceFull=false){
 
     if($('#back')?.classList.contains('show'))return;
     if(S.view==='chat'||S.view==='teacherChat')return;
-    if(S.view==='exam-run'||S.view==='exam-result'||S.view==='exam-answers'||S.view==='exam-review')return;
+    if(S.view==='exam-run'||S.view==='exam-result'||S.view==='exam-answers'||S.view==='exam-review'||S.view==='exam-preview')return;
     if(!changed)return;
     if(S.view==='teacher:exam-logs'){teacherExamLogsLoad({silent:true});return}
     if(S.view.startsWith('admin:')){adminLoad(S.view.slice(6));return}
     if($('#back')?.classList.contains('show'))return;
     if(S.view==='chat'||S.view==='teacherChat')return;
-    if(S.view==='exam-run'||S.view==='exam-result'||S.view==='exam-answers'||S.view==='exam-review')return;
+    if(S.view==='exam-run'||S.view==='exam-result'||S.view==='exam-answers'||S.view==='exam-review'||S.view==='exam-preview')return;
     if(S.view==='exams'){
       patchLiveCards('#content > .grid.c2',S.exams,e=>{
         const tm=examTime(e);
@@ -1358,6 +1358,75 @@ function liveDataLoop(){
 
 
 
+/* ===== Preview: the examiner looks at the exam, answers marked ===== */
+// Preview used to open the public /e/CODE page, which asks for a name and then
+// starts a real attempt. It now reads the exam as its owner, shows every question
+// with the right option marked and the wrong ones marked as wrong, and writes
+// nothing: no attempt, no answer, no score. It works whatever the exam's status
+// is, so an exam can be checked before it opens or after it closes.
+async function previewExam(id){
+  const examId=Number(id);
+  if(!Number.isSafeInteger(examId)||examId<1)return toast('Invalid exam');
+  S.examPreview={examId,loading:true,error:''};
+  S.view='exam-preview';
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+  try{
+    const [d,m]=await Promise.all([
+      api('/api/exams/'+examId+'/edit',{cache:'no-store'}),
+      api('/api/exams/'+examId+'/mode',{cache:'no-store'}).catch(()=>null)
+    ]);
+    if(S.view!=='exam-preview'||Number(S.examPreview?.examId)!==examId)return;
+    S.examPreview={examId,loading:false,error:'',exam:d.exam||{},questions:d.questions||[],mode:String(m?.mode||'NORMAL').toUpperCase(),seconds:Array.isArray(m?.seconds)?m.seconds:[]};
+  }catch(e){
+    if(S.view!=='exam-preview'||Number(S.examPreview?.examId)!==examId)return;
+    S.examPreview={examId,loading:false,error:e.message||'Could not load this exam'};
+  }
+  render();
+}
+// One option, marked. No input and no click handler: a preview cannot be answered.
+function examPreviewChoiceHTML(letter,text,isCorrect,ar){
+  return '<div class="exam-preview-choice '+(isCorrect?'is-correct':'is-wrong')+'"><span class="choice-letter">'+esc(letter)+'</span><span class="exam-preview-option" dir="auto">'+esc(text)+'</span><span class="exam-preview-mark">'+(isCorrect?(ar?'صح':'Correct'):(ar?'غلط':'Wrong'))+'</span></div>';
+}
+function examPreviewQuestionHTML(q,i,ar,seconds){
+  const type=String(q.question_type||'MCQ').toUpperCase();
+  const opts=Array.isArray(q.options_json)?q.options_json:[];
+  const correct=String(q.correct_answer??'').trim();
+  const limit=Number(seconds||0);
+  let body='';
+  if(type==='TRUE_FALSE'){
+    body='<div class="exam-preview-choices">'+examPreviewChoiceHTML('✓','True',correct==='TRUE',ar)+examPreviewChoiceHTML('✕','False',correct==='FALSE',ar)+'</div>';
+  }else if(type==='MCQ'){
+    body='<div class="exam-preview-choices">'+(opts.length?opts.map((o,j)=>examPreviewChoiceHTML(String.fromCharCode(65+j),o,String(o)===correct,ar)).join(''):'<p class="muted">'+(ar?'السؤال ده لسه مفيش فيه اختيارات.':'This question has no options yet.')+'</p>')+'</div>';
+  }else{
+    body='<div class="exam-preview-open"><span class="exam-preview-open-label">'+(type==='LONG'?(ar?'إجابة طويلة':'Long answer'):(ar?'إجابة قصيرة':'Short answer'))+'</span><p class="muted">'+(type==='LONG'
+      ?(ar?'الطالب بيكتب الإجابة هنا أو يبعت صورة من إجابته بخط إيده، وانت اللي بتصححها.':'The student writes the answer here, or sends a photo of a handwritten answer. You mark this one yourself.')
+      :(ar?'الطالب بيكتب الإجابة هنا، وانت اللي بتصححها.':'The student writes the answer here, and you mark it yourself.'))+'</p></div>';
+  }
+  return '<article class="exam-run-question exam-preview-question"><div class="exam-question-top"><span class="question-number">'+(ar?'سؤال ':'Question ')+(i+1)+'</span><span class="exam-preview-tags"><span class="badge">'+esc(type==='TRUE_FALSE'?'TRUE / FALSE':type)+'</span><span class="badge">'+Number(q.points||0)+' '+(ar?'درجة':'pt')+'</span>'+(limit?'<span class="badge">'+(limit<60?(limit+' '+(ar?'ثانية':'sec')):(Math.round(limit/6)/10+' '+(ar?'دقيقة':'min')))+'</span>':'')+'</span></div><h3 dir="auto">'+esc(q.question_text||'')+'</h3>'+body+'</article>';
+}
+function examPreviewV(){
+  const ar=S.lang==='ar';
+  const p=S.examPreview||{};
+  const back='<button class="btn ghost" onclick="go(\'exams\')">'+(ar?'رجوع لامتحاناتي':'Back to Exams')+'</button>';
+  const head=()=>title(ar?'معاينة الامتحان':'Exam preview','',back);
+  if(!p.examId)return head()+'<div class="card empty">'+(ar?'افتح المعاينة من صفحة امتحاناتي.':'Open a preview from My exams.')+'</div>';
+  if(p.loading)return head()+'<div class="card empty">'+(ar?'بجيب الامتحان…':'Loading the exam…')+'</div>';
+  if(p.error)return head()+'<div class="card notice">'+esc(p.error)+'</div>';
+  const exam=p.exam||{},questions=p.questions||[],perQuestion=p.mode==='PER_QUESTION';
+  const totalPoints=questions.reduce((n,x)=>n+Number(x.points||0),0);
+  const chips=['<span class="exam-preview-chip">'+questions.length+' '+(ar?'سؤال':'questions')+'</span>','<span class="exam-preview-chip">'+Number(totalPoints)+' '+(ar?'درجة':'points')+'</span>'];
+  if(perQuestion)chips.push('<span class="exam-preview-chip">'+(ar?'وقت لكل سؤال':'Per-question timer')+'</span>');
+  else if(Number(exam.duration_minutes||0))chips.push('<span class="exam-preview-chip">'+Number(exam.duration_minutes)+' '+(ar?'دقيقة':'minutes')+'</span>');
+  if(exam.status)chips.push('<span class="exam-preview-chip is-status">'+esc(String(exam.status))+'</span>');
+  const hero='<div class="exam-preview-hero"><span class="eyebrow">'+(ar?'معاينة · زي ما الطالب شايفها':'PREVIEW · AS YOUR STUDENTS SEE IT')+'</span><h2 dir="auto">'+esc(exam.title||'Exam')+'</h2>'+(exam.description?'<p dir="auto">'+esc(exam.description)+'</p>':'')+'<div class="exam-preview-chips">'+chips.join('')+'</div></div>';
+  const banner='<div class="exam-preview-banner">'+icon('exam')+'<div><b>'+(ar?'دي معاينة بس':'Preview only')+'</b><p>'+(ar?'الإجابة الصح متعلمة صح، والغلط متعلم غلط. مفيش محاولة بتتعمل ومفيش درجة بتتحسب، تقدر تقفلها في أي وقت.':'The right answer is marked correct and the others are marked wrong. Nothing is submitted, no attempt is recorded and no grade is counted, so you can close this whenever you like.')+'</p></div></div>';
+  const list=questions.length
+    ?'<div class="exam-preview-list">'+questions.map((q,i)=>examPreviewQuestionHTML(q,i,ar,perQuestion?(p.seconds||[])[i]:0)).join('')+'</div>'
+    :'<div class="card empty"><h3>'+(ar?'الامتحان ده لسه مفيش فيه أسئلة':'This exam has no questions yet')+'</h3><p class="muted">'+(ar?'ضيف أسئلة من Edit وهتلاقيها هنا في المعاينة.':'Add questions from Edit and they will show up here.')+'</p></div>';
+  const actions='<div class="exam-preview-actions">'+back+'<button class="btn ghost" onclick="examEdit('+Number(p.examId)+')">'+(ar?'تعديل الامتحان':'Edit exam')+'</button><button class="btn ghost" onclick="go(\'exams\')">'+(ar?'خلصت المعاينة':'Done')+'</button></div>';
+  return head()+hero+banner+list+actions;
+}
 function examCard(e){
   const tm=examTime(e);
   const share=location.origin+'/e/'+encodeURIComponent(e.code||'');
@@ -1368,7 +1437,7 @@ function examCard(e){
   '<button class="btn ghost" onclick="examEdit('+e.id+')">Edit</button>'+
   '<button class="btn ghost" onclick="copyExamCode(\''+esc(e.code||'')+'\')">Copy link</button>'+
   '<button class="btn ghost" onclick="examQrModal(\''+esc(e.code||'')+'\')">QR</button>'+
-  '<button class="btn ghost" onclick="openExamPublic(\''+esc(e.code||'')+'\')">Preview</button></div></article>';
+  '<button class="btn ghost" onclick="previewExam('+Number(e.id||0)+')">Preview</button></div></article>';
 }
 function examsV(){
   if(String(S.me?.role||'')==='TAKER')return resultsV();
@@ -2407,6 +2476,7 @@ function render(){
     :v==='exam-result'?examResultV()
     :v==='exam-answers'?examAnswersV()
     :v==='exam-review'?examReviewV()
+    :v==='exam-preview'?examPreviewV()
     :v.startsWith('admin:')?adminPage(v.slice(6))
     :examsV();
   morphHtml($('#content'),html);
