@@ -1,7 +1,7 @@
 /* Mobile dock behaviour — written alongside the liquid-glass bar.
 
    The bar is static markup in index.html: one pill, a single .dock-lens that
-   marks the active item, and three buttons. This script does three things:
+   marks the active item, and four buttons (Home, Exams, Settings, More). This script does three things:
    snap the item columns to whole pixels (a fractional edge shows as a 1px
    seam inside the translucent fill), put the lens on the active item, and let
    a finger drag along the bar.
@@ -42,8 +42,8 @@
     return null;
   }
 
-  /* No item is active on views that are not in the bar (the home page is not
-     one of the three), and then the lens stays hidden rather than sitting on a
+  /* No item is active on views that are not in the bar (results, admin, a bug
+     report and so on), and then the lens stays hidden rather than sitting on a
      tab the page is not on. */
   function place(item) {
     if (!item) {

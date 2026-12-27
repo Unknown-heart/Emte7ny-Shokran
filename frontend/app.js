@@ -818,7 +818,7 @@ function buildNav(){
   a+='<button data-v="developers" class="'+(S.view==='developers'?'active':'')+'">⌘ <span>'+(ar?'المطورون':'Developers')+'</span></button>';
   return a;
 }
-const DOCK_ITEMS={exams:{en:'Exams',ar:'امتحاناتي'},settings:{en:'Settings',ar:'الإعدادات'},more:{en:'More',ar:'المزيد'}};
+const DOCK_ITEMS={home:{en:'Home',ar:'الرئيسية'},exams:{en:'Exams',ar:'امتحاناتي'},settings:{en:'Settings',ar:'الإعدادات'},more:{en:'More',ar:'المزيد'}};
 function updateMobileDock(){
   const ar=S.lang==='ar';
   const examViews=['exams','exam-run','exam-result','exam-answers','exam-review','exam-fullscreen','exam-locked','exam-unavailable'];
@@ -826,7 +826,7 @@ function updateMobileDock(){
     const view=btn.dataset.view,item=DOCK_ITEMS[view];
     const label=btn.querySelector('.dock-cap');
     if(label&&item)label.textContent=ar?item.ar:item.en;
-    const active=view==='exams'?examViews.includes(S.view):(view==='settings'?S.view==='settings':false);
+    const active=view==='home'?S.view==='home':(view==='exams'?examViews.includes(S.view):(view==='settings'?S.view==='settings':false));
     btn.classList.toggle('is-active',active);
     if(active)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
     // One glider element marks the active item and slides between the tiles.

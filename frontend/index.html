@@ -22,7 +22,7 @@
     />
     <link rel="stylesheet" href="/style.css?v=exams-1" />
     <link rel="stylesheet" href="/liquid-glass.css?v=premium-glass-1" />
-    <link rel="stylesheet" href="/mobile-dock-glass.css?v=liquid-2" />
+    <link rel="stylesheet" href="/mobile-dock-glass.css?v=liquid-3" />
   </head>
   <body translate="no" class="notranslate">
 <svg id="dock-refract-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -79,6 +79,10 @@
       <div class="dock-panel">
         <div class="dock-pill">
           <span class="dock-blob" aria-hidden="true"></span>
+          <button type="button" data-view="home" onclick="go('home')">
+            <svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.4 12 4l8 6.4V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M9.6 21v-5.6h4.8V21"/></svg>
+            <span class="dock-cap">Home</span>
+          </button>
           <button type="button" data-view="exams" onclick="go('exams')">
             <svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.2h6.6L18 7.6V21H7z"/><path d="M13.4 3.4v4.3h4.3"/><path d="m9.7 13.4 1.9 1.9 3.4-3.6"/></svg>
             <span class="dock-cap">Exams</span>
@@ -97,7 +101,7 @@
     <div id="toast"></div>
     <div id="back"><div id="modal"></div></div>
     <script src="/config.js"></script>
-    <script src="/mobile-dock-glass.js?v=liquid-2"></script>
+    <script src="/mobile-dock-glass.js?v=liquid-3"></script>
     <script src="/app.js?v=exams-1"></script>
     <script>
       if ("serviceWorker" in navigator) {
