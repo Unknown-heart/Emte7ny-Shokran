@@ -1563,6 +1563,28 @@ function accountWhenText(iso,ar){
   const arT=h?(h+' ساعة'+(m?' و'+m+' دقيقة':'')):(m+' دقيقة');
   return ar?arT:en;
 }
+function acctBadgeHtml(label,tone){return '<span class="acct-badge '+tone+'">'+label+'</span>'}
+// The Email row and the Google row are the two places that carry verification
+// state, so both are rendered from one helper: a live refresh swaps exactly
+// these two blocks and nothing else.
+function emailStateHtml(a){
+  const ar=S.lang==='ar';
+  const g=(a&&a.google)||{};
+  if(!a||!a.email)return '<span class="muted">'+(ar?'مفيش إيميل':'No email')+'</span>';
+  const ok=Boolean(a.emailVerified||g.linked);
+  return ok
+    ?acctBadgeHtml(ar?'موثّق':'Verified','ok')
+    :acctBadgeHtml(ar?'غير موثّق':'Not Verified','warn')+'<button class="btn ghost acct-mini" type="button" onclick="emailVerify(this)">'+(ar?'تأكيد':'Verify')+'</button>';
+}
+function googleStateHtml(g,ar){
+  if(!g||!g.linked)return '<button class="btn ghost acct-mini" type="button" onclick="googleLink()">'+(ar?'ربط جوجل':'Link Google')+'</button>';
+  const ok=Boolean(g.verified||g.linked);
+  return '<div class="acct-google"><div class="acct-google-mail" dir="ltr">'+esc(g.email||'')+'</div>'
+    +(ok
+      ?acctBadgeHtml(ar?'موثّق':'Verified','ok')
+      :acctBadgeHtml(ar?'غير موثّق':'Not Verified','warn')+'<button class="btn ghost acct-mini" type="button" onclick="googleVerify(this)">'+(ar?'تأكيد':'Verify')+'</button>')
+    +'<button class="btn ghost acct-mini" type="button" onclick="googleUnlink(this)">'+(ar?'فك الربط':'Unlink')+'</button></div>';
+}
 function accountSection(ar){
   const a=accountData();
   const locked=!a.canChangeUsername;
@@ -1573,13 +1595,7 @@ function accountSection(ar){
   // as verified and never asks for the email link again.
   const emailVerified=Boolean(a.emailVerified||g.linked);
   const badge=(label,tone)=>'<span class="acct-badge '+tone+'">'+label+'</span>';
-  const googleRight=g.linked
-    ?'<div class="acct-google"><div class="acct-google-mail" dir="ltr">'+esc(g.email||'')+'</div>'
-      +(g.verified
-        ?badge(ar?'موثّق':'Verified','ok')
-        :badge(ar?'غير موثّق':'Not Verified','warn')+'<button class="btn ghost acct-mini" type="button" onclick="googleVerify(this)">'+(ar?'تأكيد':'Verify')+'</button>')
-      +'<button class="btn ghost acct-mini" type="button" onclick="googleUnlink(this)">'+(ar?'فك الربط':'Unlink')+'</button></div>'
-    :'<button class="btn ghost acct-mini" type="button" onclick="googleLink()">'+(ar?'ربط جوجل':'Link Google')+'</button>';
+  const googleRight=googleStateHtml(g,ar);
 
   return '<div class="acct-rows">'
 
@@ -1603,14 +1619,12 @@ function accountSection(ar){
     +'<div class="acct-row"><div class="acct-label"><b>'+(ar?'الإيميل':'Email')+'</b>'
       +'<small>'+(ar?'الإيميل اللي سجلت بيه':'The address you signed up with')+'</small></div>'
       +'<div class="acct-control"><div class="acct-static" dir="ltr">'+esc(a.email||'—')+'</div>'
-      +(emailVerified
-        ?badge(ar?'موثّق':'Verified','ok')
-        :badge(ar?'غير موثّق':'Not Verified','warn')+(a.email?'<button class="btn ghost acct-mini" type="button" onclick="emailVerify(this)">'+(ar?'تأكيد':'Verify')+'</button>':''))
+      +'<div class="acct-state" id="acctEmailState">'+emailStateHtml(a)+'</div>'
       +'</div></div>'
 
     +'<div class="acct-row acct-row-google"><div class="acct-label"><b>'+(ar?'حساب جوجل':'Google account')+'</b>'
       +'<small>'+(ar?'اربط جوجل عشان تدخل بيه':'Link Google to sign in with it')+'</small></div>'
-      +'<div class="acct-control acct-control-google">'+googleRight+'</div></div>'
+      +'<div class="acct-control acct-control-google" id="acctGoogleState">'+googleRight+'</div></div>'
 
     +'</div>';
 }
@@ -1620,14 +1634,42 @@ async function loadAccount(force){
   try{const d=await api('/api/account');S.account=d.account||null;render()}
   catch(e){console.error('account load failed',e.message)}
 }
-// Verifying the email happens in another tab (the link in the inbox), so the
-// Settings tab has to re-read the account when it comes back into view.
-document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'&&S.me&&String(S.view||'')==='settings')loadAccount(true);
-});
-window.addEventListener('focus',()=>{
-  if(S.me&&String(S.view||'')==='settings')loadAccount(true);
-});
+// Verifying the email happens in the inbox tab, so the app has to notice the
+// moment it is back in front and swap the badge in place. No reload, and no full
+// re-render, so whatever is half-typed in Settings survives.
+let accountLiveBusy=false;
+async function refreshAccountLive(){
+  if(!S.me||accountLiveBusy)return;
+  const view=String(S.view||'');
+  const onSettings=view==='settings';
+  const onAdminAccounts=view==='admin:accounts';
+  if(!onSettings&&!onAdminAccounts)return;
+  accountLiveBusy=true;
+  try{
+    if(onSettings){
+      const d=await api('/api/account',{cache:'no-store'});
+      const next=d.account||null;
+      const before=S.account?Boolean(S.account.emailVerified||(S.account.google||{}).linked):false;
+      const beforeGoogle=S.account?Boolean((S.account.google||{}).verified||(S.account.google||{}).linked):false;
+      S.account=next;
+      if(!next)return;
+      const after=Boolean(next.emailVerified||(next.google||{}).linked);
+      const afterGoogle=Boolean((next.google||{}).verified||(next.google||{}).linked);
+      const ar=S.lang==='ar';
+      const box=document.getElementById('acctEmailState');
+      if(box&&after!==before)box.innerHTML=emailStateHtml(next);
+      const gbox=document.getElementById('acctGoogleState');
+      if(gbox&&afterGoogle!==beforeGoogle)gbox.innerHTML=googleStateHtml(next.google||{},ar);
+      if(after!==before&&after&&S.me)S.me.email_verified=1;
+    }else{
+      await loadAccounts();
+    }
+  }catch(e){}
+  finally{accountLiveBusy=false}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshAccountLive()});
+window.addEventListener('focus',refreshAccountLive);
+window.addEventListener('pageshow',e=>{if(e.persisted)refreshAccountLive()});
 function accountMsg(text){toast(text)}
 async function saveUsername(btn){
   const el=$('#acctUsername');

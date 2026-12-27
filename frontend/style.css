@@ -4995,3 +4995,8 @@ header .search{display:none!important}
   .suggestion-admin-card .actions-row{gap:7px}
   .suggestion-admin-card .actions-row .btn{flex:1 1 auto}
 }
+
+/* The Email and Google rows are re-rendered in place when the verification
+   state changes, so each state block lays itself out the same way. */
+.acct-state{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ar .acct-state{justify-content:flex-start}
