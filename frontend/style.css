@@ -4632,13 +4632,15 @@ header .search{display:none!important}
 
 /* Examiner's exam QR: a scannable code for the /e/<code> link */
 .exam-qr{display:flex;flex-direction:column;align-items:center;text-align:center;gap:15px;margin:6px 0 16px}
-.exam-qr-panel{background:transparent;border-radius:22px;padding:0;width:100%;max-width:262px;box-shadow:0 18px 44px #7c3aed2e}
+.exam-qr-sheet{display:flex;flex-direction:column;min-height:min(660px,82vh)}
+.exam-qr-sheet .exam-qr{flex:1;justify-content:center}
+.exam-qr-panel{background:transparent;border-radius:26px;padding:0;width:100%;max-width:300px;box-shadow:0 18px 44px #7c3aed2e}
 .exam-qr-img{display:block;width:100%;height:auto;border-radius:22px}
 .exam-qr-meta{display:flex;flex-direction:column;align-items:center;gap:9px;max-width:340px}
 .exam-qr-meta b{font-size:16px;line-height:1.35}
 .exam-qr-meta p{margin:0;font-size:13px;line-height:1.55}
 .exam-qr-code{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:15px;letter-spacing:.16em;padding:7px 12px;border-radius:11px;background:#7c3aed14;color:var(--t)}
-@media(max-width:420px){.exam-qr-panel{max-width:236px}.exam-qr-meta b{font-size:15px}.exam-qr-code{font-size:14px}}
+@media(max-width:420px){.exam-qr-panel{max-width:262px}.exam-qr-meta b{font-size:15px}.exam-qr-code{font-size:14px}}
 
 /* ===== /e/<CODE> entry page: checking, not found, closed, failed ===== */
 .exam-state-card{width:min(620px,100%);padding:34px;text-align:center;border:1px solid #7c3aed40;border-radius:26px;background:var(--s);box-shadow:var(--shadow)}
@@ -4654,3 +4656,10 @@ header .search{display:none!important}
 .exam-state-card.is-closed .exam-state-icon{background:#d9770614;border-color:#d9770638;color:var(--warn)}
 .exam-state-card.is-error .exam-state-icon{background:#dc262614;border-color:#dc262638;color:#dc2626}
 @media(max-width:600px){.exam-state-card{padding:26px 18px;border-radius:21px}.exam-state-card h2{font-size:24px}.exam-state-icon{width:64px;height:64px;border-radius:20px;font-size:28px}.exam-state-chip{font-size:14px;padding:8px 13px;letter-spacing:.12em}.exam-state-actions .btn{min-width:0;flex:1 1 auto}}
+
+/* ===== A locked attempt: the clock it froze at ===== */
+.exam-frozen{display:flex;align-items:center;gap:16px;margin:14px 0;padding:16px 18px;border-radius:18px;border:1px solid #7c3aed33;background:#7c3aed0f}
+.exam-frozen-clock{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:30px;line-height:1;color:var(--p);letter-spacing:.02em}
+.exam-frozen b{display:block;font-size:14px;margin-bottom:4px}
+.exam-frozen small{display:block;line-height:1.6;font-size:12px}
+@media(max-width:420px){.exam-frozen{gap:12px;padding:14px}.exam-frozen-clock{font-size:24px}}

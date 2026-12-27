@@ -964,8 +964,8 @@ app.post('/api/admin/exams/:examId/submissions/:attemptId/unlock',requireCreator
   try{
     await conn.beginTransaction();
     const [rows]=await conn.execute(`
-      SELECT a.id,a.user_id,a.status,a.started_at,a.paused_remaining_ms,
-             e.duration_minutes,e.ends_at
+      SELECT a.id,a.user_id,a.status,a.started_at,a.paused_remaining_ms,a.current_index,a.question_started_ms,
+             e.duration_minutes,e.ends_at,e.mode
       FROM exam_attempts a JOIN exams e ON e.id=a.exam_id
       WHERE a.id=? AND a.exam_id=? LIMIT 1 FOR UPDATE
     `,[attemptId,examId]);
@@ -973,10 +973,28 @@ app.post('/api/admin/exams/:examId/submissions/:attemptId/unlock',requireCreator
     if(!attempt){await conn.rollback();return res.status(404).json({error:'Submission not found'});}
     if(attempt.status!=='LOCKED'){await conn.rollback();return res.status(400).json({error:'This attempt is not locked'});}
     userId=attempt.user_id;
-    const durationMs=Number(attempt.duration_minutes||0)*60000;
-    if(durationMs>0){
-      if(attempt.paused_remaining_ms!==null&&attempt.paused_remaining_ms!==undefined){
-        remainingMs=Math.max(0,Number(attempt.paused_remaining_ms)||0);
+    const frozen=attempt.paused_remaining_ms===null||attempt.paused_remaining_ms===undefined?null:Math.max(0,Number(attempt.paused_remaining_ms)||0);
+    if(String(attempt.mode||'NORMAL')==='PER_QUESTION'){
+      // Per-question exams freeze the question that was on screen: the question
+      // starts again with exactly the time that was left on it.
+      const [clockRows]=await conn.execute('SELECT time_limit_seconds FROM exam_questions WHERE exam_id=? ORDER BY sort_order',[examId]);
+      const index=Math.min(Math.max(0,Number(attempt.current_index)||0),Math.max(0,clockRows.length-1));
+      const secs=questionSeconds(clockRows[index]);
+      if(frozen!==null&&secs>0){
+        remainingMs=frozen;
+        const usedMs=Math.max(0,secs*1000-frozen);
+        await conn.execute(`
+          UPDATE exam_attempts
+          SET status='STARTED',lock_reason=NULL,paused_remaining_ms=NULL,question_started_ms=?
+          WHERE id=? AND exam_id=? AND status='LOCKED'
+        `,[Date.now()-usedMs,attemptId,examId]);
+      }else{
+        await conn.execute("UPDATE exam_attempts SET status='STARTED',lock_reason=NULL,paused_remaining_ms=NULL WHERE id=? AND exam_id=? AND status='LOCKED'",[attemptId,examId]);
+      }
+    }else if(Number(attempt.duration_minutes||0)>0){
+      const durationMs=Number(attempt.duration_minutes)*60000;
+      if(frozen!==null){
+        remainingMs=frozen;
       }else{
         const started=new Date(attempt.started_at).getTime();
         remainingMs=Math.max(0,durationMs-(Date.now()-started));
@@ -1010,7 +1028,7 @@ app.get('/api/admin/exams/:id/submissions/:attemptId',requireCreator,async(req,r
   const examId=Number(req.params.id),attemptId=Number(req.params.attemptId);
   if(!Number.isSafeInteger(examId)||!Number.isSafeInteger(attemptId)) return res.status(400).json({error:'Invalid submission'});
   try{await assertOwner(req,'exams',examId)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}
-  const [attemptRows]=await q(`SELECT a.id,a.exam_id,a.user_id,a.taker_name,a.status,a.score,a.started_at,a.submitted_at,COALESCE(a.taker_name,u.display_name) display_name,e.title
+  const [attemptRows]=await q(`SELECT a.id,a.exam_id,a.user_id,a.taker_name,a.status,a.score,a.started_at,a.submitted_at,a.paused_remaining_ms,a.current_index,a.question_started_ms,e.duration_minutes,e.mode,COALESCE(a.taker_name,u.display_name) display_name,e.title
     FROM exam_attempts a JOIN users u ON u.id=a.user_id JOIN exams e ON e.id=a.exam_id WHERE a.id=? AND a.exam_id=? LIMIT 1`,[attemptId,examId]);
   if(!attemptRows[0]) return res.status(404).json({error:'Submission not found'});
   const [securityCount]=await q("SELECT COUNT(*) screenshot_attempts FROM exam_security_events WHERE attempt_id=? AND event_type IN ('SCREENSHOT_ATTEMPT','SCREENSHOT_KEY_DETECTED')",[attemptId]);
@@ -1022,6 +1040,7 @@ app.get('/api/admin/exams/:id/submissions/:attemptId',requireCreator,async(req,r
   const total=questions.reduce((n,x)=>n+Number(x.points||0),0);
   const currentScore=questions.reduce((n,x)=>n+(x.is_correct===1||x.is_correct===true?Number(x.points||0):0),0);
   attemptRows[0].score=currentScore;
+  attemptRows[0].remaining_ms=examAttemptRemainingMs(attemptRows[0],questions);
   res.json({attempt:attemptRows[0],total,percent:total?Math.round(currentScore/total*100):0,securityEvents,
     questions:questions.map(x=>({...x,options_json:typeof x.options_json==='string'?(JSON.parse(x.options_json||'[]')):(x.options_json||[])}))});
 });
@@ -1059,19 +1078,46 @@ app.delete('/api/admin/exams/:examId/submissions/:attemptId',requireCreator,asyn
   }finally{conn.release();}
 });
 
+// How much time an attempt has left, in ms, as the server sees it right now.
+// A locked attempt reports the time frozen when it locked; a running one reports
+// the live remainder of its overall clock, or of its current question.
+function examAttemptRemainingMs(attempt,questions){
+  const status=String(attempt?.status||'');
+  const frozen=attempt?.paused_remaining_ms;
+  if(status==='LOCKED')return frozen===null||frozen===undefined?null:Math.max(0,Number(frozen)||0);
+  if(status!=='STARTED')return null;
+  if(String(attempt.mode||'NORMAL')==='PER_QUESTION'){
+    const list=questions||[];
+    if(!list.length)return null;
+    const index=Math.min(Math.max(0,Number(attempt.current_index)||0),list.length-1);
+    const secs=questionSeconds(list[index]);
+    if(!secs)return null;
+    const startedMs=Number(attempt.question_started_ms)||0;
+    if(!startedMs)return secs*1000;
+    return Math.max(0,startedMs+secs*1000-Date.now());
+  }
+  const minutes=Number(attempt.duration_minutes);
+  if(!Number.isFinite(minutes)||minutes<=0)return null;
+  const startedMs=new Date(attempt.started_at).getTime();
+  if(!Number.isFinite(startedMs))return null;
+  return Math.max(0,startedMs+minutes*60000-Date.now());
+}
+
 app.get('/api/admin/exams/:id/submissions',requireCreator,async(req,res)=>{
   const id=Number(req.params.id);
   if(!Number.isSafeInteger(id)) return res.status(400).json({error:'Invalid exam id'});
   try{await assertOwner(req,'exams',id)}catch(e){return res.status(e.statusCode||403).json({error:e.message})}
   const [rows]=await q(`SELECT a.id,a.user_id,a.taker_name,COALESCE(a.taker_name,u.display_name) display_name,a.status,a.score,a.started_at,a.submitted_at,
+    a.paused_remaining_ms,a.current_index,a.question_started_ms,e.duration_minutes,e.mode,
     COALESCE((SELECT SUM(q.points) FROM exam_questions q WHERE q.exam_id=a.exam_id),0) total,
     COALESCE((SELECT SUM(CASE WHEN ea.is_correct=1 THEN q.points ELSE 0 END) FROM exam_questions q LEFT JOIN exam_answers ea ON ea.question_id=q.id AND ea.attempt_id=a.id WHERE q.exam_id=a.exam_id),0) score,
     (SELECT COUNT(*) FROM exam_questions q LEFT JOIN exam_answers ea ON ea.question_id=q.id AND ea.attempt_id=a.id WHERE q.exam_id=a.exam_id AND ea.is_correct=1) correct_questions,
     (SELECT COUNT(*) FROM exam_questions q WHERE q.exam_id=a.exam_id) total_questions,
     (SELECT COUNT(*) FROM exam_security_events se WHERE se.attempt_id=a.id AND se.event_type IN ('SCREENSHOT_ATTEMPT','SCREENSHOT_KEY_DETECTED')) screenshot_attempts,
     (SELECT COUNT(*) FROM exam_security_events se WHERE se.attempt_id=a.id) security_event_count
-    FROM exam_attempts a JOIN users u ON u.id=a.user_id WHERE a.exam_id=? ORDER BY a.submitted_at DESC,a.started_at DESC`,[id]);
-  res.json({submissions:rows.map(x=>({...x,percent:Number(x.total)?Math.round(Number(x.score||0)/Number(x.total)*100):0,points_percent:Number(x.total)?Math.round(Number(x.score||0)/Number(x.total)*100):0,correct_percent:Number(x.total_questions)?Math.round(Number(x.correct_questions||0)/Number(x.total_questions)*100):0}))});
+    FROM exam_attempts a JOIN users u ON u.id=a.user_id JOIN exams e ON e.id=a.exam_id WHERE a.exam_id=? ORDER BY a.submitted_at DESC,a.started_at DESC`,[id]);
+  const [clockQuestions]=await q('SELECT time_limit_seconds FROM exam_questions WHERE exam_id=? ORDER BY sort_order',[id]);
+  res.json({submissions:rows.map(x=>({...x,remaining_ms:examAttemptRemainingMs(x,clockQuestions),percent:Number(x.total)?Math.round(Number(x.score||0)/Number(x.total)*100):0,points_percent:Number(x.total)?Math.round(Number(x.score||0)/Number(x.total)*100):0,correct_percent:Number(x.total_questions)?Math.round(Number(x.correct_questions||0)/Number(x.total_questions)*100):0}))});
 });
 
 app.get('/api/admin/exam-draft',requireCreator,async(req,res)=>{
@@ -1197,7 +1243,7 @@ app.get('/api/public/stats',async(req,res)=>{
 
 app.get('/api/public/exams/:code',async(req,res)=>{
   const code=String(req.params.code||'').trim().toUpperCase();
-  const [rows]=await q(`SELECT e.id,e.code,e.title,e.description,DATE_FORMAT(e.starts_at,'%Y-%m-%d %H:%i:%s') starts_at,DATE_FORMAT(e.ends_at,'%Y-%m-%d %H:%i:%s') ends_at,e.timer_started_ms,e.ends_at_ms,e.duration_minutes,
+  const [rows]=await q(`SELECT e.id,e.code,e.title,e.description,DATE_FORMAT(e.starts_at,'%Y-%m-%d %H:%i:%s') starts_at,DATE_FORMAT(e.ends_at,'%Y-%m-%d %H:%i:%s') ends_at,e.timer_started_ms,e.ends_at_ms,e.duration_minutes,e.mode,
     (SELECT COUNT(*) FROM exam_questions q WHERE q.exam_id=e.id) question_count
     FROM exams e WHERE e.code=? LIMIT 1`,[code]);
   if(!rows[0])return res.status(404).json({error:'No exam matches that code'});
@@ -1213,7 +1259,7 @@ app.get('/api/public/exams/:code',async(req,res)=>{
   for(const id of [Number(req.session?.userId||0),Number(req.session?.takerUserId||0)])if(id&&!viewerIds.includes(id))viewerIds.push(id);
   if(viewerIds.length){
     try{
-      const [rows2]=await q(`SELECT a.id,a.status,a.started_at,a.submitted_at,a.taker_name,
+      const [rows2]=await q(`SELECT a.id,a.status,a.started_at,a.submitted_at,a.taker_name,a.paused_remaining_ms,a.current_index,a.question_started_ms,
         (SELECT COALESCE(SUM(qq.points),0) FROM exam_questions qq WHERE qq.exam_id=a.exam_id) total,
         (SELECT COALESCE(SUM(qq.points),0) FROM exam_answers ans JOIN exam_questions qq ON qq.id=ans.question_id WHERE ans.attempt_id=a.id AND ans.is_correct=1) earned,
         (SELECT COUNT(*) FROM exam_answers ans JOIN exam_questions qq ON qq.id=ans.question_id WHERE ans.attempt_id=a.id AND qq.question_type IN ('SHORT','LONG') AND ans.is_correct IS NULL) waiting
@@ -1221,7 +1267,10 @@ app.get('/api/public/exams/:code',async(req,res)=>{
         ORDER BY a.submitted_at IS NULL, a.submitted_at DESC, a.id DESC LIMIT 1`,[exam.id,...viewerIds]);
       if(rows2[0]){
         const total=Number(rows2[0].total||0),earned=Number(rows2[0].earned||0);
-        attempt={id:rows2[0].id,status:rows2[0].status,taker_name:rows2[0].taker_name,started_at:rows2[0].started_at,submitted_at:rows2[0].submitted_at,earned,total,percent:total?Math.round(earned/total*100):0,waiting:Number(rows2[0].waiting||0)};
+        // A locked attempt carries the time it froze at, so the page can tell the
+        // student exactly how much they still have when the examiner reopens it.
+        const clockQuestions=String(exam.mode||'NORMAL')==='PER_QUESTION'?((await q('SELECT time_limit_seconds FROM exam_questions WHERE exam_id=? ORDER BY sort_order',[exam.id]))[0]):[];
+        attempt={id:rows2[0].id,status:rows2[0].status,taker_name:rows2[0].taker_name,started_at:rows2[0].started_at,submitted_at:rows2[0].submitted_at,earned,total,percent:total?Math.round(earned/total*100):0,waiting:Number(rows2[0].waiting||0),remaining_ms:examAttemptRemainingMs({status:rows2[0].status,mode:exam.mode,duration_minutes:exam.duration_minutes,started_at:rows2[0].started_at,paused_remaining_ms:rows2[0].paused_remaining_ms,current_index:rows2[0].current_index,question_started_ms:rows2[0].question_started_ms},clockQuestions)};
       }
     }catch(e){console.error('Could not read the viewer attempt:',e.message)}
   }
@@ -1249,15 +1298,18 @@ function examQrArt(link){
   const PAD=2.4;                  // dark panel around the light code card
   const CARD=N+2*Q;
   const W=CARD+2*PAD;
-  const H=N*0.34;                 // mark height, in modules
+  const R=N*0.16;                 // clear circle around the mark, in modules
+  const H=R*1.55;                 // mark height, comfortably inside that circle
   const MW=H*630/850;             // the icon art is 630 wide by 850 tall
-  const ix=Q+(N-MW)/2, iy=Q+(N-H)/2, sc=H/850;
+  const cx=Q+N/2, cy=Q+N/2;
+  const ix=cx-MW/2, iy=cy-H/2, sc=H/850;
   const n=v=>Math.round(v*1000)/1000;
-  // A clear square under the mark, so the carved edge never touches a module.
-  let box=Math.floor(N*0.30);
-  if((N-box)%2)box+=1;
-  const b0=(N-box)/2, b1=b0+box;
-  const inMark=(r,c)=>r>=b0&&r<b1&&c>=b0&&c<b1;
+  // Nothing is drawn inside the circle: it is the mark's reserved place, so the
+  // mark never covers a module and the cut-out edge is a clean circle.
+  const inMark=(r,c)=>{
+    const dx=(c+Q+0.5)-cx, dy=(r+Q+0.5)-cy;
+    return Math.sqrt(dx*dx+dy*dy)<R+0.5;
+  };
   const dark=(r,c)=>!!qr.modules.get(r,c);
   const runs=[];
   for(let r=0;r<N;r++){
@@ -1273,7 +1325,6 @@ function examQrArt(link){
   const n5=v=>Math.round(v*100000)/100000;
   const iconT='translate('+n(ix)+','+n(iy)+') scale('+n5(sc)+') translate(-197,-89)';
   const iconWrap=s=>'<g transform="'+iconT+'">'+s+'</g>';
-  const silhouette=examQrLogo.replace(/fill="[^"]*"/g,'fill="#000"').replace(/stroke="[^"]*"/g,'stroke="#000"');
   const mark=examQrLogo.replace(/url\(#ig\)/g,'url(#markInk)')
     .replace(/#f9efd9/g,'#f7f1ff').replace(/#e6d3ab/g,'#efe6fb').replace(/#cbb489/g,'#d9c9f5');
   const grow=n(0.42/sc), carveDy=n(-0.6/sc), carveBlur=n(0.45/sc);
@@ -1284,18 +1335,16 @@ function examQrArt(link){
   +'<linearGradient id="ink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f0f86"/><stop offset="0.42" stop-color="#6d28d9"/><stop offset="0.72" stop-color="#7c3aed"/><stop offset="1" stop-color="#5b21b6"/></linearGradient>'
   +'<linearGradient id="sheen" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/><stop offset="0.34" stop-color="#ffffff" stop-opacity="0.06"/><stop offset="0.62" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.05"/></linearGradient>'
   +'<linearGradient id="markInk" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#4c1d95"/></linearGradient>'
-  +'<filter id="grow" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="'+grow+'" result="d"/><feFlood flood-color="#000"/><feComposite in2="d" operator="in"/></filter>'
   +'<filter id="carve" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="'+carveDy+'" stdDeviation="'+carveBlur+'" flood-color="#2b0b52" flood-opacity="0.55"/></filter>'
-  +'<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="'+n(W)+'" height="'+n(W)+'"><rect x="0" y="0" width="'+n(W)+'" height="'+n(W)+'" fill="#fff"/>'
-  +'<g filter="url(#grow)" transform="'+iconT+'">'+silhouette+'</g></mask>'
-  +'<clipPath id="cardClip"><rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.05)+'"/></clipPath>'
+  +'<clipPath id="cardClip"><rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.12)+'"/></clipPath>'
   +'</defs>'
   +'<rect x="0" y="0" width="'+n(W)+'" height="'+n(W)+'" rx="'+n(W*0.085)+'" fill="url(#panel)"/>'
   +'<rect x="0" y="0" width="'+n(W)+'" height="'+n(W)+'" rx="'+n(W*0.085)+'" fill="url(#panelGlow)"/>'
-  +'<rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.05)+'" fill="#fbf8ff"/>'
-  +'<g fill="url(#ink)" mask="url(#cut)">'+runs.join('')+'</g>'
+  +'<rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.12)+'" fill="#fbf8ff"/>'
+  +'<g fill="url(#ink)">'+runs.join('')+'</g>'
+  +'<circle cx="'+n(cx)+'" cy="'+n(cy)+'" r="'+n(R)+'" fill="none" stroke="#4c1d95" stroke-opacity="0.10" stroke-width="0.16"/>'
   +'<g filter="url(#carve)">'+iconWrap(mark)+'</g>'
-  +'<rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.05)+'" fill="url(#sheen)" clip-path="url(#cardClip)"/>'
+  +'<rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.12)+'" fill="url(#sheen)" clip-path="url(#cardClip)"/>'
   +'<rect x="0.5" y="0.5" width="'+n(W-1)+'" height="'+n(W-1)+'" rx="'+n(W*0.08)+'" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="0.16"/>'
   +'</svg>';
 }
@@ -1660,7 +1709,7 @@ app.post('/api/exams/:id/lock',requireAuth,async(req,res)=>{
   try{
     await conn.beginTransaction();
     const [rows]=await conn.execute(`
-      SELECT a.id,a.user_id,a.status,e.duration_minutes
+      SELECT a.id,a.user_id,a.status,a.started_at,a.current_index,a.question_started_ms,e.duration_minutes,e.mode
       FROM exam_attempts a JOIN exams e ON e.id=a.exam_id
       WHERE a.exam_id=? AND a.user_id=? LIMIT 1 FOR UPDATE
     `,[id,req.session.userId]);
@@ -1682,15 +1731,36 @@ app.post('/api/exams/:id/lock',requireAuth,async(req,res)=>{
       const answer=String(value??'').slice(0,20000);
       await conn.execute('INSERT INTO exam_answers(attempt_id,question_id,answer_text,is_correct,points_awarded) VALUES(?,?,?,NULL,0) ON DUPLICATE KEY UPDATE answer_text=VALUES(answer_text)',[attempt.id,Number(questionId),answer]);
     }
-    const [locked]=await conn.execute(`
-      UPDATE exam_attempts a JOIN exams e ON e.id=a.exam_id
-      SET a.status='LOCKED',a.lock_reason=?,
-          a.paused_remaining_ms=CASE
-            WHEN e.duration_minutes IS NULL THEN NULL
-            ELSE GREATEST(0,e.duration_minutes*60000-TIMESTAMPDIFF(MICROSECOND,a.started_at,NOW())/1000)
-          END
-      WHERE a.id=? AND a.status='STARTED'
-    `,[reason,attempt.id]);
+    // Freeze the clock at this moment. The remaining time is written to the
+    // attempt and nothing burns while it is locked; the unlock spends it again.
+    let frozenMs=null;
+    if(String(attempt.mode||'NORMAL')==='PER_QUESTION'){
+      const [clockRows]=await conn.execute('SELECT time_limit_seconds FROM exam_questions WHERE exam_id=? ORDER BY sort_order',[id]);
+      const list=clockRows;
+      if(list.length){
+        let index=Math.max(0,Math.min(list.length-1,Number(attempt.current_index)||0));
+        let startedMs=Number(attempt.question_started_ms)||Date.now();
+        const nowMs=Date.now();
+        let guard=0;
+        // Whole question windows may have passed before the lock arrived.
+        while(guard++<list.length+2){
+          const secs=questionSeconds(list[index]);
+          if(secs<=0)break;
+          const endMs=startedMs+secs*1000;
+          if(nowMs>=endMs&&index<list.length-1){startedMs=endMs;index+=1;continue}
+          break;
+        }
+        const secs=questionSeconds(list[index]);
+        frozenMs=secs>0?Math.max(0,startedMs+secs*1000-nowMs):null;
+        await conn.execute('UPDATE exam_attempts SET current_index=?,question_started_ms=? WHERE id=?',[index,startedMs,attempt.id]);
+      }
+    }else if(attempt.duration_minutes!==null&&attempt.duration_minutes!==undefined){
+      const startedMs=new Date(attempt.started_at).getTime();
+      frozenMs=Math.max(0,Number(attempt.duration_minutes)*60000-(Date.now()-startedMs));
+    }
+    const [locked]=await conn.execute(
+      "UPDATE exam_attempts SET status='LOCKED',lock_reason=?,paused_remaining_ms=? WHERE id=? AND status='STARTED'",
+      [reason,frozenMs,attempt.id]);
     await conn.commit();
     if(Number(locked?.affectedRows||0)){
       await q('INSERT INTO exam_security_events(attempt_id,exam_id,user_id,event_type,source) VALUES(?,?,?,?,?)',[attempt.id,id,attempt.user_id,reason,'AUTO_LOCK']);

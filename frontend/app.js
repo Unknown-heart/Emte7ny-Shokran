@@ -440,7 +440,7 @@ Object.assign(UI_AR,{
 "Mark correct": "صح",
 "Mark incorrect": "غلط"
 });
-Object.assign(UI_AR,{"WhatsApp number": "رقم الواتساب", "Send code": "ابعت الكود", "I already have an account": "عندي حساب بالفعل", "Country code": "كود الدولة", "Attempts": "المحاولات", "Exam": "امتحان", "Enter the code": "اكتب الكود", "Your account": "حسابك", "Create account": "إنشاء حساب", "Sign in": "تسجيل الدخول", "Log in": "تسجيل الدخول", "Password": "كلمة السر", "New password": "كلمة السر الجديدة", "Current password": "كلمة السر الحالية", "Show password": "إظهار كلمة السر", "Hide password": "إخفاء كلمة السر", "Forgot password?": "نسيت كلمة السر؟", "Reset password": "إعادة تعيين كلمة السر", "Forgot my password": "نسيت كلمة السر", "Code": "الكود", "Verify": "تأكيد", "Continue": "كمّل", "Back": "رجوع", "Save": "حفظ", "Save changes": "حفظ التغييرات", "Email": "البريد الإلكتروني", "Name": "الاسم", "Display name": "الاسم الظاهر", "Search...": "ابحث...", "Search": "بحث", "Filter": "فلتر", "All": "الكل", "None": "مفيش", "Yes": "أهلًا", "No": "لأ", "We send a 4-digit code to your WhatsApp number to verify it. Your account is created after the code.": "بنبعت كود من 4 أرقام على واتساب للتأكيد. حسابك بيتعمل بعد الكود.", "Enter the 4-digit code we sent to your WhatsApp.": "اكتب الكود الـ4 أرقام اللي بعتناه على واتساب.", "Resend code": "ابعت الكود تاني", "Change number": "غيّر الرقم", "Wrong code. Try again.": "الكود غلط. جرب تاني.","EXAM NOT FOUND": "الامتحان مش موجود", "No exam has that code": "مفيش امتحان بالكود ده", "Check the link or the code your examiner gave you, then try again.": "راجع اللينك أو الكود اللي المدرس اداهولك وجرب تاني.","EXAM CLOSED": "الامتحان مقفول", "This exam is closed": "الامتحان مقفول", "It is past its end time, so nobody can start it now.": "وقته خلص، فمحدش يقدر يبدأه دلوقتي.","NOT OPEN YET": "لسه مفتحش", "This exam has not opened yet": "الامتحان لسه مفتحش", "Come back when your examiner says it is time.": "ارجع لما المدرس يقول إن الوقت جه.","COULD NOT OPEN": "مش قادر يفتح", "We could not load this exam": "مش قادرين نحمّل الامتحان", "Check your connection and try again.": "راجع اتصالك وجرب تاني.", "Try again": "جرب تاني","OPENING EXAM": "بنجهز الامتحان", "Opening exam…": "بنجهز الامتحان…", "One moment while we load it.": "لحظة واحدة بنحمّله."});
+Object.assign(UI_AR,{"WhatsApp number": "رقم الواتساب", "Send code": "ابعت الكود", "I already have an account": "عندي حساب بالفعل", "Country code": "كود الدولة", "Attempts": "المحاولات", "Exam": "امتحان", "Enter the code": "اكتب الكود", "Your account": "حسابك", "Create account": "إنشاء حساب", "Sign in": "تسجيل الدخول", "Log in": "تسجيل الدخول", "Password": "كلمة السر", "New password": "كلمة السر الجديدة", "Current password": "كلمة السر الحالية", "Show password": "إظهار كلمة السر", "Hide password": "إخفاء كلمة السر", "Forgot password?": "نسيت كلمة السر؟", "Reset password": "إعادة تعيين كلمة السر", "Forgot my password": "نسيت كلمة السر", "Code": "الكود", "Verify": "تأكيد", "Continue": "كمّل", "Back": "رجوع", "Save": "حفظ", "Save changes": "حفظ التغييرات", "Email": "البريد الإلكتروني", "Name": "الاسم", "Display name": "الاسم الظاهر", "Search...": "ابحث...", "Search": "بحث", "Filter": "فلتر", "All": "الكل", "None": "مفيش", "Yes": "أهلًا", "No": "لأ", "We send a 4-digit code to your WhatsApp number to verify it. Your account is created after the code.": "بنبعت كود من 4 أرقام على واتساب للتأكيد. حسابك بيتعمل بعد الكود.", "Enter the 4-digit code we sent to your WhatsApp.": "اكتب الكود الـ4 أرقام اللي بعتناه على واتساب.", "Resend code": "ابعت الكود تاني", "Change number": "غيّر الرقم", "Wrong code. Try again.": "الكود غلط. جرب تاني.","EXAM NOT FOUND": "الامتحان مش موجود", "No exam has that code": "مفيش امتحان بالكود ده", "Check the link or the code your examiner gave you, then try again.": "راجع اللينك أو الكود اللي المدرس اداهولك وجرب تاني.","EXAM CLOSED": "الامتحان مقفول", "This exam is closed": "الامتحان مقفول", "It is past its end time, so nobody can start it now.": "وقته خلص، فمحدش يقدر يبدأه دلوقتي.","NOT OPEN YET": "لسه مفتحش", "This exam has not opened yet": "الامتحان لسه مفتحش", "Come back when your examiner says it is time.": "ارجع لما المدرس يقول إن الوقت جه.","COULD NOT OPEN": "مش قادر يفتح", "We could not load this exam": "مش قادرين نحمّل الامتحان", "Check your connection and try again.": "راجع اتصالك وجرب تاني.", "Try again": "جرب تاني","OPENING EXAM": "بنجهز الامتحان", "Opening exam…": "بنجهز الامتحان…", "One moment while we load it.": "لحظة واحدة بنحمّله.", "Your clock is frozen here": "وقتك متجمد هنا", "The clock is not running while you are out. When your examiner reopens the attempt you carry on from exactly this point.": "الوقت مش بيعدي وانت بره. لما المدرس يفتح المحاولة هتكمل من نفس اللحظة دي بالظبط.", "Active": "نشط", "ACTIVE": "نشط"});
 const UI_AR_KEYS=Object.keys(UI_AR).sort((a,b)=>b.length-a.length);
 // Strings that carry a number or a name can't be listed one by one. Each pattern
 // rewrites the whole node, never a fragment, for the same reason as above.
@@ -458,7 +458,7 @@ const UI_AR_PATTERNS=[
   [/^Question (\d+)$/,m=>'سؤال '+m[1]],
   [/^(\d+) recorded actions\. The Activity tab has the full list\.$/,m=>m[1]+' إجراء متسجل. تاب النشاط فيه القائمة الكاملة.'],
   [/^(.+) • Super Admin$/,m=>m[1]+' • المشرف الأعلى'],
-  [/^(.+) · (ADMIN|CREATOR|TAKER|DEVELOPER)$/,m=>m[1]+' · '+({ADMIN:'مشرف',CREATOR:'منشئ',TAKER:'طالب',DEVELOPER:'مطور'}[m[2]])],
+  [/^(.+) · (ADMIN|CREATOR|TAKER|DEVELOPER|ACTIVE)$/,m=>m[1]+' · '+({ADMIN:'مشرف',CREATOR:'منشئ',TAKER:'طالب',DEVELOPER:'مطور',ACTIVE:'نشط'}[m[2]])],
   [/^(user|exam|bug_report|bug report|developer|attempt) #(\d+)$/,m=>({user:'مستخدم',exam:'امتحان','bug_report':'بلاغ','bug report':'بلاغ',developer:'مطور',attempt:'محاولة'}[m[1]])+' #'+m[2]],
   [/^(\d+) KB$/,m=>m[1]+' ك.ب'],
   [/^(\d+(?:\.\d+)?) MB$/,m=>m[1]+' م.ب'],
@@ -1299,6 +1299,13 @@ function ensureGlobalRealtime(){
           await startExam(examId);
           return;
         }
+        if(S.view==='join'&&Number(S.joinExam?.id)===examId){
+          // Sitting on the exam's own page: reload it so the card turns into
+          // "Continue exam" with the clock that was frozen for them.
+          await joinLookup(S.joinExam?.code||S.joinCode||'');
+          toast('Your exam has been unlocked');
+          return;
+        }
         if(S.view==='exams')await syncExamCenter();
         else await syncLiveData();
         if(examId)toast('Your exam has been unlocked');
@@ -1447,8 +1454,8 @@ function settingsV(){
   '</article>'+
 
   (S.me
-    ?'<article class="card settings-card"><div class="settings-head"><span class="settings-ico">'+icon('user')+'</span><div><h3>'+(ar?'الحساب':'Account')+'</h3><p class="muted">'+esc(S.me.display_name||'')+' · '+esc(S.me.role||'')+'</p></div></div>'+
-      row(ar?'الاسم':'Name',esc(S.me.username?('@'+S.me.username):''),'<span class="badge">'+esc(S.me.role||'')+'</span>')+
+    ?'<article class="card settings-card"><div class="settings-head"><span class="settings-ico">'+icon('user')+'</span><div><h3>'+(ar?'الحساب':'Account')+'</h3><p class="muted">'+esc(S.me.display_name||'')+' · '+esc(roleLabel(S.me.role))+'</p></div></div>'+
+      row(ar?'الاسم':'Name',esc(S.me.username?('@'+S.me.username):''),'<span class="badge">'+esc(roleLabel(S.me.role))+'</span>')+
       '<div class="actions-row" style="margin-top:12px"><button class="btn ghost" onclick="passwordModal()">'+(ar?'تغيير كلمة السر':'Change password')+'</button><button class="btn danger" onclick="logout()">'+t('logout')+'</button></div>'+
     '</article>'
     :'<article class="card settings-card"><div class="settings-head"><span class="settings-ico">'+icon('user')+'</span><div><h3>'+(ar?'الحساب':'Account')+'</h3><p class="muted">'+(ar?'مش مسجل دخول':'You are not signed in')+'</p></div></div>'+
@@ -1680,6 +1687,21 @@ async function joinLookup(code){
 function openExamPublic(code){ joinLookup(code); }
 
 /* ===== Opening a link for an exam you already sat: show the grade ===== */
+// mm:ss for a frozen or running clock, or '' when there is no clock to show.
+// The label shown next to an account. A creator account reads "Active"; the
+// site never puts the raw role name on screen.
+function roleLabel(role){
+  const r=String(role||'').toUpperCase();
+  if(r==='CREATOR')return 'Active';
+  return role?String(role):'';
+}
+function joinClockLeft(ms){
+  if(ms===null||ms===undefined||ms==='')return '';
+  const n=Number(ms);
+  if(!Number.isFinite(n))return '';
+  const total=Math.max(0,Math.floor(n/1000)),m=Math.floor(total/60),s=total%60;
+  return m+':'+String(s).padStart(2,'0');
+}
 function joinAttemptV(e,a){
   const ar=S.lang==='ar';
   const status=String(a.status||''),waiting=Number(a.waiting||0);
@@ -1693,7 +1715,12 @@ function joinAttemptV(e,a){
   if(submitted){
     body='<div class="exam-result-page"><div class="score-wrap"><div class="score-ring'+(waiting?' waiting':'')+'" style="--score:'+Number(a.percent||0)+'"><svg viewBox="0 0 120 120"><circle class="score-bg" cx="60" cy="60" r="50"></circle>'+(waiting?'':'<circle class="score-value" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="'+Number(a.percent||0)+' 100"></circle>')+'</svg><div class="score-number'+(waiting?' waiting':'')+'">'+(waiting?'Waiting For Correct<small>'+(ar?'لسه ما اتصححش':'Not graded yet')+'</small>':Number(a.percent||0)+'%<small dir="ltr">'+Number(a.earned||0)+' / '+Number(a.total||0)+' '+(ar?'درجة':'points')+'</small>')+'</div></div><h2>'+(ar?'انت عملت الامتحان ده خلاص':'You already took this exam')+'</h2><p class="muted">'+(ar?'دي درجتك، مش هيتطلب منك تكتب اسمك تاني.':'Here is your grade. You do not need to enter your name again.')+'</p>'+(waiting?'<p class="waiting-note">'+Number(waiting)+' '+(ar?'سؤال في انتظار تصحيح المدرس. الدرجة بتتحدث لوحدها.':(waiting===1?'answer is':'answers are')+' waiting for your teacher to correct. Your grade updates by itself once they do.')+'</p>':'')+'<div class="exam-result-actions"><button class="btn primary" onclick="loadStudentExamAnswers('+Number(e.id)+')">'+(ar?'شوف الإجابات':'View answers')+'</button><button class="btn ghost" onclick="go(\'results\')">'+(ar?'نتائجي':'My results')+'</button></div></div></div>';
   }else if(status==='LOCKED'){
-    body='<div class="card notice">'+(ar?'المحاولة دي مقفولة. كلّم المدرس يفتحها لك.':'This attempt is locked. Ask your examiner to unlock it.')+'</div><div class="actions-row"><button class="btn ghost" onclick="go(\'results\')">'+(ar?'نتائجي':'My results')+'</button></div>';
+    // The clock stopped when the attempt locked; show the student exactly where
+    // it stopped, so they know what waits for them when it is reopened.
+    const frozen=joinClockLeft(a.remaining_ms);
+    body='<div class="card notice">'+(ar?'المحاولة دي مقفولة. كلّم المدرس يفتحها لك.':'This attempt is locked. Ask your examiner to unlock it.')+'</div>'
+      +(frozen?'<div class="exam-frozen"><span class="exam-frozen-clock" dir="ltr">'+frozen+'</span><div><b>'+(ar?'وقتك متجمد هنا':'Your clock is frozen here')+'</b><small class="muted">'+(ar?'الوقت مش بيعدي وانت بره. لما المدرس يفتح المحاولة هتكمل من نفس اللحظة دي بالظبط.':'The clock is not running while you are out. When your examiner reopens the attempt you carry on from exactly this point.')+'</small></div></div>':'')
+      +'<div class="actions-row"><button class="btn ghost" onclick="go(\'results\')">'+(ar?'نتائجي':'My results')+'</button></div>';
   }else{
     body='<div class="card notice">'+(ar?'انت بدأت الامتحان ده ولسه ما سلمتوش.':'You started this exam and have not submitted it yet.')+'</div><div class="actions-row"><button class="btn primary" onclick="startExam('+Number(e.id)+',\''+String(a.taker_name||'').replace(/'/g,'')+'\')">'+(ar?'كمّل الامتحان':'Continue exam')+'</button><button class="btn ghost" onclick="go(\'results\')">'+(ar?'نتائجي':'My results')+'</button></div>';
   }
@@ -1977,13 +2004,15 @@ function examQrModal(code){
   const ar=S.lang==='ar',c=String(code||'').toUpperCase();
   const exam=(S.exams||[]).find(x=>String(x.code||'').toUpperCase()===c)||{};
   const src=API+'/api/public/exams/'+encodeURIComponent(c)+'/qr.svg';
-  modal('<div class="modalhead"><div><span class="eyebrow">'+(ar?'امسح وادخل الامتحان':'SCAN TO JOIN')+'</span><h2>'+(ar?'كود QR للامتحان':'Exam QR code')+'</h2></div><button class="close" onclick="b4Close()">×</button></div>'
+  modal('<div class="exam-qr-sheet">'
+   +'<div class="modalhead"><div><span class="eyebrow">'+(ar?'امسح وادخل الامتحان':'SCAN TO JOIN')+'</span><h2>'+(ar?'كود QR للامتحان':'Exam QR code')+'</h2></div><button class="close" onclick="b4Close()">×</button></div>'
    +'<div class="exam-qr">'
    +'<div class="exam-qr-panel"><img class="exam-qr-img" src="'+src+'" alt="QR '+esc(c)+'" width="240" height="240"></div>'
    +'<div class="exam-qr-meta"><b>'+esc(exam.title||'')+'</b><span class="exam-qr-code" dir="ltr">'+esc(c)+'</span>'
    +'<p class="muted">'+(ar?'الطالب يفتح كاميرا الموبايل ويصوّر الكود، هيوصله صفحة الامتحان على طول، يكتب اسمه ويبدأ.':'The student points the phone camera at the code. It opens the exam page, they write their name and start.')+'</p></div>'
    +'</div>'
-   +'<div class="actions-row"><button class="btn primary" onclick="copyExamCode(\''+esc(c)+'\')">'+(ar?'انسخ اللينك':'Copy link')+'</button></div>');
+   +'<div class="actions-row"><button class="btn primary" onclick="copyExamCode(\''+esc(c)+'\')">'+(ar?'انسخ اللينك':'Copy link')+'</button></div>'
+   +'</div>');
 }
 
 async function beginTakerExam(event,examId){
@@ -2932,7 +2961,7 @@ async function loadRoles(){
       const linked=u.role==='TEACHER'?(u.teacher_code||'Not linked'):(u.student_code||'Not linked');
       const options='<option value="STUDENT" '+(u.role==='STUDENT'?'selected':'')+'>STUDENT</option><option value="TEACHER" '+(u.role==='TEACHER'?'selected':'')+'>TEACHER</option>';
       const systemBadge=Number(u.is_super_admin)===1?'<span class="badge super-badge">SUPER ADMIN • SYSTEM</span>':'';
-      const roleBadge='<span class="badge">'+esc(u.role)+'</span>';
+      const roleBadge='<span class="badge">'+esc(roleLabel(u.role))+'</span>';
       const linkAction=Number(u.is_super_admin)===1?'<button class="btn ghost" onclick="identityEdit('+u.id+')">Set class identity</button>':'<label>Account role<select onchange="changeRole('+u.id+',this.value)">'+options+'</select></label>';
       return '<div class="card role-card"><div class="head"><div><b>'+esc(u.display_name)+'</b><p class="muted">'+esc(u.official_name||'')+'</p></div><div class="badges">'+systemBadge+roleBadge+'</div></div><div class="role-meta"><span><small>Class identity</small><b>'+esc(linked)+'</b></span><span><small>System access</small><b>'+ (Number(u.is_super_admin)===1?'Super Admin':'Standard') +'</b></span></div>'+ (Number(u.is_super_admin)===1?'<div class="notice">Super Admin is not a role. This account keeps its Student/Teacher class identity while having full system access.</div>':'')+linkAction+'</div>';
     }).join('')+'</div>';
@@ -3009,7 +3038,7 @@ async function loadAccounts(options={}){
       '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>Account</th><th class="hide-sm">Phone</th><th>Role</th><th class="hide-sm">Status</th><th class="hide-sm">Joined</th><th></th></tr></thead><tbody>'+
       (accounts.length?accounts.map(a=>'<tr><td><b>'+esc(a.display_name||a.username||'Unnamed')+'</b><small class="muted"> '+(a.username?'@'+esc(a.username):'')+'</small></td>'+
         '<td dir="ltr" class="hide-sm">'+esc(a.phone||'—')+'</td>'+
-        '<td><span class="badge '+(Number(a.is_super_admin)===1||String(a.role)==='ADMIN'?'good':'')+'">'+esc(Number(a.is_super_admin)===1?'ADMIN':(a.role||'CREATOR'))+'</span></td>'+
+        '<td><span class="badge '+(Number(a.is_super_admin)===1||String(a.role)==='ADMIN'?'good':'')+'">'+esc(Number(a.is_super_admin)===1?'ADMIN':roleLabel(a.role||'CREATOR'))+'</span></td>'+
         '<td class="hide-sm">'+esc(a.status||'—')+'</td>'+
         '<td class="muted hide-sm">'+esc(adminDate(a.created_at))+'</td>'+
         '<td class="admin-row-actions"><button class="btn ghost" onclick="resetAccount('+Number(a.id)+')">Reset password</button>'+
@@ -3814,7 +3843,7 @@ function examReviewV(){
     const securityEventNames={SCREENSHOT_ATTEMPT:'Screenshot attempt',SCREENSHOT_KEY_DETECTED:'Screenshot shortcut detected',APP_SWITCH_OR_CAPTURE:'Exam tab/browser hidden (exact cause unavailable)',FULLSCREEN_EXIT:'Full Screen exited',WINDOW_RESIZED:'Window size changed',PAGE_CLOSED_OR_RELOADED:'Exam page closed or reloaded',LEFT_EXAM:'Left exam screen'};
     const securityEventsHTML=(d.securityEvents||[]).length?'<div class="card exam-security-log"><div class="head"><h3>Exam Security Log</h3><span class="badge">'+(d.securityEvents||[]).length+' events</span></div>'+d.securityEvents.map(ev=>'<div class="item"><div class="grow"><b>'+esc(securityEventNames[ev.event_type]||ev.event_type||'Security event')+'</b><small class="muted">'+esc(ev.source||'Automatic detection')+' • '+esc(examSecurityTime(ev.created_at))+'</small></div><span class="badge screenshot-warning">Recorded</span></div>').join('')+'</div>':'<div class="card exam-security-log"><div class="head"><h3>Exam Security Log</h3></div><p class="muted">No security events were recorded for this attempt.</p></div>';
     const reviewStats=examCompletionStats(d.questions);
-    return title('Submission review','Answers submitted by '+esc(d.attempt?.display_name||'Student'),`<button class="btn ghost" onclick="go('exams')">← Back</button>`+(d.attempt?.status==='LOCKED'?'<button class="btn primary" onclick="unlockExamSubmission('+examId+','+attemptId+')">'+icon('unlock')+' Unlock</button>':'')+(Number(S.me?.is_super_admin)===1?'<button class="btn danger" onclick="deleteExamSubmission('+examId+','+attemptId+')">Delete Submission</button>':''))+
+    return title('Submission review','Answers submitted by '+esc(d.attempt?.display_name||'Student'),`<button class="btn ghost" onclick="go('exams')">← Back</button>`+(d.attempt?.status==='LOCKED'&&joinClockLeft(d.attempt?.remaining_ms)?'<span class="badge warn">'+(S.lang==='ar'?'متجمد · باقي ':'Frozen · ')+joinClockLeft(d.attempt.remaining_ms)+(S.lang==='ar'?'':' left')+'</span>':'')+(d.attempt?.status==='LOCKED'?'<button class="btn primary" onclick="unlockExamSubmission('+examId+','+attemptId+')">'+icon('unlock')+' Unlock</button>':'')+(Number(S.me?.is_super_admin)===1?'<button class="btn danger" onclick="deleteExamSubmission('+examId+','+attemptId+')">Delete Submission</button>':''))+
     '<div class="grid c4 review-summary"><div class="card"><small>Student</small><b>'+esc(d.attempt?.display_name||'—')+'</b>'+(Number(d.attempt?.screenshot_attempts||0)>0?'<span class="badge screenshot-warning">'+icon('warning')+' Screenshot attempts: '+Number(d.attempt.screenshot_attempts)+'</span>':'')+'</div><div class="card"><small>Overall correct answers</small><b>'+reviewStats.overallPercent+'%</b><small>'+reviewStats.correct+' / '+reviewStats.total+' correct</small></div><div class="card"><small>Points Score</small><b>'+Number(d.percent||0)+'%</b><small>'+Number(d.attempt?.score||0)+' / '+Number(d.total||0)+' points</small></div><div class="card"><small>Correct Questions</small><b>'+reviewStats.correct+' / '+reviewStats.total+'</b></div><div class="card"><small>MCQ & T/F completion</small><b>'+reviewStats.objectivePercent+'%</b><small>'+reviewStats.objectiveCorrect+' / '+reviewStats.objectiveTotal+' correct</small></div></div>'+
     securityEventsHTML+
     '<div class="grid review-questions">'+(d.questions||[]).map((q,i)=>{
@@ -3827,7 +3856,7 @@ function examReviewV(){
     }).join('')+'</div>';;
   }
   return title('Exam submissions','Choose a student to review their full answers.',`<button class="btn ghost" onclick="go('exams')">← Back</button>`)+
-  '<div class="grid review-submissions">'+(r.submissions||[]).map(x=>'<article class="card review-student"><button class="review-student-main" onclick="openExamSubmission('+r.examId+','+x.id+')"><div><b>'+esc(x.display_name)+'</b><small>'+esc(x.status||'')+'</small>'+(Number(x.screenshot_attempts||0)>0?'<span class="badge screenshot-warning">'+icon('warning')+' Screenshot attempts: '+Number(x.screenshot_attempts)+'</span>':'')+(Number(x.security_event_count||0)>0?'<span class="badge screenshot-warning">'+icon('warning')+' Security events: '+Number(x.security_event_count)+'</span>':'')+'</div><span class="badge">'+Number(x.correct_percent||0)+'%</span></button>'+(x.status==='LOCKED'?'<button class="btn primary review-unlock" onclick="unlockExamSubmission('+r.examId+','+x.id+')">'+icon('unlock')+' Unlock</button>':'')+(Number(S.me?.is_super_admin)===1?'<button class="btn danger" onclick="deleteExamSubmission('+r.examId+','+x.id+')">Delete Submission</button>':'')+'</article>').join('')||'<div class="card empty">No submissions yet.</div>'+'</div>';
+  '<div class="grid review-submissions">'+(r.submissions||[]).map(x=>'<article class="card review-student"><button class="review-student-main" onclick="openExamSubmission('+r.examId+','+x.id+')"><div><b>'+esc(x.display_name)+'</b><small>'+esc(x.status||'')+'</small>'+(joinClockLeft(x.remaining_ms)?'<span class="badge '+(x.status==='LOCKED'?'warn':'live')+'">'+(S.lang==='ar'?(x.status==='LOCKED'?'متجمد · باقي ':'شغال · باقي '):(x.status==='LOCKED'?'Frozen · ':'Running · '))+joinClockLeft(x.remaining_ms)+(S.lang==='ar'?'':' left')+'</span>':'')+(Number(x.screenshot_attempts||0)>0?'<span class="badge screenshot-warning">'+icon('warning')+' Screenshot attempts: '+Number(x.screenshot_attempts)+'</span>':'')+(Number(x.security_event_count||0)>0?'<span class="badge screenshot-warning">'+icon('warning')+' Security events: '+Number(x.security_event_count)+'</span>':'')+'</div><span class="badge">'+Number(x.correct_percent||0)+'%</span></button>'+(x.status==='LOCKED'?'<button class="btn primary review-unlock" onclick="unlockExamSubmission('+r.examId+','+x.id+')">'+icon('unlock')+' Unlock</button>':'')+(Number(S.me?.is_super_admin)===1?'<button class="btn danger" onclick="deleteExamSubmission('+r.examId+','+x.id+')">Delete Submission</button>':'')+'</article>').join('')||'<div class="card empty">No submissions yet.</div>'+'</div>';
 }
 
 async function deleteExamSubmission(examId,attemptId){
