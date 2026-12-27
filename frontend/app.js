@@ -3483,23 +3483,46 @@ function adminEmpty(text){return '<div class="card empty">'+esc(text)+'</div>'}
 async function loadAccounts(options={}){
   const r=$('#adminRoot');
   if(!r)return;
-  if(!isAdminAccount()){r.innerHTML=adminEmpty('This page is for admins only.');return}
+  const ar=S.lang==='ar';
+  if(!isAdminAccount()){r.innerHTML=adminEmpty(ar?'الصفحة دي للمشرفين بس.':'This page is for admins only.');return}
+  const badge=(label,tone)=>'<span class="acct-badge '+tone+'">'+label+'</span>';
+  const statusText=value=>{
+    const v=String(value||'').toUpperCase();
+    if(v==='ACTIVE')return ar?'نشط':'Active';
+    if(v==='SUSPENDED')return ar?'موقوف':'Suspended';
+    return value||'—';
+  };
   try{
     const d=await api('/api/admin/accounts');
     const accounts=d.accounts||[];
     S.accounts=accounts;
-    r.innerHTML='<div class="admin-summary"><b>'+accounts.length+'</b> <span class="muted">accounts</span></div>'+
-      '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>Account</th><th class="hide-sm">Phone</th><th>Role</th><th class="hide-sm">Status</th><th class="hide-sm">Joined</th><th></th></tr></thead><tbody>'+
-      (accounts.length?accounts.map(a=>'<tr><td><b>'+esc(a.display_name||a.username||'Unnamed')+'</b><small class="muted"> '+(a.username?'@'+esc(a.username):'')+'</small></td>'+
-        '<td dir="ltr" class="hide-sm">'+esc(a.phone||'—')+'</td>'+
-        '<td><span class="badge '+(Number(a.is_super_admin)===1||String(a.role)==='ADMIN'?'good':'')+'">'+esc(Number(a.is_super_admin)===1?'ADMIN':roleLabel(a.role||'CREATOR'))+'</span></td>'+
-        '<td class="hide-sm">'+esc(a.status||'—')+'</td>'+
-        '<td class="muted hide-sm">'+esc(adminDate(a.created_at))+'</td>'+
-        '<td class="admin-row-actions"><button class="btn ghost" onclick="resetAccount('+Number(a.id)+')">Reset password</button>'+
-        '<button class="btn ghost" onclick="endSession('+Number(a.id)+')">End session</button>'+
-        '<button class="btn danger" onclick="deleteAccount('+Number(a.id)+')">Delete</button></td></tr>').join(''):'<tr><td colspan="6">No accounts yet.</td></tr>')+
+    const head=(ar?'الحساب':'Account');
+    r.innerHTML='<div class="admin-summary"><b>'+accounts.length+'</b> <span class="muted">'+(ar?'حساب':'accounts')+'</span></div>'+
+      '<div class="card tablewrap"><table class="table admin-table"><thead><tr>'
+      +'<th>'+head+'</th>'
+      +'<th class="hide-sm">'+(ar?'الموبايل':'Phone')+'</th>'
+      +'<th>'+(ar?'الدور':'Role')+'</th>'
+      +'<th class="hide-sm">'+(ar?'الحالة':'Status')+'</th>'
+      +'<th class="hide-sm">'+(ar?'تاريخ التسجيل':'Joined')+'</th><th></th></tr></thead><tbody>'+
+      (accounts.length?accounts.map(a=>{
+        const mail=a.email
+          ?'<div class="acc-mail"><span dir="ltr">'+esc(a.email)+'</span>'
+            +(Number(a.email_verified)===1?badge(ar?'موثّق':'Verified','ok'):badge(ar?'غير موثّق':'Not Verified','warn'))+'</div>'
+          :'<div class="acc-mail"><span class="muted">'+(ar?'مفيش إيميل':'No email')+'</span></div>';
+        return '<tr>'
+          +'<td><b>'+esc(a.display_name||a.username||'Unnamed')+'</b>'
+            +'<small class="muted"> '+(a.username?'@'+esc(a.username):(ar?'من غير يوزر':'no username'))+'</small>'
+            +mail+'</td>'
+          +'<td dir="ltr" class="hide-sm">'+esc(a.phone||'—')+'</td>'
+          +'<td><span class="badge '+(Number(a.is_super_admin)===1||String(a.role)==='ADMIN'?'good':'')+'">'+esc(Number(a.is_super_admin)===1?'ADMIN':roleLabel(a.role||'CREATOR'))+'</span></td>'
+          +'<td class="hide-sm">'+esc(statusText(a.status))+'</td>'
+          +'<td class="muted hide-sm">'+esc(adminDate(a.created_at))+'</td>'
+          +'<td class="admin-row-actions"><button class="btn ghost" onclick="resetAccount('+Number(a.id)+')">'+(ar?'تغيير كلمة السر':'Reset password')+'</button>'
+          +'<button class="btn ghost" onclick="endSession('+Number(a.id)+')">'+(ar?'إنهاء الجلسة':'End session')+'</button>'
+          +'<button class="btn danger" onclick="deleteAccount('+Number(a.id)+')">'+(ar?'حذف':'Delete')+'</button></td></tr>';
+      }).join(''):'<tr><td colspan="6">'+(ar?'مفيش حسابات لسه.':'No accounts yet.')+'</td></tr>')+
       '</tbody></table></div>';
-  }catch(e){r.innerHTML='<div class="card notice">'+esc(e.message||'Could not load accounts')+'</div>'}
+  }catch(e){r.innerHTML='<div class="card notice">'+esc(e.message||(ar?'مش عرفنا نجيب الحسابات':'Could not load accounts'))+'</div>'}
 }
 async function createStudentAccountLink(id){
   try{

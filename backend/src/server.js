@@ -2578,7 +2578,8 @@ app.post('/api/admin/whatsapp/pair',requireSuperAdmin,async(req,res)=>{
 });
 
 app.get('/api/admin/accounts',requireSuperAdmin,async(req,res)=>{
-  const [rows]=await q(`SELECT u.id,u.email,u.phone,u.username,u.phone_verified,u.display_name,u.role,u.is_super_admin,u.status,u.created_at,
+  const [rows]=await q(`SELECT u.id,u.email,u.email_verified,u.phone,u.phone_verified,u.username,u.display_name,u.role,u.is_super_admin,u.status,u.created_at,
+    u.google_email,u.google_verified,
     NULL identity_code
     FROM users u WHERE u.role IN ('CREATOR','ADMIN')
     ORDER BY u.created_at DESC`);
