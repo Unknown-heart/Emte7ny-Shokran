@@ -5008,3 +5008,17 @@ header .search{display:none!important}
 .guest-notice>div{flex:1 1 150px;display:grid;gap:2px;min-width:0}
 .guest-notice small{color:var(--m);font-size:10.5px;line-height:1.5}
 .guest-notice .btn{flex:0 0 auto;padding:8px 14px}
+
+/* ===== Text that people wrote keeps its own direction =====
+   On an Arabic page a paragraph written in English used to inherit RTL, which
+   throws the full stop and the numbers to the wrong end. unicode-bidi:plaintext
+   makes each block follow its own first strong character, which is the CSS form
+   of dir="auto"; Arabic text on the same page is unaffected. */
+.dev-name,.dev-bio,.dev-roles,.dev-stack,
+.report-description,.report-admin-body,.suggestion-row p,
+.bubble,.chat-name-line b,
+.admin-table td,
+.dev-empty,.card .empty{
+  unicode-bidi:plaintext;
+}
+.dev-bio,.dev-name,.dev-roles,.dev-stack{text-align:start}

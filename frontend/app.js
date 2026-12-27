@@ -2111,10 +2111,10 @@ function developerCardHTML(d,manage=false,index=0){
     '<div class="dev-band'+(banner?' has-banner':'')+'"'+(banner?' style="background-image:url(\''+banner+'\')"':'')+'></div>'+
     '<div class="dev-avatar-ring"><img class="dev-avatar" src="'+esc(photo)+'" alt="'+esc(d.name||'Developer')+'" loading="lazy"><i class="dev-dot" title="Active"></i></div>'+
     '<span class="dev-tag">DEVELOPER</span>'+
-    '<h3 class="dev-name">'+esc(d.name||'')+'</h3>'+
-    (roles.length?'<div class="dev-roles">'+roles.map(r=>'<span>'+esc(r)+'</span>').join('')+'</div>':'<div class="dev-roles"><span>Team member</span></div>')+
-    (bio?'<p class="dev-bio">'+esc(bio)+'</p>':'')+
-    (stack.length?'<div class="dev-stack">'+stack.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'')+
+    '<h3 class="dev-name" dir="auto">'+esc(d.name||'')+'</h3>'+
+    (roles.length?'<div class="dev-roles" dir="auto">'+roles.map(r=>'<span>'+esc(r)+'</span>').join('')+'</div>':'<div class="dev-roles"><span>Team member</span></div>')+
+    (bio?'<p class="dev-bio" dir="auto">'+esc(bio)+'</p>':'')+
+    (stack.length?'<div class="dev-stack" dir="auto">'+stack.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'')+
     (d.link_url?'<a class="dev-cta" href="'+esc(d.link_url)+'" target="_blank" rel="noopener">Open profile ↗</a>':'<span class="dev-cta dev-cta-off">No link yet</span>')+
     (manage?'<div class="dev-actions"><button class="btn ghost" onclick="developerEdit('+Number(d.id)+')">Edit</button><button class="btn danger" onclick="developerDelete('+Number(d.id)+')">Delete</button></div>':'')+
     '</article>';
