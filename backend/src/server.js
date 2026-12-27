@@ -1228,9 +1228,8 @@ app.get('/api/public/exams/:code',async(req,res)=>{
   res.json({exam:payload,attempt});
 });
 
-// The site mark, drawn inside the middle of every exam QR. Read once from the
-// same assets/icon.svg the app uses as its icon, so the code carries the real
-// logo rather than a copy of it.
+// The site mark, taken from the same assets/icon.svg the app uses as its icon,
+// so the code carries the real logo rather than a copy of it.
 const examQrLogo=(()=>{
   try{
     const raw=fs.readFileSync(path.join(__dirname,'../../assets/icon.svg'),'utf8');
@@ -1238,28 +1237,67 @@ const examQrLogo=(()=>{
   }catch(e){console.error('Could not read the exam QR logo:',e.message);return ''}
 })();
 
-// Puts a round glass disc with the site mark in the middle of the QR, sized off
-// the symbol so it stays the same share of the code at every version. The white
-// disc under it is the quiet ring that keeps the modules around it readable.
-function examQrWithMark(svg){
-  const box=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
-  const total=box?Number(box[1]):0;
-  if(!total)return svg;
-  const symbol=total-4;                 // 2 modules of quiet margin each side
-  const c=total/2;
-  const r=symbol*0.26/2;                // mark diameter = 26% of the symbol
-  const s=(r*1.06)/850;                 // the icon art is 850 tall in its own box
-  const mark='<circle cx="'+c+'" cy="'+c+'" r="'+(r*1.07)+'" fill="#ffffff"/>'
-    +'<circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="url(#qrGlass)"/>'
-    +'<ellipse cx="'+c+'" cy="'+(c-r*0.30)+'" rx="'+(r*0.86)+'" ry="'+(r*0.60)+'" fill="url(#qrSheen)"/>'
-    +'<circle cx="'+c+'" cy="'+c+'" r="'+(r*0.965)+'" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="'+(r*0.07)+'"/>'
-    +'<circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="none" stroke="#7c3aed" stroke-opacity="0.38" stroke-width="'+(r*0.045)+'"/>'
-    +'<g transform="translate('+(c-315*s)+','+(c-425*s)+') scale('+s+') translate(-197,-89)">'+examQrLogo+'</g>';
-  const defs='<defs><linearGradient id="qrGlass" x1="0.15" y1="0" x2="0.8" y2="1">'
-    +'<stop offset="0" stop-color="#f7f1ff"/><stop offset="0.52" stop-color="#e7d9ff"/><stop offset="1" stop-color="#c9aef8"/></linearGradient>'
-    +'<linearGradient id="qrSheen" x1="0" y1="0" x2="0" y2="1">'
-    +'<stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>';
-  return svg.replace('</svg>',defs+mark+'</svg>');
+// Draws an exam QR: the modules are purple glass on a panel of their own, and
+// the site mark is carved into the middle of the field instead of sitting on top
+// of it. Built from the qrcode package's matrix rather than its rendered SVG so
+// the quiet zone stays exact and the mark can cut modules out of the code.
+// Level H (30% recoverable) is what leaves room for the mark.
+function examQrArt(link){
+  const qr=QRCode.create(link,{errorCorrectionLevel:'H'});
+  const N=qr.modules.size;
+  const Q=4;                      // quiet zone around the symbol, in modules
+  const PAD=2.4;                  // dark panel around the light code card
+  const CARD=N+2*Q;
+  const W=CARD+2*PAD;
+  const H=N*0.34;                 // mark height, in modules
+  const MW=H*630/850;             // the icon art is 630 wide by 850 tall
+  const ix=Q+(N-MW)/2, iy=Q+(N-H)/2, sc=H/850;
+  const n=v=>Math.round(v*1000)/1000;
+  // A clear square under the mark, so the carved edge never touches a module.
+  let box=Math.floor(N*0.30);
+  if((N-box)%2)box+=1;
+  const b0=(N-box)/2, b1=b0+box;
+  const inMark=(r,c)=>r>=b0&&r<b1&&c>=b0&&c<b1;
+  const dark=(r,c)=>!!qr.modules.get(r,c);
+  const runs=[];
+  for(let r=0;r<N;r++){
+    let c=0;
+    while(c<N){
+      if(!dark(r,c)||inMark(r,c)){c++;continue}
+      let len=1;
+      while(c+len<N&&dark(r,c+len)&&!inMark(r,c+len))len++;
+      runs.push('<rect x="'+(c+Q)+'" y="'+(r+Q)+'" width="'+len+'" height="1" rx="0.17"/>');
+      c+=len;
+    }
+  }
+  const n5=v=>Math.round(v*100000)/100000;
+  const iconT='translate('+n(ix)+','+n(iy)+') scale('+n5(sc)+') translate(-197,-89)';
+  const iconWrap=s=>'<g transform="'+iconT+'">'+s+'</g>';
+  const silhouette=examQrLogo.replace(/fill="[^"]*"/g,'fill="#000"').replace(/stroke="[^"]*"/g,'stroke="#000"');
+  const mark=examQrLogo.replace(/url\(#ig\)/g,'url(#markInk)')
+    .replace(/#f9efd9/g,'#f7f1ff').replace(/#e6d3ab/g,'#efe6fb').replace(/#cbb489/g,'#d9c9f5');
+  const grow=n(0.42/sc), carveDy=n(-0.6/sc), carveBlur=n(0.45/sc);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+n(W)+' '+n(W)+'" width="1024" height="1024" shape-rendering="geometricPrecision">'
+  +'<defs>'
+  +'<linearGradient id="panel" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#2a1e47"/><stop offset="0.5" stop-color="#181126"/><stop offset="1" stop-color="#0e0a16"/></linearGradient>'
+  +'<radialGradient id="panelGlow" cx="0.18" cy="0" r="0.85"><stop offset="0" stop-color="#a855f7" stop-opacity="0.34"/><stop offset="1" stop-color="#a855f7" stop-opacity="0"/></radialGradient>'
+  +'<linearGradient id="ink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f0f86"/><stop offset="0.42" stop-color="#6d28d9"/><stop offset="0.72" stop-color="#7c3aed"/><stop offset="1" stop-color="#5b21b6"/></linearGradient>'
+  +'<linearGradient id="sheen" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/><stop offset="0.34" stop-color="#ffffff" stop-opacity="0.06"/><stop offset="0.62" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.05"/></linearGradient>'
+  +'<linearGradient id="markInk" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#4c1d95"/></linearGradient>'
+  +'<filter id="grow" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="'+grow+'" result="d"/><feFlood flood-color="#000"/><feComposite in2="d" operator="in"/></filter>'
+  +'<filter id="carve" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="'+carveDy+'" stdDeviation="'+carveBlur+'" flood-color="#2b0b52" flood-opacity="0.55"/></filter>'
+  +'<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="'+n(W)+'" height="'+n(W)+'"><rect x="0" y="0" width="'+n(W)+'" height="'+n(W)+'" fill="#fff"/>'
+  +'<g filter="url(#grow)" transform="'+iconT+'">'+silhouette+'</g></mask>'
+  +'<clipPath id="cardClip"><rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.05)+'"/></clipPath>'
+  +'</defs>'
+  +'<rect x="0" y="0" width="'+n(W)+'" height="'+n(W)+'" rx="'+n(W*0.085)+'" fill="url(#panel)"/>'
+  +'<rect x="0" y="0" width="'+n(W)+'" height="'+n(W)+'" rx="'+n(W*0.085)+'" fill="url(#panelGlow)"/>'
+  +'<rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.05)+'" fill="#fbf8ff"/>'
+  +'<g fill="url(#ink)" mask="url(#cut)">'+runs.join('')+'</g>'
+  +'<g filter="url(#carve)">'+iconWrap(mark)+'</g>'
+  +'<rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.05)+'" fill="url(#sheen)" clip-path="url(#cardClip)"/>'
+  +'<rect x="0.5" y="0.5" width="'+n(W-1)+'" height="'+n(W-1)+'" rx="'+n(W*0.08)+'" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="0.16"/>'
+  +'</svg>';
 }
 
 // QR for an exam's share link. The examiner shows it and a student scans it
@@ -1274,10 +1312,16 @@ app.get('/api/public/exams/:code/qr.svg',async(req,res)=>{
     if(!rows[0])return res.status(404).json({error:'No exam matches that code'});
     const base=(process.env.PUBLIC_BASE_URL||`${req.protocol}://${req.get('host')}`).replace(/\/+$/,'');
     const link=`${base}/e/${encodeURIComponent(code)}`;
-    const svg=await QRCode.toString(link,{type:'svg',margin:2,errorCorrectionLevel:'H',color:{dark:'#0b0b12ff',light:'#ffffffff'}});
+    let svg;
+    try{svg=examQrArt(link)}
+    catch(err){
+      // Never leave the examiner without a code: fall back to a plain one.
+      console.error('Could not draw the exam QR artwork:',err.message);
+      svg=await QRCode.toString(link,{type:'svg',margin:4,errorCorrectionLevel:'H',color:{dark:'#4c1d95ff',light:'#ffffffff'}});
+    }
     res.set('Content-Type','image/svg+xml; charset=utf-8');
     res.set('Cache-Control','public, max-age=600');
-    res.send(examQrWithMark(svg));
+    res.send(svg);
   }catch(e){console.error('Could not build the exam QR:',e.message);res.status(500).json({error:'Could not build the QR code'})}
 });
 

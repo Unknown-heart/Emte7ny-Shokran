@@ -4632,13 +4632,13 @@ header .search{display:none!important}
 
 /* Examiner's exam QR: a scannable code for the /e/<code> link */
 .exam-qr{display:flex;flex-direction:column;align-items:center;text-align:center;gap:15px;margin:6px 0 16px}
-.exam-qr-panel{background:#fff;border-radius:20px;padding:12px;width:100%;max-width:264px;box-shadow:0 12px 30px rgba(0,0,0,.22)}
-.exam-qr-img{display:block;width:100%;height:auto;border-radius:10px}
+.exam-qr-panel{background:transparent;border-radius:22px;padding:0;width:100%;max-width:262px;box-shadow:0 18px 44px #7c3aed2e}
+.exam-qr-img{display:block;width:100%;height:auto;border-radius:22px}
 .exam-qr-meta{display:flex;flex-direction:column;align-items:center;gap:9px;max-width:340px}
 .exam-qr-meta b{font-size:16px;line-height:1.35}
 .exam-qr-meta p{margin:0;font-size:13px;line-height:1.55}
 .exam-qr-code{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:15px;letter-spacing:.16em;padding:7px 12px;border-radius:11px;background:#7c3aed14;color:var(--t)}
-@media(max-width:420px){.exam-qr-panel{max-width:230px;padding:10px}.exam-qr-meta b{font-size:15px}.exam-qr-code{font-size:14px}}
+@media(max-width:420px){.exam-qr-panel{max-width:236px}.exam-qr-meta b{font-size:15px}.exam-qr-code{font-size:14px}}
 
 /* ===== /e/<CODE> entry page: checking, not found, closed, failed ===== */
 .exam-state-card{width:min(620px,100%);padding:34px;text-align:center;border:1px solid #7c3aed40;border-radius:26px;background:var(--s);box-shadow:var(--shadow)}
