@@ -1788,10 +1788,16 @@ function handleResetLink(){
   if(!login)return false;
   const code=String(params.get('code')||'').replace(/\D/g,'').slice(0,4);
   const clean=new URL(location.href);
-  clean.searchParams.delete('reset');clean.searchParams.delete('code');
+  clean.searchParams.delete('reset');clean.searchParams.delete('code');clean.searchParams.delete('ch');
   history.replaceState(history.state||{},'',clean.pathname+clean.search+clean.hash);
   const st=resetState();
-  st.step=2;st.login=login;st.code=code;st.verified=false;st.busy=false;st.phoneHint='';st.emailHint='';
+  // This link only ever arrives in the email, so the code it carries is an email
+  // code. Saying so is what keeps it out of the WhatsApp codes, which is why the
+  // prefilled code used to come back as wrong while typing it by hand worked.
+  const channel=params.get('ch')==='whatsapp'?'whatsapp':'email';
+  st.step=2;st.login=login;st.code=code;st.verified=false;st.busy=false;st.channel=channel;
+  st.phoneHint='';
+  st.emailHint=(channel==='email'&&/@/.test(String(login||'')))?String(login):'';
   let tries=0;
   const tick=()=>{
     tries+=1;
