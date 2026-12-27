@@ -1311,15 +1311,14 @@ function examQrArt(link){
     return Math.sqrt(dx*dx+dy*dy)<R+0.5;
   };
   const dark=(r,c)=>!!qr.modules.get(r,c);
-  const runs=[];
+  // Every dark module is a round dot rather than a square: one circle per
+  // module, centred in its cell. 0.5 of a module keeps the dots apart while
+  // still covering enough of the cell for a reader.
+  const dots=[];
   for(let r=0;r<N;r++){
-    let c=0;
-    while(c<N){
-      if(!dark(r,c)||inMark(r,c)){c++;continue}
-      let len=1;
-      while(c+len<N&&dark(r,c+len)&&!inMark(r,c+len))len++;
-      runs.push('<rect x="'+(c+Q+PAD)+'" y="'+(r+Q+PAD)+'" width="'+len+'" height="1" rx="0.17"/>');
-      c+=len;
+    for(let c=0;c<N;c++){
+      if(!dark(r,c)||inMark(r,c))continue;
+      dots.push('<circle cx="'+(c+Q+PAD+0.5)+'" cy="'+(r+Q+PAD+0.5)+'" r="0.5"/>');
     }
   }
   const n5=v=>Math.round(v*100000)/100000;
@@ -1334,17 +1333,19 @@ function examQrArt(link){
   +'<radialGradient id="panelGlow" cx="0.18" cy="0" r="0.85"><stop offset="0" stop-color="#a855f7" stop-opacity="0.34"/><stop offset="1" stop-color="#a855f7" stop-opacity="0"/></radialGradient>'
   +'<linearGradient id="ink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f0f86"/><stop offset="0.42" stop-color="#6d28d9"/><stop offset="0.72" stop-color="#7c3aed"/><stop offset="1" stop-color="#5b21b6"/></linearGradient>'
   +'<linearGradient id="sheen" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/><stop offset="0.34" stop-color="#ffffff" stop-opacity="0.06"/><stop offset="0.62" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.05"/></linearGradient>'
+  +'<linearGradient id="cardGlass" x1="0.1" y1="0" x2="0.75" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.45" stop-color="#f7f2ff"/><stop offset="1" stop-color="#ece2ff"/></linearGradient>'
   +'<linearGradient id="markInk" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#4c1d95"/></linearGradient>'
   +'<filter id="carve" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="'+carveDy+'" stdDeviation="'+carveBlur+'" flood-color="#2b0b52" flood-opacity="0.55"/></filter>'
   +'<clipPath id="cardClip"><rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.12)+'"/></clipPath>'
   +'</defs>'
   +'<rect x="0" y="0" width="'+n(W)+'" height="'+n(W)+'" rx="'+n(W*0.085)+'" fill="url(#panel)"/>'
   +'<rect x="0" y="0" width="'+n(W)+'" height="'+n(W)+'" rx="'+n(W*0.085)+'" fill="url(#panelGlow)"/>'
-  +'<rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.12)+'" fill="#fbf8ff"/>'
-  +'<g fill="url(#ink)">'+runs.join('')+'</g>'
+  +'<rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.12)+'" fill="url(#cardGlass)"/>'
+  +'<g fill="url(#ink)">'+dots.join('')+'</g>'
   +'<circle cx="'+n(cx)+'" cy="'+n(cy)+'" r="'+n(R)+'" fill="none" stroke="#4c1d95" stroke-opacity="0.10" stroke-width="0.16"/>'
   +'<g filter="url(#carve)">'+iconWrap(mark)+'</g>'
   +'<rect x="'+n(PAD)+'" y="'+n(PAD)+'" width="'+n(CARD)+'" height="'+n(CARD)+'" rx="'+n(CARD*0.12)+'" fill="url(#sheen)" clip-path="url(#cardClip)"/>'
+  +'<rect x="'+n(PAD+0.18)+'" y="'+n(PAD+0.18)+'" width="'+n(CARD-0.36)+'" height="'+n(CARD-0.36)+'" rx="'+n(CARD*0.11)+'" fill="none" stroke="#ffffff" stroke-opacity="0.75" stroke-width="0.3"/>'
   +'<rect x="0.5" y="0.5" width="'+n(W-1)+'" height="'+n(W-1)+'" rx="'+n(W*0.08)+'" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="0.16"/>'
   +'</svg>';
 }
