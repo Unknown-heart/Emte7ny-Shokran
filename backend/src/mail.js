@@ -9,8 +9,18 @@
 //   MAIL_FROM         the connected Gmail address, optionally with a display
 //                     name: '"امتحني شكرا" <you@gmail.com>'
 //   SENDLIB_API_URL   optional, defaults to the public API host
+//   PUBLIC_SITE_URL   optional, the origin sent as the Origin header
 
 const API_URL = (process.env.SENDLIB_API_URL || 'https://sendlib.samueltuoyo.com').replace(/\/+$/, '');
+const DEFAULT_SITE = 'https://emte7ny-shokran-production.up.railway.app';
+
+// SendLib checks the Origin header against the origins allowed on the API key,
+// and a server-side fetch sends none, so every send was refused with
+// "Origin not allowed: 'unknown'". The origin is this site, the same value the
+// rest of the server uses when it builds links.
+export function mailOrigin() {
+  return String(process.env.PUBLIC_SITE_URL || DEFAULT_SITE).replace(/\/+$/, '');
+}
 
 export function mailConfigured() {
   return Boolean(process.env.SENDLIB_API_KEY && process.env.MAIL_FROM);
@@ -32,6 +42,7 @@ export async function sendMail({ to, subject, html, text }) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        Origin: mailOrigin(),
         Authorization: 'Bearer ' + process.env.SENDLIB_API_KEY
       },
       body: JSON.stringify({
@@ -44,8 +55,15 @@ export async function sendMail({ to, subject, html, text }) {
     });
     const body = await res.text().catch(() => '');
     if (!res.ok) {
-      console.error('[mail] SendLib refused the message:', res.status, body.slice(0, 300));
-      return { ok: false, error: 'Could not send the email right now', status: res.status };
+      // The body says which refusal it is: a bad key, an origin that is not
+      // allowed, or a sender the key's scope does not cover.
+      console.error('[mail] SendLib refused the message:', res.status, body.slice(0, 500));
+      return {
+        ok: false,
+        error: 'Could not send the email right now',
+        status: res.status,
+        detail: body.slice(0, 500)
+      };
     }
     return { ok: true };
   } catch (e) {
