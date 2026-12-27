@@ -440,7 +440,7 @@ Object.assign(UI_AR,{
 "Mark correct": "صح",
 "Mark incorrect": "غلط"
 });
-Object.assign(UI_AR,{"WhatsApp number": "رقم الواتساب", "Send code": "ابعت الكود", "I already have an account": "عندي حساب بالفعل", "Country code": "كود الدولة", "Attempts": "المحاولات", "Exam": "امتحان", "Enter the code": "اكتب الكود", "Your account": "حسابك", "Create account": "إنشاء حساب", "Sign in": "تسجيل الدخول", "Log in": "تسجيل الدخول", "Password": "كلمة السر", "New password": "كلمة السر الجديدة", "Current password": "كلمة السر الحالية", "Show password": "إظهار كلمة السر", "Hide password": "إخفاء كلمة السر", "Forgot password?": "نسيت كلمة السر؟", "Reset password": "إعادة تعيين كلمة السر", "Forgot my password": "نسيت كلمة السر", "Code": "الكود", "Verify": "تأكيد", "Continue": "كمّل", "Back": "رجوع", "Save": "حفظ", "Save changes": "حفظ التغييرات", "Email": "البريد الإلكتروني", "Name": "الاسم", "Display name": "الاسم الظاهر", "Search...": "ابحث...", "Search": "بحث", "Filter": "فلتر", "All": "الكل", "None": "مفيش", "Yes": "أهلًا", "No": "لأ", "We send a 4-digit code to your WhatsApp number to verify it. Your account is created after the code.": "بنبعت كود من 4 أرقام على واتساب للتأكيد. حسابك بيتعمل بعد الكود.", "Enter the 4-digit code we sent to your WhatsApp.": "اكتب الكود الـ4 أرقام اللي بعتناه على واتساب.", "Resend code": "ابعت الكود تاني", "Change number": "غيّر الرقم", "Wrong code. Try again.": "الكود غلط. جرب تاني."});
+Object.assign(UI_AR,{"WhatsApp number": "رقم الواتساب", "Send code": "ابعت الكود", "I already have an account": "عندي حساب بالفعل", "Country code": "كود الدولة", "Attempts": "المحاولات", "Exam": "امتحان", "Enter the code": "اكتب الكود", "Your account": "حسابك", "Create account": "إنشاء حساب", "Sign in": "تسجيل الدخول", "Log in": "تسجيل الدخول", "Password": "كلمة السر", "New password": "كلمة السر الجديدة", "Current password": "كلمة السر الحالية", "Show password": "إظهار كلمة السر", "Hide password": "إخفاء كلمة السر", "Forgot password?": "نسيت كلمة السر؟", "Reset password": "إعادة تعيين كلمة السر", "Forgot my password": "نسيت كلمة السر", "Code": "الكود", "Verify": "تأكيد", "Continue": "كمّل", "Back": "رجوع", "Save": "حفظ", "Save changes": "حفظ التغييرات", "Email": "البريد الإلكتروني", "Name": "الاسم", "Display name": "الاسم الظاهر", "Search...": "ابحث...", "Search": "بحث", "Filter": "فلتر", "All": "الكل", "None": "مفيش", "Yes": "أهلًا", "No": "لأ", "We send a 4-digit code to your WhatsApp number to verify it. Your account is created after the code.": "بنبعت كود من 4 أرقام على واتساب للتأكيد. حسابك بيتعمل بعد الكود.", "Enter the 4-digit code we sent to your WhatsApp.": "اكتب الكود الـ4 أرقام اللي بعتناه على واتساب.", "Resend code": "ابعت الكود تاني", "Change number": "غيّر الرقم", "Wrong code. Try again.": "الكود غلط. جرب تاني.","EXAM NOT FOUND": "الامتحان مش موجود", "No exam has that code": "مفيش امتحان بالكود ده", "Check the link or the code your examiner gave you, then try again.": "راجع اللينك أو الكود اللي المدرس اداهولك وجرب تاني.","EXAM CLOSED": "الامتحان مقفول", "This exam is closed": "الامتحان مقفول", "It is past its end time, so nobody can start it now.": "وقته خلص، فمحدش يقدر يبدأه دلوقتي.","NOT OPEN YET": "لسه مفتحش", "This exam has not opened yet": "الامتحان لسه مفتحش", "Come back when your examiner says it is time.": "ارجع لما المدرس يقول إن الوقت جه.","COULD NOT OPEN": "مش قادر يفتح", "We could not load this exam": "مش قادرين نحمّل الامتحان", "Check your connection and try again.": "راجع اتصالك وجرب تاني.", "Try again": "جرب تاني","OPENING EXAM": "بنجهز الامتحان", "Opening exam…": "بنجهز الامتحان…", "One moment while we load it.": "لحظة واحدة بنحمّله."});
 const UI_AR_KEYS=Object.keys(UI_AR).sort((a,b)=>b.length-a.length);
 // Strings that carry a number or a name can't be listed one by one. Each pattern
 // rewrites the whole node, never a fragment, for the same reason as above.
@@ -465,6 +465,8 @@ const UI_AR_PATTERNS=[
   [/^Overall correct answers \((\d+) \/ (\d+)\)$/,m=>'الإجابات الصح ('+m[1]+' / '+m[2]+')'],
   [/^Points Score \((\d+(?:\.\d+)?) \/ (\d+(?:\.\d+)?) points\)$/,m=>'مجموع الدرجات ('+m[1]+' / '+m[2]+' درجة)'],
   [/^MCQ & T\/F completion \((\d+) \/ (\d+)\)$/,m=>'إجابات الاختيار وصح/غلط ('+m[1]+' / '+m[2]+')'],
+  [/^Opens (.+)$/,m=>'يفتح '+m[1]],
+  [/^Closed (.+)$/,m=>'قفل '+m[1]],
 ];
 function translateUiText(value){
   if(S.lang!=='ar'||!value)return value;
@@ -1559,17 +1561,89 @@ function createExamFromHome(){
   setTimeout(()=>{try{examEdit()}catch(e){toast(e.message||'Could not open the exam form')}},80);
 }
 
+/* ===== /e/<CODE>: the page a link or a QR lands a student on =====
+   It has four states: still checking the code, the exam found and open, no exam
+   with that code, and the request itself failing. Before this, a code that
+   matched nothing fell through to the normal entry page with an empty exam, so a
+   mistyped code looked like a real exam that had closed. */
+function joinStateCard(o){
+  return '<div class="exam-locked-page"><div class="exam-state-card'+(o.tone?' '+o.tone:'')+'">'+
+  '<div class="exam-state-icon">'+icon(o.icon||'exam')+'</div>'+
+  '<span class="eyebrow">'+o.eyebrow+'</span>'+
+  '<h2>'+o.heading+'</h2>'+
+  '<p class="muted">'+o.body+'</p>'+
+  (o.chip?'<div class="exam-state-chip">'+o.chip+'</div>':'')+
+  (o.extra||'')+
+  (o.actions?'<div class="exam-state-actions">'+o.actions+'</div>':'')+
+  '</div></div>';
+}
+
+function joinLoadingV(){
+  return joinStateCard({icon:'exam',eyebrow:'OPENING EXAM',heading:'Opening exam…',body:'One moment while we load it.'});
+}
+
+// No exam has this code. No name field and no Start button: there is nothing to
+// start. The code box lets the student retype one without leaving the page.
+function joinMissingV(){
+  const code=String(S.joinCode||'').toUpperCase();
+  return joinStateCard({
+    icon:'exam',
+    eyebrow:'EXAM NOT FOUND',
+    heading:'No exam has that code',
+    body:'Check the link or the code your examiner gave you, then try again.',
+    chip:code?esc(code):'',
+    extra:'<form class="form exam-state-form" onsubmit="joinByCode(event)"><label>Exam code<input id="joinCode" placeholder="e.g. K7QM3P" autocomplete="off" required></label><button class="btn primary">Open exam</button></form>',
+    actions:'<button class="btn ghost" onclick="go(\'exams\')">Back to Exams</button>'
+  });
+}
+
+// The exam exists but its window is over, or has not started yet. Again no name
+// field and no Start button, plus the time that matters for that state.
+function joinClosedV(e,status){
+  const scheduled=status==='SCHEDULED';
+  const when=scheduled?e.starts_at:e.ends_at;
+  const stamp=when?esc((scheduled?'Opens ':'Closed ')+examSecurityTime(when)):'';
+  return joinStateCard({
+    tone:'is-closed',
+    icon:'lock',
+    eyebrow:scheduled?'NOT OPEN YET':'EXAM CLOSED',
+    heading:scheduled?'This exam has not opened yet':'This exam is closed',
+    body:scheduled?'Come back when your examiner says it is time.':'It is past its end time, so nobody can start it now.',
+    chip:esc(e.title||''),
+    extra:stamp?'<div class="exam-state-when">'+stamp+'</div>':'',
+    actions:'<button class="btn ghost" onclick="go(\'exams\')">Back to Exams</button>'
+  });
+}
+
+// The request failed before we knew anything about the code (offline, server
+// down, 500). Different from a code that does not exist.
+function joinErrorV(){
+  return joinStateCard({
+    tone:'is-error',
+    icon:'warning',
+    eyebrow:'COULD NOT OPEN',
+    heading:'We could not load this exam',
+    body:'Check your connection and try again.',
+    chip:esc(String(S.joinCode||'')),
+    actions:'<button class="btn primary" onclick="joinLookup(S.joinCode)">Try again</button><button class="btn ghost" onclick="go(\'exams\')">Back to Exams</button>'
+  });
+}
+
 function joinV(){
-  const e=S.joinExam||{};
+  const state=S.joinState||'loading';
+  const e=S.joinExam;
+  if(state==='missing')return joinMissingV();
+  if(state==='error')return joinErrorV();
+  if(state==='loading'||!e)return joinLoadingV();
   if(e.attempt)return joinAttemptV(e,e.attempt);
-  const closed=String(e.status||'')!=='OPEN';
+  const status=String(e.status||'OPEN');
+  if(status!=='OPEN')return joinClosedV(e,status);
   return title(esc(e.title||'Exam'),esc(e.description||'Write your name to start.'))+
   '<div class="grid c2"><div class="card"><h3>Before you start</h3><p class="muted">'+Number(e.question_count||0)+' questions'+
   (e.duration_minutes?' · '+Number(e.duration_minutes)+' minutes':'')+'</p>'+
   '<div class="card notice">Stay on this screen. If you leave, your attempt locks and your examiner has to unlock it. Your answers save as you type.</div>'+
-  (closed?'<div class="card notice">This exam is '+(String(e.status)==='SCHEDULED'?'not open yet':'closed')+'.</div>':'')+
   '<form class="form" onsubmit="beginTakerExam(event,'+Number(e.id||0)+')"><label>Your name<input id="takerName" autocomplete="name" required minlength="2" maxlength="120" placeholder="Full name"></label>'+
-  '<button class="btn primary"'+(closed?' disabled':'')+'>Start exam</button></form></div>'+
+  '<button class="btn primary">Start exam</button></form></div>'+
   '<div class="card"><h3>How it works</h3><ul class="muted"><li>MCQ and True/False are graded automatically.</li><li>Short and Long answers are marked by your examiner.</li><li>Your result appears as soon as you submit.</li></ul></div></div>';
 }
 
@@ -1581,15 +1655,26 @@ async function joinByCode(event){
 }
 
 async function joinLookup(code){
+  const wanted=String(code||'').trim().toUpperCase();
+  S.joinState='loading'; S.joinExam=null; S.joinCode=wanted; S.view='join';
+  render();
   try{
-    const d=await api('/api/public/exams/'+encodeURIComponent(String(code).toUpperCase()));
+    const d=await api('/api/public/exams/'+encodeURIComponent(wanted));
     // The server also returns the viewer's own attempt, if they already sat this
     // exam: keep it on the exam so the page shows the result instead of the name form.
     const exam=d.exam||{};
-    S.joinExam={...exam,attempt:d.attempt||exam.attempt||null}; S.joinCode=String(exam.code||code).toUpperCase(); S.view='join';
+    S.joinExam={...exam,attempt:d.attempt||exam.attempt||null};
+    S.joinCode=String(exam.code||wanted).toUpperCase();
+    S.joinState='ready';
     history.replaceState({...(history.state||{}),b4View:'join'},'','/e/'+S.joinCode);
     render();
-  }catch(e){ toast(e.message||'No exam matches that code'); }
+  }catch(e){
+    // 404 is the server saying no exam has that code. Anything else (offline,
+    // server error) is a failure to ask, which is a different message.
+    S.joinExam=null;
+    S.joinState=Number(e&&e.status)===404?'missing':'error';
+    render();
+  }
 }
 
 function openExamPublic(code){ joinLookup(code); }
