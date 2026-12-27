@@ -407,7 +407,7 @@ Object.assign(UI_AR,{
 "Too many attempts on that code. Request a new one.": "محاولات كتير على الكود ده. اطلب واحد جديد.",
 "True/False questions must have TRUE or FALSE as the correct answer": "سؤال صح/غلط لازم تكون إجابته TRUE أو FALSE",
 "Type your name before starting": "اكتب اسمك قبل ما تبدأ",
-"Username: 3 to 32 characters, lowercase English letters, digits, underscore or hyphen only": "اسم المستخدم: من 3 لـ 32 حرف، حروف إنجليزي صغيرة وأرقام و_ و- بس",
+"Username: 3 to 32 characters, English letters, digits, underscore or hyphen only": "اسم المستخدم: من 3 لـ 32 حرف، حروف إنجليزي وأرقام و_ و- بس",
 "Wrong number, username, email or password": "الرقم أو اسم المستخدم أو البريد أو كلمة السر غلط",
 "You can only manage your own exams": "تقدر تدير امتحاناتك بس",
 "You cannot delete your own account": "مش هتقدر تحذف حسابك",
@@ -1682,7 +1682,8 @@ window.addEventListener('pageshow',e=>{if(e.persisted)refreshAccountLive()});
 function accountMsg(text){toast(text)}
 async function saveUsername(btn){
   const el=$('#acctUsername');
-  const value=String(el?.value||'').trim().toLowerCase();
+  // Capitals are kept exactly as typed; the server compares usernames ignoring case.
+  const value=String(el?.value||'').trim();
   if(!value)return accountMsg('Enter a username');
   if(btn){btn.disabled=true;btn.dataset.label=btn.dataset.label||btn.textContent;btn.textContent='…'}
   try{
@@ -2798,7 +2799,7 @@ function signupStep(){
   }
   modal(head+'<form class="form" onsubmit="signupVerify(event)">'
     +'<p class="muted">Number verified: <b dir="ltr">'+esc(st.phone)+'</b></p>'
-    +'<label>Username<input id="signupUsername" required pattern="[a-z0-9_-]{3,32}" placeholder="lowercase letters, digits, _ or -" autocomplete="username"></label>'
+    +'<label>Username<input id="signupUsername" required pattern="[A-Za-z0-9_-]{3,32}" placeholder="letters, digits, _ or -" autocomplete="username" autocapitalize="none" spellcheck="false"></label>'
     +'<label>Password<input id="signupPassword" type="password" required minlength="8" autocomplete="new-password"></label>'
     +'<label>Confirm password<input id="signupPassword2" type="password" required minlength="8" autocomplete="new-password"></label>'
     +'<label>Name (optional)<input id="signupName" autocomplete="name"></label>'
@@ -2844,7 +2845,7 @@ async function signupVerify(e){
   if(password!==$('#signupPassword2').value){toast('The two passwords do not match');return}
   try{
     await api('/api/auth/signup/verify',{method:'POST',body:JSON.stringify({
-      phone:st.phone,code:st.code,username:$('#signupUsername').value.trim().toLowerCase(),
+      phone:st.phone,code:st.code,username:$('#signupUsername').value.trim(),
       password,displayName:$('#signupName').value.trim(),email:$('#signupEmail').value.trim()
     })});
     window.b4Signup=null; close(); await loadMe(); toast('Account created ✓'); go('exams');

@@ -604,12 +604,15 @@ app.get('/api/auth/me', async (req, res) => {
   res.json({ user });
 });
 
-const USERNAME_RE = /^[a-z0-9_-]{3,32}$/;
+const USERNAME_RE = /^[A-Za-z0-9_-]{3,32}$/;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const CODE_TTL_MINUTES = Number(process.env.WHATSAPP_CODE_MINUTES || 10);
 
+// A username keeps the capitals the person typed. Everything that looks a
+// username up (sign-in, reset, uniqueness) compares it ignoring case, so
+// "Kareem" and "kareem" are the same name and only one of them can exist.
 function normalizeUsername(value) {
-  return String(value || '').trim().toLowerCase();
+  return String(value || '').trim();
 }
 function passwordProblem(password) {
   const value = String(password || '');
@@ -722,7 +725,7 @@ app.post('/api/auth/signup/verify', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const displayName = String(req.body?.displayName || req.body?.name || '').trim() || username;
   if (!phone) return res.status(400).json({ error: 'Enter your WhatsApp number with the country code' });
-  if (!USERNAME_RE.test(username)) return res.status(400).json({ error: 'Username: 3 to 32 characters, lowercase English letters, digits, underscore or hyphen only' });
+  if (!USERNAME_RE.test(username)) return res.status(400).json({ error: 'Username: 3 to 32 characters, English letters, digits, underscore or hyphen only' });
   const pwProblem = passwordProblem(password);
   if (pwProblem) return res.status(400).json({ error: pwProblem });
   if (email && !EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address or leave it empty' });
@@ -730,7 +733,7 @@ app.post('/api/auth/signup/verify', async (req, res) => {
     const verified = await checkCode(phone, 'SIGNUP', req.body?.code);
     if (!verified.ok) return res.status(400).json({ error: verified.error });
     const [clash] = await q(
-      'SELECT id FROM users WHERE username=? OR (email IS NOT NULL AND email=?) OR phone=? LIMIT 1',
+      'SELECT id FROM users WHERE LOWER(username)=LOWER(?) OR (email IS NOT NULL AND email=?) OR phone=? LIMIT 1',
       [username, email || null, phone]
     );
     if (clash[0]) return res.status(409).json({ error: 'That username, email or number is already taken' });
@@ -751,6 +754,7 @@ app.post('/api/auth/signup/verify', async (req, res) => {
     await audit(req, 'SIGNUP', 'user', created.insertId, { username, phone });
     res.json({ ok: true, user: await userById(created.insertId) });
   } catch (e) {
+    if (e && e.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'That username, email or number is already taken' });
     console.error('Signup verify failed:', e.message);
     res.status(500).json({ error: 'Could not create the account' });
   }
@@ -762,7 +766,7 @@ async function findResetUser(raw) {
   const username = normalizeUsername(raw);
   const email = String(raw || '').toLowerCase();
   const [rows] = await q(
-    `SELECT id,phone,email,username,display_name FROM users WHERE (phone=? OR username=? OR (email IS NOT NULL AND email=?)) AND role<>'TAKER' LIMIT 1`,
+    `SELECT id,phone,email,username,display_name FROM users WHERE (phone=? OR LOWER(username)=LOWER(?) OR (email IS NOT NULL AND email=?)) AND role<>'TAKER' LIMIT 1`,
     [phone || '', username, email]
   );
   return rows[0] || null;
@@ -854,8 +858,8 @@ app.post('/api/auth/login', async (req, res) => {
   const phone=normalizePhone(rawLogin);
   const { password } = req.body || {};
   const [rows] = await q(
-    `SELECT * FROM users WHERE (phone=? OR username=? OR (email IS NOT NULL AND LOWER(email)=?)) AND status='ACTIVE' LIMIT 1`,
-    [phone||'', login, login]
+    `SELECT * FROM users WHERE (phone=? OR LOWER(username)=LOWER(?) OR (email IS NOT NULL AND LOWER(email)=?)) AND status='ACTIVE' LIMIT 1`,
+    [phone||'', rawLogin, login]
   );
   const u = rows[0];
   if (!u || !(await bcrypt.compare(password || '', u.password_hash))) {
@@ -967,7 +971,7 @@ app.get('/api/account', requireAuth, async (req, res) => {
 app.patch('/api/account/username', requireAuth, async (req, res) => {
   const username = normalizeUsername(req.body?.username);
   if (!USERNAME_RE.test(username)) {
-    return res.status(400).json({ error: 'Username: 3 to 32 characters, lowercase English letters, digits, underscore or hyphen only' });
+    return res.status(400).json({ error: 'Username: 3 to 32 characters, English letters, digits, underscore or hyphen only' });
   }
   try {
     const account = await accountState(req.session.userId);
@@ -980,7 +984,7 @@ app.patch('/api/account/username', requireAuth, async (req, res) => {
       });
     }
     if (username === account.username) return res.json({ ok: true, account });
-    const [clash] = await q('SELECT id FROM users WHERE username=? AND id<>? LIMIT 1', [username, req.session.userId]);
+    const [clash] = await q('SELECT id FROM users WHERE LOWER(username)=LOWER(?) AND id<>? LIMIT 1', [username, req.session.userId]);
     if (clash[0]) return res.status(409).json({ error: 'That username is already taken' });
     await q('UPDATE users SET username=?,username_changed_at=NOW() WHERE id=?', [username, req.session.userId]);
     await audit(req, 'USERNAME_CHANGED', 'user', req.session.userId, { username });
@@ -1367,7 +1371,7 @@ app.post('/api/auth/password/channels', async (req, res) => {
   if (!raw) return res.status(400).json({ error: 'Enter your phone, username or email' });
   try {
     const [rows] = await q(
-      "SELECT id,phone,email FROM users WHERE (phone=? OR username=? OR (email IS NOT NULL AND LOWER(email)=?)) AND role<>'TAKER' LIMIT 1",
+      "SELECT id,phone,email FROM users WHERE (phone=? OR LOWER(username)=LOWER(?) OR (email IS NOT NULL AND LOWER(email)=?)) AND role<>'TAKER' LIMIT 1",
       [normalizePhone(raw) || '', normalizeUsername(raw), String(raw).toLowerCase()]
     );
     const user = rows[0];
