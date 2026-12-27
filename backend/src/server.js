@@ -10,6 +10,7 @@ import crypto from 'crypto';
 import mysql from 'mysql2/promise';
 import multer from 'multer';
 import webpush from 'web-push';
+import QRCode from 'qrcode';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -1225,6 +1226,59 @@ app.get('/api/public/exams/:code',async(req,res)=>{
     }catch(e){console.error('Could not read the viewer attempt:',e.message)}
   }
   res.json({exam:payload,attempt});
+});
+
+// The site mark, drawn inside the middle of every exam QR. Read once from the
+// same assets/icon.svg the app uses as its icon, so the code carries the real
+// logo rather than a copy of it.
+const examQrLogo=(()=>{
+  try{
+    const raw=fs.readFileSync(path.join(__dirname,'../../assets/icon.svg'),'utf8');
+    return raw.replace(/^[\s\S]*?<svg[^>]*>/,'').replace(/<\/svg>[\s\S]*$/,'');
+  }catch(e){console.error('Could not read the exam QR logo:',e.message);return ''}
+})();
+
+// Puts a round glass disc with the site mark in the middle of the QR, sized off
+// the symbol so it stays the same share of the code at every version. The white
+// disc under it is the quiet ring that keeps the modules around it readable.
+function examQrWithMark(svg){
+  const box=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+  const total=box?Number(box[1]):0;
+  if(!total)return svg;
+  const symbol=total-4;                 // 2 modules of quiet margin each side
+  const c=total/2;
+  const r=symbol*0.26/2;                // mark diameter = 26% of the symbol
+  const s=(r*1.06)/850;                 // the icon art is 850 tall in its own box
+  const mark='<circle cx="'+c+'" cy="'+c+'" r="'+(r*1.07)+'" fill="#ffffff"/>'
+    +'<circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="url(#qrGlass)"/>'
+    +'<ellipse cx="'+c+'" cy="'+(c-r*0.30)+'" rx="'+(r*0.86)+'" ry="'+(r*0.60)+'" fill="url(#qrSheen)"/>'
+    +'<circle cx="'+c+'" cy="'+c+'" r="'+(r*0.965)+'" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="'+(r*0.07)+'"/>'
+    +'<circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="none" stroke="#7c3aed" stroke-opacity="0.38" stroke-width="'+(r*0.045)+'"/>'
+    +'<g transform="translate('+(c-315*s)+','+(c-425*s)+') scale('+s+') translate(-197,-89)">'+examQrLogo+'</g>';
+  const defs='<defs><linearGradient id="qrGlass" x1="0.15" y1="0" x2="0.8" y2="1">'
+    +'<stop offset="0" stop-color="#f7f1ff"/><stop offset="0.52" stop-color="#e7d9ff"/><stop offset="1" stop-color="#c9aef8"/></linearGradient>'
+    +'<linearGradient id="qrSheen" x1="0" y1="0" x2="0" y2="1">'
+    +'<stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>';
+  return svg.replace('</svg>',defs+mark+'</svg>');
+}
+
+// QR for an exam's share link. The examiner shows it and a student scans it
+// straight into the exam, so it encodes the same /e/<code> address the Copy
+// link button copies. Built with the qrcode package that is already a
+// dependency; the code has to exist, so this is not a general QR printer.
+// Level H (30% recoverable) so the mark in the middle cannot stop a scan.
+app.get('/api/public/exams/:code/qr.svg',async(req,res)=>{
+  const code=String(req.params.code||'').trim().toUpperCase();
+  try{
+    const [rows]=await q('SELECT code FROM exams WHERE code=? LIMIT 1',[code]);
+    if(!rows[0])return res.status(404).json({error:'No exam matches that code'});
+    const base=(process.env.PUBLIC_BASE_URL||`${req.protocol}://${req.get('host')}`).replace(/\/+$/,'');
+    const link=`${base}/e/${encodeURIComponent(code)}`;
+    const svg=await QRCode.toString(link,{type:'svg',margin:2,errorCorrectionLevel:'H',color:{dark:'#0b0b12ff',light:'#ffffffff'}});
+    res.set('Content-Type','image/svg+xml; charset=utf-8');
+    res.set('Cache-Control','public, max-age=600');
+    res.send(examQrWithMark(svg));
+  }catch(e){console.error('Could not build the exam QR:',e.message);res.status(500).json({error:'Could not build the QR code'})}
 });
 
 // Everything the signed-in person has sat, with the grade for each one.

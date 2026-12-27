@@ -1358,6 +1358,7 @@ function examCard(e){
   '<div class="actions-row"><button class="btn primary" onclick="openExamSubmissions('+e.id+')">Submissions</button>'+
   '<button class="btn ghost" onclick="examEdit('+e.id+')">Edit</button>'+
   '<button class="btn ghost" onclick="copyExamCode(\''+esc(e.code||'')+'\')">Copy link</button>'+
+  '<button class="btn ghost" onclick="examQrModal(\''+esc(e.code||'')+'\')">QR</button>'+
   '<button class="btn ghost" onclick="openExamPublic(\''+esc(e.code||'')+'\')">Preview</button></div></article>';
 }
 function examsV(){
@@ -1882,6 +1883,23 @@ function copyExamCode(code){
 }
 
 function openExamSubmissions(id){ submissions(id); }
+
+// The examiner's QR: the same /e/<code> address the Copy link button copies, as
+// a code a student can scan off a screen or a printed sheet. The picture comes
+// from /api/public/exams/:code/qr.svg, which the server draws with the qrcode
+// package it already depends on, so the phone only loads an image.
+function examQrModal(code){
+  const ar=S.lang==='ar',c=String(code||'').toUpperCase();
+  const exam=(S.exams||[]).find(x=>String(x.code||'').toUpperCase()===c)||{};
+  const src=API+'/api/public/exams/'+encodeURIComponent(c)+'/qr.svg';
+  modal('<div class="modalhead"><div><span class="eyebrow">'+(ar?'امسح وادخل الامتحان':'SCAN TO JOIN')+'</span><h2>'+(ar?'كود QR للامتحان':'Exam QR code')+'</h2></div><button class="close" onclick="b4Close()">×</button></div>'
+   +'<div class="exam-qr">'
+   +'<div class="exam-qr-panel"><img class="exam-qr-img" src="'+src+'" alt="QR '+esc(c)+'" width="240" height="240"></div>'
+   +'<div class="exam-qr-meta"><b>'+esc(exam.title||'')+'</b><span class="exam-qr-code" dir="ltr">'+esc(c)+'</span>'
+   +'<p class="muted">'+(ar?'الطالب يفتح كاميرا الموبايل ويصوّر الكود، هيوصله صفحة الامتحان على طول، يكتب اسمه ويبدأ.':'The student points the phone camera at the code. It opens the exam page, they write their name and start.')+'</p></div>'
+   +'</div>'
+   +'<div class="actions-row"><button class="btn primary" onclick="copyExamCode(\''+esc(c)+'\')">'+(ar?'انسخ اللينك':'Copy link')+'</button></div>');
+}
 
 async function beginTakerExam(event,examId){
   if(event)event.preventDefault();

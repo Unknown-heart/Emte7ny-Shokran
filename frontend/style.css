@@ -4629,3 +4629,13 @@ header .search{display:none!important}
 .pair-qr{width:270px;height:270px;display:block;border-radius:14px;background:#fff;padding:10px}
 .pair-qr-spin{width:54px;height:54px;border-radius:50%;border:4px solid #7c3aed33;border-top-color:#7c3aed;animation:spin 900ms linear infinite}
 @media(max-width:520px){.pair-qr{width:220px;height:220px}}
+
+/* Examiner's exam QR: a scannable code for the /e/<code> link */
+.exam-qr{display:flex;flex-direction:column;align-items:center;text-align:center;gap:15px;margin:6px 0 16px}
+.exam-qr-panel{background:#fff;border-radius:20px;padding:12px;width:100%;max-width:264px;box-shadow:0 12px 30px rgba(0,0,0,.22)}
+.exam-qr-img{display:block;width:100%;height:auto;border-radius:10px}
+.exam-qr-meta{display:flex;flex-direction:column;align-items:center;gap:9px;max-width:340px}
+.exam-qr-meta b{font-size:16px;line-height:1.35}
+.exam-qr-meta p{margin:0;font-size:13px;line-height:1.55}
+.exam-qr-code{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:15px;letter-spacing:.16em;padding:7px 12px;border-radius:11px;background:#7c3aed14;color:var(--t)}
+@media(max-width:420px){.exam-qr-panel{max-width:230px;padding:10px}.exam-qr-meta b{font-size:15px}.exam-qr-code{font-size:14px}}
