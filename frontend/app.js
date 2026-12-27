@@ -2461,7 +2461,7 @@ function otpPanel(o){
   let boxes='';
   for(let i=0;i<4;i++){
     boxes+='<label class="otp-cell" style="--i:'+i+'"><input id="'+prefix+i+'" class="otp-box" inputmode="numeric" autocomplete="one-time-code" maxlength="1" pattern="[0-9]" aria-label="'+(ar?'رقم ':'Digit ')+(i+1)+'"'
-      +' oninput="otpInput(this,'+i+',\''+prefix+'\')" onkeydown="otpKey(event,'+i+',\''+prefix+'\')" onpaste="otpPaste(event,\''+prefix+'\')"></label>';
+      +' oninput="otpInput(this,'+i+',\''+prefix+'\')" onkeydown="otpKey(event,'+i+',\''+prefix+'\')"></label>';
   }
   return '<div class="otp-panel'+(window.OTP_ACCENT==='purple'?' is-purple':'')+(verified?' is-verified':'')+'" data-otp-panel="'+prefix+'">'
     +'<h2 class="otp-title">'+(verified?(ar?'تم التحقق':'Verified'):(ar?'اكتب الكود':'Enter your code'))+'</h2>'
@@ -2542,7 +2542,12 @@ function otpFill(prefix,code){
   otpAutoSubmit(prefix);
 }
 function otpInput(el,i,prefix){
-  el.value=(el.value||'').replace(/[^0-9]/g,'').slice(0,1);
+  const typed=(el.value||'').replace(/[^0-9]/g,'');
+  // A code can arrive as one value change rather than a paste event: several
+  // Android keyboards insert the clipboard this way. Spread it over the boxes
+  // instead of keeping the first digit and dropping the rest.
+  if(typed.length>1){otpFill(prefix,typed.slice(0,4));return}
+  el.value=typed.slice(0,1);
   el.classList.toggle('filled',Boolean(el.value));
   el.closest('.otp-cell')?.classList.toggle('filled',Boolean(el.value));
   otpClearError(prefix);
@@ -2594,12 +2599,41 @@ function otpKey(e,i,prefix){
   else if(e.key==='ArrowLeft'&&i>0)$('#'+prefix+(i-1))?.focus();
   else if(e.key==='ArrowRight'&&i<3)$('#'+prefix+(i+1))?.focus();
 }
+// Paste lands wherever the cursor is: on a box, on the panel around it, or with
+// nothing focused inside the form. All three go through here.
+function otpPrefixOf(node){
+  const panel=node&&node.closest?node.closest('[data-otp-panel]'):null;
+  return panel?(panel.dataset.otpPanel||''):'';
+}
+function otpPasteText(prefix,text){
+  const digits=String(text||'').replace(/[^0-9]/g,'').slice(0,4);
+  if(!prefix||!digits)return false;
+  otpFill(prefix,digits);
+  // Land on the last box the code filled, so a code shorter than four digits
+  // still has the next empty box in reach for typing.
+  const last=Math.min(digits.length,4)-1;
+  const nextEmpty=digits.length<4?digits.length:last;
+  $('#'+prefix+nextEmpty)?.focus();
+  return true;
+}
+function otpPasteAny(e){
+  const prefix=otpPrefixOf(e.target);
+  if(!prefix)return;
+  const text=(e.clipboardData||window.clipboardData)?.getData('text')||'';
+  if(otpPasteText(prefix,text))e.preventDefault();
+}
+function otpBeforeInput(e){
+  if(e.inputType!=='insertFromPaste'&&e.inputType!=='insertReplacementText')return;
+  const prefix=otpPrefixOf(e.target);
+  if(!prefix||e.data==null)return;
+  if(otpPasteText(prefix,e.data))e.preventDefault();
+}
+document.addEventListener('paste',otpPasteAny,true);
+document.addEventListener('beforeinput',otpBeforeInput,true);
+// Kept for anything that still calls it directly.
 function otpPaste(e,prefix){
-  const text=((e.clipboardData||window.clipboardData)?.getData('text')||'').replace(/[^0-9]/g,'').slice(0,4);
-  if(!text)return;
-  e.preventDefault();
-  otpFill(prefix,text);
-  $('#'+prefix+Math.min(text.length,3))?.focus();
+  const text=(e.clipboardData||window.clipboardData)?.getData('text')||'';
+  if(otpPasteText(prefix,text))e.preventDefault();
 }
 async function copyCode(code){
   const value=String(code||'');
