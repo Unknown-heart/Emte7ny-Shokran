@@ -935,13 +935,15 @@ async function accountState(userId) {
     username: u.username || null,
     displayName: u.display_name || '',
     email: u.email || null,
-    emailVerified: Number(u.email_verified) === 1,
+    // Google already proved an address for a linked account, so it counts as
+    // verified here and everywhere this state is read.
+    emailVerified: Number(u.email_verified) === 1 || Boolean(u.google_email),
     phone: u.phone || null,
     phoneVerified: Number(u.phone_verified) === 1,
     google: {
       linked: Boolean(u.google_email),
       email: u.google_email || null,
-      verified: Number(u.google_verified) === 1,
+      verified: Number(u.google_verified) === 1 || Boolean(u.google_email),
       linkedAt: u.google_linked_at || null
     },
     usernameChangedAt: u.username_changed_at || null,

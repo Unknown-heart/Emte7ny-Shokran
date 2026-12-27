@@ -211,8 +211,8 @@ export function verifyAccountEmail({ link, email, ar, name }) {
     heading: 'For Verify Your Account',
     greeting: (ar ? 'أهلاً ' : 'Hello ') + (who ? '<b style="color:' + T.title + '">' + esc(who) + '</b>' : '') + (ar ? '،' : ','),
     intro: (ar
-      ? 'اضغط على الزرار ده عشان نتأكد من حساب جوجل <b style="color:' + T.title + '">' + esc(email) + '</b> على ' + brandName(true) + '.'
-      : 'Tap the button below to verify your Google account <b style="color:' + T.title + '">' + esc(email) + '</b> on ' + brandName(false) + '.'),
+      ? 'اضغط على الزرار ده عشان نتأكد من إيميل <b style="color:' + T.title + '">' + esc(email) + '</b> على ' + brandName(true) + '.'
+      : 'Tap the button below to confirm <b style="color:' + T.title + '">' + esc(email) + '</b> on ' + brandName(false) + '.'),
     cta: { href: link, label: ar ? 'تأكيد الحساب' : 'Verify my account' },
     note: ar ? 'اللينك صالح لمدة 24 ساعة وممكن تستخدمه مرة واحدة بس.' : 'This link expires in 24 hours and can only be used once.',
     ignore: ar

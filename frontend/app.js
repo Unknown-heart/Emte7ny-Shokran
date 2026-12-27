@@ -794,7 +794,7 @@ function b4ReadRoute(pathname){
 }
 
 function go(v){
-  if(v==='settings'&&S.me)setTimeout(()=>loadAccount(false),0);
+  if(v==='settings'&&S.me)setTimeout(()=>loadAccount(true),0);
   const guestOk=['home','join','login','signup','reset','developers','settings'].includes(v);
   if(!S.me&&!guestOk){loginModal();return}
   if(S.view==='exam-run'&&v!=='exam-run'&&isExamCameraCaptureActive())return;
@@ -1569,6 +1569,9 @@ function accountSection(ar){
   const when=locked?accountWhenText(a.usernameNextChangeAt,ar):null;
   const phone=a.phone||'';
   const g=a.google||{};
+  // A linked Google account already proved an address with Google, so it counts
+  // as verified and never asks for the email link again.
+  const emailVerified=Boolean(a.emailVerified||g.linked);
   const badge=(label,tone)=>'<span class="acct-badge '+tone+'">'+label+'</span>';
   const googleRight=g.linked
     ?'<div class="acct-google"><div class="acct-google-mail" dir="ltr">'+esc(g.email||'')+'</div>'
@@ -1597,14 +1600,13 @@ function accountSection(ar){
       +'<div class="acct-control"><div class="acct-static" dir="ltr">'+esc(phone||'—')+'</div>'
       +(a.phoneVerified?badge(ar?'موثّق':'Verified','ok'):badge(ar?'غير موثّق':'Not Verified','warn'))+'</div></div>'
 
-    +(g.linked?''
-      :'<div class="acct-row"><div class="acct-label"><b>'+(ar?'الإيميل':'Email')+'</b>'
-        +'<small>'+(ar?'الإيميل اللي سجلت بيه':'The address you signed up with')+'</small></div>'
-        +'<div class="acct-control"><div class="acct-static" dir="ltr">'+esc(a.email||'—')+'</div>'
-        +(a.emailVerified
-          ?badge(ar?'موثّق':'Verified','ok')
-          :badge(ar?'غير موثّق':'Not Verified','warn')+(a.email?'<button class="btn ghost acct-mini" type="button" onclick="emailVerify(this)">'+(ar?'تأكيد':'Verify')+'</button>':''))
-        +'</div></div>')
+    +'<div class="acct-row"><div class="acct-label"><b>'+(ar?'الإيميل':'Email')+'</b>'
+      +'<small>'+(ar?'الإيميل اللي سجلت بيه':'The address you signed up with')+'</small></div>'
+      +'<div class="acct-control"><div class="acct-static" dir="ltr">'+esc(a.email||'—')+'</div>'
+      +(emailVerified
+        ?badge(ar?'موثّق':'Verified','ok')
+        :badge(ar?'غير موثّق':'Not Verified','warn')+(a.email?'<button class="btn ghost acct-mini" type="button" onclick="emailVerify(this)">'+(ar?'تأكيد':'Verify')+'</button>':''))
+      +'</div></div>'
 
     +'<div class="acct-row acct-row-google"><div class="acct-label"><b>'+(ar?'حساب جوجل':'Google account')+'</b>'
       +'<small>'+(ar?'اربط جوجل عشان تدخل بيه':'Link Google to sign in with it')+'</small></div>'
@@ -1618,6 +1620,14 @@ async function loadAccount(force){
   try{const d=await api('/api/account');S.account=d.account||null;render()}
   catch(e){console.error('account load failed',e.message)}
 }
+// Verifying the email happens in another tab (the link in the inbox), so the
+// Settings tab has to re-read the account when it comes back into view.
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&S.me&&String(S.view||'')==='settings')loadAccount(true);
+});
+window.addEventListener('focus',()=>{
+  if(S.me&&String(S.view||'')==='settings')loadAccount(true);
+});
 function accountMsg(text){toast(text)}
 async function saveUsername(btn){
   const el=$('#acctUsername');
@@ -3595,7 +3605,7 @@ async function loadAccounts(options={}){
       (accounts.length?accounts.map(a=>{
         const mail=a.email
           ?'<div class="acc-mail"><span dir="ltr">'+esc(a.email)+'</span>'
-            +(Number(a.email_verified)===1?badge(ar?'موثّق':'Verified','ok'):badge(ar?'غير موثّق':'Not Verified','warn'))+'</div>'
+            +(Number(a.email_verified)===1||Number(a.google_verified)===1||a.google_email?badge(ar?'موثّق':'Verified','ok'):badge(ar?'غير موثّق':'Not Verified','warn'))+'</div>'
           :'<div class="acc-mail"><span class="muted">'+(ar?'مفيش إيميل':'No email')+'</span></div>';
         return '<tr>'
           +'<td class="acc-main" data-label="'+esc(head)+'"><b>'+esc(a.display_name||a.username||'Unnamed')+'</b>'

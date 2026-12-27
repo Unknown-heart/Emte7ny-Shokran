@@ -116,6 +116,17 @@ export async function ensureSchema(pool) {
   );
   if (!hadSuggestions) done.push('suggestions');
 
+  // A linked Google account already proved an address with Google, so those
+  // accounts count as email-verified and never see the Verify prompt again.
+  try {
+    const [linked] = await pool.query(
+      "UPDATE users SET email_verified=1 WHERE google_email IS NOT NULL AND google_email<>'' AND email_verified<>1"
+    );
+    if (linked.affectedRows) done.push('users.email_verified from linked Google (' + linked.affectedRows + ')');
+  } catch (e) {
+    console.error('[schema] could not mark linked Google accounts verified:', e.message);
+  }
+
   if (done.length) console.log('[schema] applied:', done.join(', '));
   else console.log('[schema] already up to date');
   return done;
