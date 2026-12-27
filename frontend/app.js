@@ -2589,13 +2589,14 @@ function otpInput(el,i,prefix){
   otpClearError(prefix);
   if(el.value)otpLand(el);
   if(el.value&&i<3)$('#'+prefix+(i+1))?.focus();
-  if(otpValue(prefix).length===4)$('#'+prefix+3)?.blur();
-  otpAutoSubmit(prefix);
+  const code=otpValue(prefix);
+  if(code.length===4){$('#'+prefix+3)?.blur();otpAutoSubmit(prefix,code)}
 }
 // The fourth digit sends the code by itself: the screen has no submit button,
 // exactly like the reference. The existing form handler still does the work.
-function otpAutoSubmit(prefix){
-  if(otpValue(prefix).length!==4)return;
+function otpAutoSubmit(prefix,known){
+  const value=known||otpValue(prefix);
+  if(value.length!==4)return;
   otpGather(prefix);
   const form=document.querySelector('[data-otp-panel="'+prefix+'"]')?.closest('form');
   if(!form||form.dataset.otpBusy==='1')return;
@@ -2626,9 +2627,9 @@ function otpSetError(prefix,message){
 }
 function otpClearError(prefix){
   const wrap=$('#'+prefix+'0')?.closest('.otp');
-  if(wrap)wrap.classList.remove('error');
+  if(wrap&&wrap.classList.contains('error'))wrap.classList.remove('error');
   const msg=$('#'+prefix+'Msg');
-  if(msg){msg.textContent='';msg.classList.remove('show')}
+  if(msg&&msg.classList.contains('show')){msg.textContent='';msg.classList.remove('show')}
 }
 function otpKey(e,i,prefix){
   const el=$('#'+prefix+i);

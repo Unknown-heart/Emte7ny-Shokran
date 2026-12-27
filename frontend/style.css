@@ -5072,3 +5072,11 @@ header .search{display:none!important}
    so the numbers and the separators keep their order on the Arabic page. */
 .exam-meta{unicode-bidi:isolate;text-align:start}
 .ar .exam-meta{text-align:right}
+
+/* On a phone the code screen sits over a moving canvas, and a blurred scrim makes
+   the browser re-blur that canvas on every frame while someone types. A flat scrim
+   looks the same and costs nothing per frame. */
+@media (max-width:520px){
+  #back,.modal,.otp-shell,.otp-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  #back{background:#08040bd9}
+}
