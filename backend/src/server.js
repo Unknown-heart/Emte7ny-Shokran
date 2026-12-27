@@ -356,7 +356,15 @@ async function ensureBaseSchema() {
 
 async function ensurePermissionSchema() {
   await q("CREATE TABLE IF NOT EXISTS whatsapp_auth(id VARCHAR(120) PRIMARY KEY,value LONGTEXT NOT NULL,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-  await q("CREATE TABLE IF NOT EXISTS phone_verifications(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,phone VARCHAR(32) NOT NULL,purpose ENUM('SIGNUP','RESET') NOT NULL,code_hash VARCHAR(255) NOT NULL,attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,consumed_at DATETIME NULL,expires_at DATETIME NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,INDEX idx_phone_purpose(phone,purpose,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  await q("CREATE TABLE IF NOT EXISTS phone_verifications(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,phone VARCHAR(32) NOT NULL,purpose ENUM('SIGNUP','RESET') NOT NULL,code_hash VARCHAR(255) NOT NULL,attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,consumed_at DATETIME NULL,verified_at DATETIME NULL,expires_at DATETIME NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,INDEX idx_phone_purpose(phone,purpose,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  // A code that was checked on the code screen records that here, so the step
+  // that finishes the job does not have to read the code a second time.
+  for (const table of ['phone_verifications','email_verifications']) {
+    const [tbl] = await q("SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? LIMIT 1", [table]);
+    if (!tbl.length) continue;
+    const [has] = await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME='verified_at' LIMIT 1", [table]);
+    if (!has.length) await q('ALTER TABLE ' + table + ' ADD COLUMN verified_at DATETIME NULL');
+  }
   for (const [column, definition] of [['username','VARCHAR(32) NULL UNIQUE'],['phone_verified','TINYINT(1) NOT NULL DEFAULT 0']]) {
     const [exists] = await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND COLUMN_NAME=? LIMIT 1", [column]);
     if (!exists.length) await q('ALTER TABLE users ADD COLUMN ' + column + ' ' + definition);
@@ -680,6 +688,30 @@ async function checkCode(phone, purpose, code) {
 async function burnCode(id) {
   await q('UPDATE phone_verifications SET consumed_at=NOW() WHERE id=?', [id]);
 }
+// Once a code has been checked on the code screen, the number counts as verified
+// for the rest of the form. The code's own 10-minute life only decides whether it
+// can be checked, never whether the person may finish what they already proved.
+const VERIFIED_GRACE_MINUTES = 60;
+async function markCodeVerified(id) {
+  await q('UPDATE phone_verifications SET verified_at=NOW() WHERE id=? AND verified_at IS NULL', [id]);
+}
+async function verifiedCode(phone, purpose) {
+  const [rows] = await q(
+    'SELECT id FROM phone_verifications WHERE phone=? AND purpose=? AND verified_at IS NOT NULL AND consumed_at IS NULL AND verified_at >= DATE_SUB(NOW(), INTERVAL ? MINUTE) ORDER BY id DESC LIMIT 1',
+    [phone, purpose, VERIFIED_GRACE_MINUTES]
+  );
+  return rows[0] ? { ok: true, id: rows[0].id } : null;
+}
+async function markEmailCodeVerified(id) {
+  await q('UPDATE email_verifications SET verified_at=NOW() WHERE id=? AND verified_at IS NULL', [id]);
+}
+async function verifiedEmailCode(userId, purpose) {
+  const [rows] = await q(
+    'SELECT id FROM email_verifications WHERE user_id=? AND purpose=? AND verified_at IS NOT NULL AND consumed_at IS NULL AND verified_at >= DATE_SUB(NOW(), INTERVAL ? MINUTE) ORDER BY id DESC LIMIT 1',
+    [userId, purpose, VERIFIED_GRACE_MINUTES]
+  );
+  return rows[0] ? { ok: true, id: rows[0].id } : null;
+}
 function codePayload(code) {
   const body = { ok: true, expiresInMinutes: CODE_TTL_MINUTES };
   if (echoCodes()) body.devCode = code;
@@ -710,6 +742,7 @@ app.post('/api/auth/signup/check-code', async (req, res) => {
   try {
     const checked = await checkCode(phone, 'SIGNUP', req.body?.code);
     if (!checked.ok) return res.status(400).json({ error: checked.error });
+    await markCodeVerified(checked.id);
     res.json({ ok: true });
   } catch (e) {
     console.error('Code check failed:', e.message);
@@ -730,7 +763,9 @@ app.post('/api/auth/signup/verify', async (req, res) => {
   if (pwProblem) return res.status(400).json({ error: pwProblem });
   if (email && !EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address or leave it empty' });
   try {
-    const verified = await checkCode(phone, 'SIGNUP', req.body?.code);
+    const [already] = await q('SELECT id FROM users WHERE phone=? LIMIT 1', [phone]);
+    if (already[0]) return res.status(409).json({ error: 'That number already has an account. Sign in instead.' });
+    const verified = (await verifiedCode(phone, 'SIGNUP')) || (await checkCode(phone, 'SIGNUP', req.body?.code));
     if (!verified.ok) return res.status(400).json({ error: verified.error });
     const [clash] = await q(
       'SELECT id FROM users WHERE LOWER(username)=LOWER(?) OR (email IS NOT NULL AND email=?) OR phone=? LIMIT 1',
@@ -817,6 +852,7 @@ app.post('/api/auth/password/check-code', async (req, res) => {
     if (!byMail && !user.phone) return res.status(400).json({ error: 'That account has no WhatsApp number saved' });
     const checked = byMail ? await checkEmailCode(user.id, 'RESET', req.body?.code) : await checkCode(user.phone, 'RESET', req.body?.code);
     if (!checked.ok) return res.status(400).json({ error: checked.error });
+    if (byMail) await markEmailCodeVerified(checked.id); else await markCodeVerified(checked.id);
     res.json({ ok: true });
   } catch (e) {
     console.error('Reset code check failed:', e.message);
@@ -839,7 +875,9 @@ app.post('/api/auth/password/reset', async (req, res) => {
     const byMail = String(req.body?.channel || '') === 'email';
     if (byMail && !user.email) return res.status(400).json({ error: 'That account has no email saved' });
     if (!byMail && !user.phone) return res.status(400).json({ error: 'That account has no WhatsApp number saved' });
-    const verified = byMail ? await checkEmailCode(user.id, 'RESET', req.body?.code) : await checkCode(user.phone, 'RESET', req.body?.code);
+    const verified = byMail
+      ? ((await verifiedEmailCode(user.id, 'RESET')) || (await checkEmailCode(user.id, 'RESET', req.body?.code)))
+      : ((await verifiedCode(user.phone, 'RESET')) || (await checkCode(user.phone, 'RESET', req.body?.code)));
     if (!verified.ok) return res.status(400).json({ error: verified.error });
     if (byMail) await q('UPDATE email_verifications SET consumed_at=NOW() WHERE id=?', [verified.id]);
     else await burnCode(verified.id);

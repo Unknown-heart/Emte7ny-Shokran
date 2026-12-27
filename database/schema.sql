@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS phone_verifications(
  code_hash VARCHAR(255) NOT NULL,
  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
  consumed_at DATETIME NULL,
+ verified_at DATETIME NULL,
  expires_at DATETIME NOT NULL,
  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
  INDEX idx_phone_purpose(phone,purpose,created_at)
@@ -49,6 +50,7 @@ CREATE TABLE IF NOT EXISTS email_verifications(
  token_hash VARCHAR(64) NULL,
  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
  consumed_at DATETIME NULL,
+ verified_at DATETIME NULL,
  expires_at DATETIME NOT NULL,
  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
  INDEX idx_email_purpose(email,purpose,created_at),
