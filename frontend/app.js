@@ -2595,9 +2595,37 @@ function otpClearError(prefix){
   if(msg){msg.textContent='';msg.classList.remove('show')}
 }
 function otpKey(e,i,prefix){
-  if(e.key==='Backspace'&&!e.target.value&&i>0){e.preventDefault();$('#'+prefix+(i-1))?.focus()}
-  else if(e.key==='ArrowLeft'&&i>0)$('#'+prefix+(i-1))?.focus();
+  const el=$('#'+prefix+i);
+  if(e.key==='Backspace'){
+    // Stepping back used to leave the caret in a box that still held a digit.
+    // A one-character box is then full, so the next key typed went nowhere and
+    // the box had to be tapped first. Clear the box the caret lands in instead.
+    const caretAtStart=el&&el.selectionStart===0&&el.selectionEnd===0;
+    if(i>0&&(!el||!el.value||caretAtStart)){
+      e.preventDefault();
+      const prev=$('#'+prefix+(i-1));
+      if(prev){
+        prev.value='';
+        prev.classList.remove('filled');
+        prev.closest('.otp-cell')?.classList.remove('filled');
+        otpClearError(prefix);
+        otpUngather(prefix);
+        prev.focus();
+      }
+    }
+    return;
+  }
+  if(e.key==='ArrowLeft'&&i>0)$('#'+prefix+(i-1))?.focus();
   else if(e.key==='ArrowRight'&&i<3)$('#'+prefix+(i+1))?.focus();
+  // A digit typed into a box that already holds one replaces it, so a tap into a
+  // filled box does not swallow the key either.
+  else if(/^[0-9]$/.test(e.key)&&el&&el.value){
+    el.value='';
+    el.classList.remove('filled');
+    el.closest('.otp-cell')?.classList.remove('filled');
+    otpClearError(prefix);
+    otpUngather(prefix);
+  }
 }
 // Paste lands wherever the cursor is: on a box, on the panel around it, or with
 // nothing focused inside the form. All three go through here.
