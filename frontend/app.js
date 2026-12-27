@@ -3113,7 +3113,7 @@ function passwordModal(){modal('<div class="modalhead"><h2>Change password</h2><
 async function changePassword(e){e.preventDefault();try{await api('/api/auth/password',{method:'POST',body:JSON.stringify({currentPassword:$('#oldPw').value,newPassword:$('#newPw').value})});close();toast('Password changed ✓')}catch(x){toast(x.message)}}
 
 
-async function logout(){await api('/api/auth/logout',{method:'POST'}).catch(()=>{});if(window.realtimeStream){window.realtimeStream.close();window.realtimeStream=null}if(window.teacherRealtimeStream){window.teacherRealtimeStream.close();window.teacherRealtimeStream=null}if(window.globalRealtimeStream){window.globalRealtimeStream.close();window.globalRealtimeStream=null}clearInterval(window.liveFallbackTimer);S.me=null;S.offlineMode=false;try{localStorage.removeItem('b4OfflineUser')}catch{}clearInterval(window.profileSyncTimer);S.view='students';await loadData();render();toast('Logged out')}
+async function logout(){await api('/api/auth/logout',{method:'POST'}).catch(()=>{});if(window.realtimeStream){window.realtimeStream.close();window.realtimeStream=null}if(window.teacherRealtimeStream){window.teacherRealtimeStream.close();window.teacherRealtimeStream=null}if(window.globalRealtimeStream){window.globalRealtimeStream.close();window.globalRealtimeStream=null}clearInterval(window.liveFallbackTimer);S.me=null;S.offlineMode=false;try{localStorage.removeItem('b4OfflineUser')}catch{}clearInterval(window.profileSyncTimer);S.view='home';try{history.replaceState({},'','/')}catch(e){}await loadData();render();window.scrollTo(0,0);toast('Logged out')}
 
 
 
