@@ -5108,12 +5108,13 @@ let snowRaf=0,snowCanvas=null,snowCtx=null,snowFlakes=[],snowLast=0,snowDpr=1,sn
 // offscreen canvas, so a frame costs one stamped image per flake instead of
 // six strokes, and the drift is exactly what it was.
 function snowSprite(color,variant,radius,rot){
-  const pad=radius*1.42;
-  const ss=Math.ceil(pad*2*2);            // built at 2x so it stays crisp when turned
+  const pad=radius*1.08;
+  const scale=snowDpr>1?2:1;              // match the screen so a stamp is never resampled
+  const ss=Math.ceil(pad*2*scale);
   const c=document.createElement('canvas');
   c.width=ss;c.height=ss;
   const g=c.getContext('2d');
-  g.setTransform(2,0,0,2,0,0);
+  g.setTransform(scale,0,0,scale,0,0);
   g.translate(pad,pad);
   g.rotate(rot);
   g.strokeStyle=color;g.fillStyle=color;
