@@ -5107,7 +5107,7 @@ let snowRaf=0,snowCanvas=null,snowCtx=null,snowFlakes=[],snowLast=0,snowDpr=1,sn
 // two of the three variants. Each size and shape is drawn once into a small
 // offscreen canvas, so a frame costs one stamped image per flake instead of
 // six strokes, and the drift is exactly what it was.
-function snowSprite(color,variant,radius){
+function snowSprite(color,variant,radius,rot){
   const pad=radius*1.42;
   const ss=Math.ceil(pad*2*2);            // built at 2x so it stays crisp when turned
   const c=document.createElement('canvas');
@@ -5115,6 +5115,7 @@ function snowSprite(color,variant,radius){
   const g=c.getContext('2d');
   g.setTransform(2,0,0,2,0,0);
   g.translate(pad,pad);
+  g.rotate(rot);
   g.strokeStyle=color;g.fillStyle=color;
   g.lineCap='round';g.lineJoin='round';
   g.lineWidth=Math.max(0.7,radius*0.19);
@@ -5151,11 +5152,18 @@ function snowSprite(color,variant,radius){
   return {c,pad};
 }
 function snowSpritesBuild(){
+  // A crystal is six-fold symmetric, so turning it in the loop would be work for
+  // nothing. Six baked orientations per shape give the variety and cost a frame
+  // no more than one stamped image.
   snowSprites=[];
   for(let v=0;v<3;v++){
-    const row=[];
-    for(let r=2.6;r<=5.61;r+=0.75)row.push(snowSprite(snowColor,v,r));
-    snowSprites.push(row);
+    const bySize=[];
+    for(let r=2.6;r<=5.61;r+=0.75){
+      const turns=[];
+      for(let k=0;k<6;k++)turns.push(snowSprite(snowColor,v,r,k*Math.PI/18));
+      bySize.push(turns);
+    }
+    snowSprites.push(bySize);
   }
 }
 function winterOn(){
@@ -5209,11 +5217,10 @@ function snowResize(){
       y:Math.random()*h,
       v:Math.floor(Math.random()*3),
       s:Math.floor(Math.random()*5),
+      k:Math.floor(Math.random()*6),
       vy:0.25+Math.random()*0.75,
       drift:0.25+Math.random()*0.7,
       phase:Math.random()*Math.PI*2,
-      rot:Math.random()*Math.PI*2,
-      spin:(Math.random()-0.5)*0.012,
       alpha:0.5+Math.random()*0.45
     }));
   }
@@ -5233,17 +5240,12 @@ function snowDraw(dt){
     f.y+=f.vy*step;
     f.phase+=0.012*step;
     f.x+=Math.sin(f.phase)*f.drift*step;
-    f.rot+=f.spin*step;
     if(f.y>h+12){f.y=-12;f.x=Math.random()*w}
     if(f.x<-12)f.x=w+12;else if(f.x>w+12)f.x=-12;
-    const sp=snowSprites[f.v]&&snowSprites[f.v][f.s];
+    const sp=snowSprites[f.v]&&snowSprites[f.v][f.s]&&snowSprites[f.v][f.s][f.k];
     if(!sp)continue;
     snowCtx.globalAlpha=f.alpha;
-    snowCtx.save();
-    snowCtx.translate(f.x,f.y);
-    snowCtx.rotate(f.rot);
-    snowCtx.drawImage(sp.c,-sp.pad,-sp.pad,sp.pad*2,sp.pad*2);
-    snowCtx.restore();
+    snowCtx.drawImage(sp.c,f.x-sp.pad,f.y-sp.pad,sp.pad*2,sp.pad*2);
   }
   snowCtx.globalAlpha=1;
 }
