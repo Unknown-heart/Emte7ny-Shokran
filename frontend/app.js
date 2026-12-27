@@ -817,6 +817,7 @@ function buildNav(){
   if(!S.me){
     a+='<button data-v="reportBug" class="'+(S.view==='reportBug'?'active':'')+'">⚑ <span>'+(ar?'الإبلاغ عن مشكلة':'Report bug')+'</span></button>';
     a+='<button data-v="suggestions" class="'+(S.view==='suggestions'?'active':'')+'">＋ <span>'+(ar?'اقتراحات':'Suggestions')+'</span></button>';
+    a+='<button data-v="developers" class="'+(S.view==='developers'?'active':'')+'">⌘ <span>'+(ar?'المطورون':'Developers')+'</span></button>';
     return a;
   }
   const isTaker=String(S.me.role||'')==='TAKER';
