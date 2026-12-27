@@ -5377,7 +5377,7 @@ function snowResize(){
   snowCtx.setTransform(snowDpr,0,0,snowDpr,0,0);
   snowColor=getComputedStyle(document.body).getPropertyValue('--snow').trim()||'#ffffff';
   snowSpritesBuild();
-  const count=w<520?46:88;
+  const count=w<520?30:56;
   if(snowFlakes.length!==count){
     snowFlakes=Array.from({length:count},()=>({
       x:Math.random()*w,
