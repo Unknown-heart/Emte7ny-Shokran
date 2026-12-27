@@ -1441,7 +1441,7 @@ function examCard(e){
   const share=location.origin+'/e/'+encodeURIComponent(e.code||'');
   return '<article class="card exam-card" data-live-id="'+esc(e.id)+'"><div class="head"><span class="badge">'+esc(e.status)+'</span><span class="muted">'+esc(e.code||'')+'</span></div><h3>'+esc(e.title)+'</h3><p class="muted">'+esc(e.description||'')+'</p>'+
   '<div class="meter"><span>Exam time</span><b class="countdown '+tm.tone+'" data-exam-id="'+e.id+'">'+tm.label+'</b></div>'+
-  '<p class="muted">'+Number(e.question_count||0)+' questions · '+Number(e.attempt_count||0)+' started · '+Number(e.submitted_count||0)+' submitted</p>'+
+  '<p class="muted exam-meta" dir="ltr">'+Number(e.question_count||0)+' questions · '+Number(e.attempt_count||0)+' started · '+Number(e.submitted_count||0)+' submitted</p>'+
   '<div class="actions-row"><button class="btn primary" onclick="openExamSubmissions('+e.id+')">Submissions</button>'+
   '<button class="btn ghost" onclick="examEdit('+e.id+')">Edit</button>'+
   '<button class="btn ghost" onclick="copyExamCode(\''+esc(e.code||'')+'\')">Copy link</button>'+
