@@ -2127,17 +2127,71 @@ function otpPanel(o){
   const ar=S.lang==='ar',prefix=o.prefix,verified=!!o.verified;
   let boxes='';
   for(let i=0;i<4;i++){
-    boxes+='<input id="'+prefix+i+'" class="otp-box" inputmode="numeric" autocomplete="one-time-code" maxlength="1" pattern="[0-9]" aria-label="'+(ar?'رقم ':'Digit ')+(i+1)+'"'
-      +' oninput="otpInput(this,'+i+',\''+prefix+'\')" onkeydown="otpKey(event,'+i+',\''+prefix+'\')" onpaste="otpPaste(event,\''+prefix+'\')">';
+    boxes+='<label class="otp-cell" style="--i:'+i+'"><input id="'+prefix+i+'" class="otp-box" inputmode="numeric" autocomplete="one-time-code" maxlength="1" pattern="[0-9]" aria-label="'+(ar?'رقم ':'Digit ')+(i+1)+'"'
+      +' oninput="otpInput(this,'+i+',\''+prefix+'\')" onkeydown="otpKey(event,'+i+',\''+prefix+'\')" onpaste="otpPaste(event,\''+prefix+'\')"></label>';
   }
   return '<div class="otp-panel'+(window.OTP_ACCENT==='purple'?' is-purple':'')+(verified?' is-verified':'')+'" data-otp-panel="'+prefix+'">'
     +'<h2 class="otp-title">'+(verified?(ar?'تم التحقق':'Verified'):(ar?'اكتب الكود':'Enter your code'))+'</h2>'
     +'<p class="otp-sub">'+(verified?(ar?'بنجهز جلستك…':'Setting up your session...'):(ar?'بعتنا كود من 4 أرقام على ':'We texted a 4-digit code to ')+'<b dir="ltr">'+esc(otpMask(o.phone))+'</b>')+'</p>'
-    +'<div class="otp-stage"><div class="otp" dir="ltr">'+boxes+'</div><div class="otp-verified" aria-hidden="true">'+icon('check')+'</div></div>'
+    +'<div class="otp-stage"><div class="otp" dir="ltr">'+boxes+'</div>'
+    +'<div class="otp-seal" aria-hidden="true">'
+    +'<svg class="otp-ring" viewBox="0 0 100 100"><rect x="3" y="3" width="94" height="94" rx="26" pathLength="1"/></svg>'
+    +'<svg class="otp-spark" viewBox="0 0 100 100"><rect x="3" y="3" width="94" height="94" rx="26" pathLength="1"/></svg>'
+    +'<span class="otp-check">'+icon('check')+'</span>'
+    +'</div></div>'
     +'<div class="otp-msg" id="'+prefix+'Msg" role="status" aria-live="polite"></div>'
     +(verified?'':'<p class="otp-resend">'+(ar?'ماجالكش كود؟ ':'Didn\'t get a code? ')+'<button type="button" class="otp-link" onclick="'+o.resend+'">'+(ar?'ابعت تاني':'Resend')+'</button></p>')
     +(verified?'':(o.extra||''))
     +'</div>';
+}
+// A digit lands: the box springs up from small and a bloom flares under it.
+function otpLand(el){
+  const cell=el&&el.closest('.otp-cell');
+  if(!cell)return;
+  cell.classList.remove('land');void cell.offsetWidth;cell.classList.add('land');
+  el.classList.remove('land');void el.offsetWidth;el.classList.add('land');
+  setTimeout(()=>{cell.classList.remove('land');el.classList.remove('land')},700);
+}
+// The gather: the four boxes travel to the middle of the row and rotate around a
+// pivot three heights below themselves, so one rotation both closes the gap and
+// swings them into a hand of cards. Staggered 45ms, 560ms each.
+function otpGather(prefix){
+  const panel=document.querySelector('[data-otp-panel="'+prefix+'"]');
+  const row=panel&&panel.querySelector('.otp');
+  if(!row||row.dataset.gathered==='1')return;
+  const cells=[...row.querySelectorAll('.otp-cell')];
+  if(cells.length!==4)return;
+  const rr=row.getBoundingClientRect();
+  const cx=rr.left+rr.width/2;
+  const rot=[-17,-6,6,17];
+  cells.forEach((cell,i)=>{
+    const r=cell.getBoundingClientRect();
+    cell.style.setProperty('--dx',Math.round(cx-(r.left+r.width/2))+'px');
+    cell.style.setProperty('--rot',rot[i]+'deg');
+    cell.style.setProperty('--d',(i*45)+'ms');
+    cell.classList.add('gather');
+  });
+  row.dataset.gathered='1';
+  panel.classList.add('is-sealing');
+  const title=panel.querySelector('.otp-title'),sub=panel.querySelector('.otp-sub');
+  const ar=S.lang==='ar';
+  if(title){title.dataset.idle=title.textContent;title.textContent=ar?'بنتحقق من الكود':'Checking your code';title.classList.add('swap')}
+  if(sub){sub.dataset.idle=sub.innerHTML;sub.innerHTML=ar?'لحظة واحدة — بنأكد الكود.':'One moment \u2014 we\u2019re confirming it.';sub.classList.add('swap')}
+}
+// A refused code puts the row back the way it was.
+function otpUngather(prefix){
+  const panel=document.querySelector('[data-otp-panel="'+prefix+'"]');
+  const row=panel&&panel.querySelector('.otp');
+  if(!panel||!row)return;
+  [...row.querySelectorAll('.otp-cell')].forEach(cell=>{
+    cell.classList.remove('gather');
+    cell.style.removeProperty('--dx');cell.style.removeProperty('--rot');cell.style.removeProperty('--d');
+  });
+  row.dataset.gathered='';
+  panel.classList.remove('is-sealing');
+  const title=panel.querySelector('.otp-title'),sub=panel.querySelector('.otp-sub');
+  if(title&&title.dataset.idle){title.textContent=title.dataset.idle;title.classList.remove('swap')}
+  if(sub&&sub.dataset.idle){sub.innerHTML=sub.dataset.idle;sub.classList.remove('swap')}
 }
 function otpValue(prefix){
   let v='';
@@ -2146,14 +2200,20 @@ function otpValue(prefix){
 }
 function otpFill(prefix,code){
   const digits=String(code||'').replace(/[^0-9]/g,'');
-  for(let i=0;i<4;i++){const el=$('#'+prefix+i);if(el){el.value=digits[i]||'';el.classList.toggle('filled',Boolean(el.value))}}
+  for(let i=0;i<4;i++){
+    const el=$('#'+prefix+i);
+    if(el){el.value=digits[i]||'';el.classList.toggle('filled',Boolean(el.value));el.closest('.otp-cell')?.classList.toggle('filled',Boolean(el.value))}
+  }
+  if(digits.length<4)otpUngather(prefix);
   otpClearError(prefix);
   otpAutoSubmit(prefix);
 }
 function otpInput(el,i,prefix){
   el.value=(el.value||'').replace(/[^0-9]/g,'').slice(0,1);
   el.classList.toggle('filled',Boolean(el.value));
+  el.closest('.otp-cell')?.classList.toggle('filled',Boolean(el.value));
   otpClearError(prefix);
+  if(el.value)otpLand(el);
   if(el.value&&i<3)$('#'+prefix+(i+1))?.focus();
   if(otpValue(prefix).length===4)$('#'+prefix+3)?.blur();
   otpAutoSubmit(prefix);
@@ -2162,6 +2222,7 @@ function otpInput(el,i,prefix){
 // exactly like the reference. The existing form handler still does the work.
 function otpAutoSubmit(prefix){
   if(otpValue(prefix).length!==4)return;
+  otpGather(prefix);
   const form=document.querySelector('[data-otp-panel="'+prefix+'"]')?.closest('form');
   if(!form||form.dataset.otpBusy==='1')return;
   if(form.requestSubmit)form.requestSubmit();
@@ -2176,6 +2237,7 @@ function otpBusy(prefix,on){
 // A code the server refused: red ring, a shake, and empty boxes so the next
 // digit starts a fresh code instead of editing a rejected one.
 function otpReject(prefix,message){
+  otpUngather(prefix);
   otpFill(prefix,'');
   otpSetError(prefix,message||(S.lang==='ar'?'الكود ده مش صح':'That code is not correct'));
   const stage=document.querySelector('[data-otp-panel="'+prefix+'"] .otp-stage');
