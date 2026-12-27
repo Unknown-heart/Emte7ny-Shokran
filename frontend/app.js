@@ -750,6 +750,55 @@ document.addEventListener('submit',e=>{
   if(!$('#modal')?.contains(e.target))return;
   e.target.dataset.b4Submitted='1';
 });
+// While a modal is open it owns the page: everything behind it is inert, so no
+// click, tap, scroll or Tab reaches the app, and Tab stays inside the dialog
+// until it closes.
+let modalReturnFocus=null;
+const MODAL_FOCUSABLE='a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+function modalFocusables(){
+  const box=$('#modal');
+  if(!box)return [];
+  return [...box.querySelectorAll(MODAL_FOCUSABLE)]
+    .filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
+}
+function modalLock(on){
+  const open=Boolean(on);
+  if(open===document.body.classList.contains('b4-modal-open'))return;
+  document.body.classList.toggle('b4-modal-open',open);
+  for(const el of document.body.children){
+    if(el.id==='back'||el.tagName==='SCRIPT'||el.tagName==='STYLE')continue;
+    if(open)el.setAttribute('inert','');
+    else el.removeAttribute('inert');
+  }
+  const box=$('#modal');
+  if(box){box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('tabindex','-1')}
+  if(open){
+    modalReturnFocus=document.activeElement;
+    setTimeout(()=>{const f=modalFocusables()[0];if(f)f.focus();else box?.focus()},60);
+  }else{
+    if(modalReturnFocus&&document.contains(modalReturnFocus)){try{modalReturnFocus.focus()}catch(e){}}
+    modalReturnFocus=null;
+  }
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Tab')return;
+  if(!$('#back')?.classList.contains('show'))return;
+  const list=modalFocusables();
+  const box=$('#modal');
+  if(!list.length){e.preventDefault();box?.focus();return}
+  const first=list[0],last=list[list.length-1];
+  const active=document.activeElement;
+  if(!box?.contains(active)){e.preventDefault();first.focus();return}
+  if(e.shiftKey&&active===first){e.preventDefault();last.focus()}
+  else if(!e.shiftKey&&active===last){e.preventDefault();first.focus()}
+},true);
+const modalBackWatch=()=>{
+  const back=$('#back');
+  if(!back)return;
+  new MutationObserver(()=>modalLock(back.classList.contains('show')))
+    .observe(back,{attributes:true,attributeFilter:['class']});
+};
+modalBackWatch();
 const modal=h=>{
   if($('#back')?.classList.contains('show'))captureModalDraft();
   else history.pushState({...history.state,b4View:S.view,b4Modal:true},'',location.href);

@@ -5080,3 +5080,6 @@ header .search{display:none!important}
   #back,.modal,.otp-shell,.otp-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   #back{background:#08040bd9}
 }
+
+/* A modal owns the page: the page behind it does not scroll. */
+body.b4-modal-open{overflow:hidden}
