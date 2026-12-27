@@ -2482,6 +2482,9 @@ function otpBareShell(){
 }
 function otpPanel(o){
   const ar=S.lang==='ar',prefix=o.prefix,verified=!!o.verified;
+  // The code can go out on WhatsApp or by email, and the panel has to say which
+  // one it actually used.
+  const byMail=o.channel==='email';
   let boxes='';
   for(let i=0;i<4;i++){
     boxes+='<label class="otp-cell" style="--i:'+i+'"><input id="'+prefix+i+'" class="otp-box" inputmode="numeric" autocomplete="one-time-code" maxlength="1" pattern="[0-9]" aria-label="'+(ar?'رقم ':'Digit ')+(i+1)+'"'
@@ -2489,7 +2492,10 @@ function otpPanel(o){
   }
   return '<div class="otp-panel'+(window.OTP_ACCENT==='purple'?' is-purple':'')+(verified?' is-verified':'')+'" data-otp-panel="'+prefix+'">'
     +'<h2 class="otp-title">'+(verified?(ar?'تم التحقق':'Verified'):(ar?'اكتب الكود':'Enter your code'))+'</h2>'
-    +'<p class="otp-sub">'+(verified?(ar?'بنجهز جلستك…':'Setting up your session...'):(ar?'بعتنا كود من 4 أرقام على ':'We texted a 4-digit code to ')+'<b dir="ltr">'+esc(otpMask(o.phone))+'</b>')+'</p>'
+    +'<p class="otp-sub">'+(verified?(ar?'بنجهز جلستك…':'Setting up your session...')
+      :(byMail
+        ?(ar?'بعتنا كود من 4 أرقام على إيميلك ':'We emailed a 4-digit code to ')+'<b dir="ltr">'+esc(o.email||'')+'</b>'
+        :(ar?'بعتنا كود من 4 أرقام على ':'We texted a 4-digit code to ')+'<b dir="ltr">'+esc(otpMask(o.phone))+'</b>'))+'</p>'
     +'<div class="otp-stage"><div class="otp" dir="ltr">'+boxes+'</div>'
     +'<div class="otp-seal" aria-hidden="true">'
     +'<svg class="otp-ring" viewBox="0 0 100 100"><rect x="3" y="3" width="94" height="94" rx="26" pathLength="1"/></svg>'
@@ -2966,9 +2972,9 @@ function resetV(){
   }else if(step===2){
     const ar=S.lang==='ar';
     body='<form class="otp-form" onsubmit="resetCheckCode(event)">'
-      +otpPanel({prefix:'rs',phone:st.phoneHint,verified:st.verified,resend:'resetResend()',
+      +otpPanel({prefix:'rs',phone:st.phoneHint,email:st.emailHint,channel:st.channel,verified:st.verified,resend:'resetResend()',
         extra:(st.devCode?'<div class="code-hint"><span>Dev code: <b dir="ltr">'+esc(st.devCode)+'</b></span><button class="otp-link" type="button" onclick="copyCode(\''+esc(st.devCode)+'\')">Copy</button></div>':'')
-          +'<div class="otp-under"><button type="button" class="otp-link otp-link-quiet" onclick="resetBack()">'+(ar?'غيّر الرقم':'Change number')+'</button></div>'})
+          +'<div class="otp-under"><button type="button" class="otp-link otp-link-quiet" onclick="resetBack()">'+(st.channel==='email'?(ar?'غيّر الإيميل':'Change email'):(ar?'غيّر الرقم':'Change number'))+'</button></div>'})
       +'<button type="submit" class="otp-submit-sr" tabindex="-1" aria-hidden="true">'+(ar?'تحقق':'Verify')+'</button>'
       +'</form>';
   }else{
@@ -3042,7 +3048,7 @@ async function resetCheckCode(e){
   if(st.busy)return;
   st.busy=true; otpBusy('rs',true);
   try{
-    await api('/api/auth/password/check-code',{method:'POST',body:JSON.stringify({login:st.login,code})});
+    await api('/api/auth/password/check-code',{method:'POST',body:JSON.stringify({login:st.login,code,channel:st.channel||'whatsapp'})});
     otpClearError('rs');
     st.code=code; st.busy=false; st.verified=true;
     render();
@@ -3060,11 +3066,12 @@ async function resetResend(){
   const st=resetState();
   if(!st.login)return;
   try{
-    const d=await api('/api/auth/password/forgot',{method:'POST',body:JSON.stringify({login:st.login})});
-    st.phoneHint=d.phoneHint||st.phoneHint;st.devCode=d.devCode||'';
+    const channel=st.channel||'whatsapp';
+    const d=await api('/api/auth/password/forgot',{method:'POST',body:JSON.stringify({login:st.login,channel})});
+    st.phoneHint=d.phoneHint||st.phoneHint;st.emailHint=d.emailHint||st.emailHint;st.devCode=d.devCode||'';
     render();
     setTimeout(()=>{const b=$('#rs0');if(b)b.focus()},90);
-    toast('New code sent');
+    toast(S.lang==='ar'?(channel==='email'?'بعتنالك كود جديد على الإيميل':'بعتنالك كود جديد على واتساب'):(channel==='email'?'New code sent to your email':'New code sent on WhatsApp'));
   }catch(x){toast(x.message||'Could not send the code')}
 }
 function resetBack(){
@@ -3080,7 +3087,7 @@ async function resetPassword(e){
   if(p1!==$('#resetPassword2').value){toast('The two passwords do not match');return}
   resetBusy(e,'Saving…');
   try{
-    await api('/api/auth/password/reset',{method:'POST',body:JSON.stringify({login:st.login,code:st.code,password:p1,confirmPassword:p1})});
+    await api('/api/auth/password/reset',{method:'POST',body:JSON.stringify({login:st.login,code:st.code,password:p1,confirmPassword:p1,channel:st.channel||'whatsapp'})});
     window.b4Reset=null;
     toast('Password changed. Sign in with the new one.');
     go('home');loginModal();
