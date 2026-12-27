@@ -1186,6 +1186,11 @@ app.get('/api/auth/google/verify', async (req, res) => {
     if (new Date(row.expires_at).getTime() < Date.now()) return page(false, 'This link has expired. Ask for a new one from Settings.');
     await q('UPDATE email_verifications SET consumed_at=NOW() WHERE id=?', [row.id]);
     await q('UPDATE users SET google_verified=1,google_email=COALESCE(google_email,?) WHERE id=?', [row.email, row.user_id]);
+    const [check] = await q('SELECT google_verified FROM users WHERE id=? LIMIT 1', [row.user_id]);
+    if (!check[0] || Number(check[0].google_verified) !== 1) {
+      console.error('Google verify did not stick for user', row.user_id);
+      return page(false, 'We could not save the verification. Ask for a new link from Settings.');
+    }
     await markEmailVerifiedIfSame(row.user_id, row.email);
     await q("INSERT INTO security_logs(actor_user_id,action,details) VALUES(?,?,?)", [row.user_id, 'GOOGLE_VERIFIED', 'Google account verified by email link']);
     res.status(200).type('html').send(verifyResultPage(true, 'Your Google account is verified.', row.email));
@@ -1259,6 +1264,13 @@ app.get('/api/auth/email/verify', async (req, res) => {
     if (new Date(row.expires_at).getTime() < Date.now()) return page(false, 'This link has expired. Ask for a new one from Settings.');
     await q('UPDATE email_verifications SET consumed_at=NOW() WHERE id=?', [row.id]);
     await q('UPDATE users SET email_verified=1 WHERE id=?', [row.user_id]);
+    // Read it back: a link that says "verified" while the row still says 0 is the
+    // worst outcome, so never answer success without seeing the write land.
+    const [check] = await q('SELECT email_verified FROM users WHERE id=? LIMIT 1', [row.user_id]);
+    if (!check[0] || Number(check[0].email_verified) !== 1) {
+      console.error('Email verify did not stick for user', row.user_id);
+      return page(false, 'We could not save the verification. Ask for a new link from Settings.');
+    }
     await q("INSERT INTO security_logs(actor_user_id,action,details) VALUES(?,?,?)", [row.user_id, 'EMAIL_VERIFIED', 'Account email verified by link']);
     res.status(200).type('html').send(verifyResultPage(true, 'Your email address is verified.', row.email, 'Email verified'));
   } catch (e) {
