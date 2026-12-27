@@ -4944,6 +4944,8 @@ header .search{display:none!important}
 .google-login{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font-weight:800}
 .google-login svg{width:17px;height:17px;flex:0 0 auto}
 .auth-note{margin:2px 0 0;font-size:10.5px;line-height:1.5;color:var(--m);text-align:center}
+.auth-note a{color:var(--p);font-weight:800;text-decoration:none}
+.auth-note a:hover{text-decoration:underline}
 
 /* Forgot password: pick the channel */
 .reset-channel{display:grid;gap:8px;margin:2px 0 4px}

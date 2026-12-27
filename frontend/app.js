@@ -3128,7 +3128,11 @@ async function loadExams(){
 
 
 async function login(e){e.preventDefault();try{const who=e164OrRaw($('#loginNumber')?.value||'');await api('/api/auth/login',{method:'POST',body:JSON.stringify({login:who,password:$('#loginPassword').value})});close();await loadMe();toast('Login successful ✓');if(S.pendingExamId)startExam(S.pendingExamId)}catch(x){toast(x.message)}}
-function loginModal(){window.b4SignupReturnToLogin=false;modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Phone, username or email<input id="loginNumber" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label><button class="btn primary">'+t('login')+(S.lang==='ar'?' ←':' →')+'</button></form>'+googleButton()+ '<button class="btn ghost" onclick="b4Close();window.b4Reset=null;go(\'reset\')">Forgot password?</button><button class="btn ghost" onclick="signupModal(true)">Create account</button>')}
+function loginModal(){window.b4SignupReturnToLogin=false;modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Phone, username or email<input id="loginNumber" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label>'
++(S.lang==='ar'
+  ?'<p class="auth-note">إحنا عمرنا ما بنطلب كلمة السر ولا الكود في رسالة. <a href="/about.html" target="_blank" rel="noopener">اعرف أكتر</a></p>'
+  :'<p class="auth-note">We never ask for your password or a code by message. <a href="/about.html" target="_blank" rel="noopener">Read more</a></p>')
++'<button class="btn primary">'+t('login')+(S.lang==='ar'?' ←':' →')+'</button></form>'+googleButton()+ '<button class="btn ghost" onclick="b4Close();window.b4Reset=null;go(\'reset\')">Forgot password?</button><button class="btn ghost" onclick="signupModal(true)">Create account</button>')}
 // Sign in with Google: only an account that already exists gets in, so the
 // button leads to Google and the callback decides.
 function googleButton(){
