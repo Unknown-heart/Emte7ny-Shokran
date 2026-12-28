@@ -114,6 +114,50 @@ app.use(session({
 
 const q = (sql, args = []) => pool.execute(sql, args);
 
+/* ===== Cross-site write guard =====
+   The session cookie is SameSite=None over https, so a browser attaches it to a
+   request started by any other page. A form on someone else's site could post to
+   /api/admin/accounts/1/reset-password and land as the signed-in admin. Every
+   mutating request must therefore name this host as its Origin. Requests with no
+   Origin header (curl, the phone app's webview, server-to-server calls) pass, and
+   an Origin of "null" - a sandboxed frame or a local file - is refused. */
+const UNSAFE_METHODS = new Set(['POST','PUT','PATCH','DELETE']);
+function siteHosts(req){
+  const hosts = new Set([String(req.get('host')||'').toLowerCase()]);
+  const fixed = process.env.PUBLIC_BASE_URL || process.env.FRONTEND_URL;
+  if (fixed) { try { hosts.add(new URL(fixed).host.toLowerCase()); } catch(e){} }
+  return hosts;
+}
+app.use((req,res,next)=>{
+  if(!UNSAFE_METHODS.has(req.method)) return next();
+  const origin = req.get('origin');
+  if(!origin) return next();
+  let host = '';
+  try { host = new URL(origin).host.toLowerCase(); } catch(e){ return res.status(403).json({error:'Cross-site request refused'}); }
+  if(siteHosts(req).has(host)) return next();
+  return res.status(403).json({error:'Cross-site request refused'});
+});
+
+/* ===== Login throttle =====
+   Ten wrong passwords for one login from one address in fifteen minutes closes
+   that pair until the window ends. Correct passwords are never counted, so the
+   owner is never locked out of their own account. */
+const LOGIN_WINDOW_MS = 15*60*1000, LOGIN_MAX_FAILURES = 10;
+const loginFailures = new Map();
+function loginKey(req, login){ return String(req.ip||'')+'|'+String(login||'').trim().toLowerCase(); }
+function loginWaitMinutes(key){
+  const e = loginFailures.get(key);
+  if(!e) return 0;
+  if(Date.now() > e.resetAt){ loginFailures.delete(key); return 0; }
+  return e.count >= LOGIN_MAX_FAILURES ? Math.max(1, Math.ceil((e.resetAt-Date.now())/60000)) : 0;
+}
+function noteLoginFailure(key){
+  const now = Date.now(), e = loginFailures.get(key);
+  if(!e || now > e.resetAt) loginFailures.set(key, {count:1, resetAt: now+LOGIN_WINDOW_MS});
+  else e.count++;
+  if(loginFailures.size > 5000) for(const [k,v] of loginFailures) if(now > v.resetAt) loginFailures.delete(k);
+}
+
 const VAPID_READY=!!(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT);
 const NOTIFICATION_SETTING_COLUMNS={
   class_chat_message:'class_chat_messages',
@@ -895,22 +939,29 @@ app.post('/api/auth/login', async (req, res) => {
   const login=rawLogin.toLowerCase();
   const phone=normalizePhone(rawLogin);
   const { password } = req.body || {};
+  const throttleKey = loginKey(req, rawLogin);
+  const waitMinutes = loginWaitMinutes(throttleKey);
+  if (waitMinutes) return res.status(429).json({ error: 'Too many wrong attempts. Try again in ' + waitMinutes + ' minute' + (waitMinutes===1?'':'s') + '.' });
   const [rows] = await q(
     `SELECT * FROM users WHERE (phone=? OR LOWER(username)=LOWER(?) OR (email IS NOT NULL AND LOWER(email)=?)) AND status='ACTIVE' LIMIT 1`,
     [phone||'', rawLogin, login]
   );
   const u = rows[0];
   if (!u || !(await bcrypt.compare(password || '', u.password_hash))) {
+    noteLoginFailure(throttleKey);
     return res.status(401).json({ error: 'Wrong number, username, email or password' });
   }
+  loginFailures.delete(throttleKey);
+  // Exams sat in this browser before the account existed follow the person in.
+  const guestTaker = req.session.takerUserId;
+  // A fresh session id on every sign-in: a session id planted before login is worthless after it.
+  await new Promise((resolve,reject)=>req.session.regenerate(err=>err?reject(err):resolve()));
   req.session.userId = u.id;
   req.session.role = u.role;
   req.session.sessionVersion = Number(u.session_version||1);
-  // Exams sat in this browser before the account existed follow the person in.
-  if(req.session.takerUserId){
-    try{const moved=await migrateTakerAttempts(req.session.takerUserId,u.id);if(moved)console.log('Moved '+moved+' exam attempt(s) to account '+u.id)}
+  if(guestTaker){
+    try{const moved=await migrateTakerAttempts(guestTaker,u.id);if(moved)console.log('Moved '+moved+' exam attempt(s) to account '+u.id)}
     catch(e){console.error('Could not move the guest attempts to the account:',e.message)}
-    req.session.takerUserId = null;
   }
   await audit(req,'LOGIN','user',u.id);
   res.json({ ok: true, user: await userById(u.id) });
