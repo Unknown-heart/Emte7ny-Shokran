@@ -3183,7 +3183,10 @@ app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
   const looksLikeFile=/\.[a-z0-9]{1,8}$/i.test(req.path)||req.path.split('/').some(part=>part.startsWith('.'));
   if(looksLikeFile)return res.status(404).type('text/plain').send('Not found');
   const route=req.path.replace(/\/+$/,'')||'/';
-  if(!APP_ROUTES.has(route))return res.status(404).type('text/plain').send('Not found');
+  // An address that is not a page of this app gets the site's own 404, with the
+  // status to match, so a visitor who mistyped a link lands somewhere that looks
+  // like the site and offers a way back.
+  if(!APP_ROUTES.has(route))return res.status(404).sendFile(path.join(frontendPath,'404.html'));
   return sendSiteCard(req,res);
 });
 
