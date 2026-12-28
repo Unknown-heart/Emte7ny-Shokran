@@ -735,7 +735,16 @@ const close=(fromPopstate=false)=>{
   if(!fromPopstate){window.b4SignupReturnToLogin=false;if(history.state?.b4Modal)history.back()}
 };
 window.b4Close=close;
-document.addEventListener('click',e=>{const back=$('#back');if(back?.classList.contains('show')&&e.target===back)close()});
+document.addEventListener('click',e=>{
+  const back=$('#back');
+  if(!back?.classList.contains('show')||e.target!==back)return;
+  // The code panel is a step in a flow, not a card you flick away: a tap in the
+  // space around it must not throw the code out. The X and the back button still
+  // close it. The panel gives a small nudge instead, so the tap is not silent.
+  const panel=document.querySelector('#modal .otp-panel');
+  if(panel){panel.classList.remove('otp-nudge');void panel.offsetWidth;panel.classList.add('otp-nudge');return}
+  close();
+});
 document.addEventListener('input',e=>{
   if(!$('#back')?.classList.contains('show')||!$('#modal')?.contains(e.target))return;
   const form=e.target.closest('form');if(form)delete form.dataset.b4Submitted;

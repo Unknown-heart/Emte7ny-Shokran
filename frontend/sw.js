@@ -1,4 +1,4 @@
-const CACHE='imtahini-v5';
+const CACHE='imtahini-v6';
 const FILES=['./','./index.html','./style.css','./liquid-glass.css','./mobile-dock-glass.css','./mobile-dock-glass.js','./app.js','./manifest.webmanifest','./assets/icon.svg','./assets/icon-1024.png','./assets/wordmark-tight.svg','./assets/wordmark-on-dark-tight.svg','./assets/notification-icon.svg','./assets/notification-badge.svg'];
 self.addEventListener('install',function(event){
   event.waitUntil(caches.open(CACHE).then(function(cache){return cache.addAll(FILES);}).then(function(){return self.skipWaiting();}));
