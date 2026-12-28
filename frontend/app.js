@@ -805,8 +805,61 @@ const modal=h=>{
   $('#modal').innerHTML='<div class="modal">'+h+'</div>';
   activeModalDraftKey=getModalDraftKey(h);
   restoreModalDraft(activeModalDraftKey);
+  enhancePasswordFields($('#modal'));
   $('#back').classList.add('show')
 };
+/* Password fields carry one eye on their inline end: press it and the dots become
+   letters, press it again and they go back. The eye closes with a short animation
+   so the change is visible, and it sits on the inline end so Arabic puts it on the
+   left. The field keeps its id and its name, so every existing handler and the
+   browser's own password manager still see the same input. */
+function pwEyeMarkup(){
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+    + '<path class="pw-eye-shape" d="M2.4 12S6 5.7 12 5.7 21.6 12 21.6 12 18 18.3 12 18.3 2.4 12 2.4 12Z"/>'
+    + '<circle class="pw-eye-pupil" cx="12" cy="12" r="3.1"/>'
+    + '<path class="pw-eye-slash" d="M4.2 4.2 19.8 19.8"/>'
+    + '</svg>';
+}
+function pwEyeLabel(shown){
+  const ar=S.lang==='ar';
+  return shown?(ar?'إخفاء كلمة السر':'Hide password'):(ar?'إظهار كلمة السر':'Show password');
+}
+function togglePasswordField(btn,input){
+  const show=input.type==='password';
+  input.type=show?'text':'password';
+  btn.classList.toggle('shown',show);
+  btn.setAttribute('aria-pressed',show?'true':'false');
+  btn.setAttribute('aria-label',pwEyeLabel(show));
+  btn.title=pwEyeLabel(show);
+  // Keep the caret where it was: the person is usually mid-word.
+  try{const end=input.value.length;input.focus({preventScroll:true});input.setSelectionRange(end,end)}catch(e){}
+}
+function enhancePasswordFields(root){
+  const scope=root||document;
+  if(!scope.querySelectorAll)return;
+  scope.querySelectorAll('input[type="password"],input[data-pw-eye]').forEach(input=>{
+    if(input.closest('.pw-wrap'))return;
+    const parent=input.parentNode;
+    if(!parent)return;
+    const wrap=document.createElement('div');
+    wrap.className='pw-wrap';
+    parent.insertBefore(wrap,input);
+    wrap.appendChild(input);
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='pw-eye';
+    btn.innerHTML=pwEyeMarkup();
+    btn.setAttribute('aria-label',pwEyeLabel(false));
+    btn.setAttribute('aria-pressed','false');
+    btn.title=pwEyeLabel(false);
+    // mousedown is cancelled so pressing the eye never blurs the field or
+    // reaches the label around it, which would otherwise focus the input again.
+    btn.addEventListener('mousedown',e=>e.preventDefault());
+    btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();togglePasswordField(btn,input)});
+    wrap.appendChild(btn);
+  });
+}
+
 function confirmAction(message,options={}){
   const title=options.title||'Confirm action';
   const confirmText=options.confirmText||'Confirm';
@@ -3209,6 +3262,7 @@ function render(){
   if(v==='admin')adminLoad('');else if(v.startsWith('admin:'))adminLoad(v.slice(6));
   if(v==='exam-answers')examAnswersLoop(S.examAnswers?.examId);
   if(S.lang==='ar')applyArabicUiTranslations($('#content')||document.body);
+  enhancePasswordFields($('#content'));
   if(S.view==='exam-run'){window.examTimerTick?.();window.pqTimerTick?.();}
   updateMobileDock();
 }

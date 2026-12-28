@@ -5083,3 +5083,20 @@ header .search{display:none!important}
 
 /* A modal owns the page: the page behind it does not scroll. */
 body.b4-modal-open{overflow:hidden}
+
+/* ---- Password fields: the eye ---- */
+.pw-wrap{position:relative;display:block;width:100%}
+.pw-wrap>input{width:100%;padding-inline-end:54px}
+.pw-eye{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;color:var(--m);cursor:pointer;padding:0;transition:background .18s,color .18s,transform .18s;z-index:1}
+.pw-eye:hover{background:#7c3aed14;color:var(--p)}
+.pw-eye:focus-visible{outline:0;box-shadow:0 0 0 3px #7c3aed33;color:var(--p)}
+.pw-eye:active{transform:translateY(-50%) scale(.9)}
+.pw-eye svg{width:22px;height:22px;overflow:visible;transition:transform .28s cubic-bezier(.22,.9,.3,1.15)}
+.pw-eye.shown svg{transform:scale(1.04)}
+.pw-eye svg .pw-eye-shape{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pw-eye svg .pw-eye-pupil{fill:currentColor;transform-origin:12px 12px;transition:transform .3s cubic-bezier(.22,.9,.3,1.25),opacity .24s ease}
+.pw-eye svg .pw-eye-slash{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-dasharray:23;stroke-dashoffset:0;opacity:1;transition:stroke-dashoffset .3s ease,opacity .2s ease}
+.pw-eye:not(.shown) svg .pw-eye-pupil{transform:scale(.58);opacity:.5}
+.pw-eye.shown svg .pw-eye-slash{stroke-dashoffset:23;opacity:0}
+@media(prefers-reduced-motion:reduce){.pw-eye,.pw-eye svg,.pw-eye svg *{transition:none!important}}
+@media(max-width:700px){.pw-eye{width:44px;height:44px}.pw-wrap>input{padding-inline-end:56px}}
