@@ -305,12 +305,15 @@ export async function sendVerification(phone, text, buttonLabel, buttonId) {
   }
   const jid = digits(phone) + '@s.whatsapp.net';
   try {
+    // replyButtons is the shape this Baileys builds into native flow quick
+    // replies, the one form both WhatsApp Web and the phone apps render. The old
+    // `buttons` key is refused outright by the library now.
     const sent = await sock.sendMessage(jid, {
-      text,
-      footer: 'امتحني شكرا',
-      buttons: [{ buttonId: String(buttonId), buttonText: { displayText: String(buttonLabel) }, type: 1 }],
-      headerType: 1,
-      viewOnce: false,
+      replyButtons: {
+        body: text,
+        footer: 'امتحني شكرا',
+        buttons: [{ id: String(buttonId), text: String(buttonLabel) }],
+      },
     });
     return { ok: true, provider: 'baileys', withButton: true, messageId: sent?.key?.id || null };
   } catch (e) {
