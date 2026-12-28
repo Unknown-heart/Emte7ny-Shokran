@@ -41,8 +41,16 @@ export function echoCodes() {
 // message back.
 export function verificationMessage(code, purpose = 'SIGNUP', minutes = 10) {
   const action = String(purpose).toUpperCase() === 'RESET' ? 'تغيير كلمة السر' : 'إنشاء حسابك';
-  return 'كود التحقق بتاعك في امتحني شكرا\n\n```' + String(code) + '```\n\n' +
-    'الكود ده عشان ' + action + '، وصالح ' + minutes + ' دقايق. متبعتهوش لأي حد. إحنا عمرنا ما بنطلبه منك.';
+  return 'كود التحقق بتاعك في امتحني شكرا\n\n*' + String(code) + '*\n\n' +
+    'الكود ده عشان ' + action + '، وصالح ' + minutes + ' دقايق.';
+}
+
+// The id the button carries back. It names the number and what the code was for,
+// so the server knows whose account to protect when the button is pressed.
+export function notRequestedButtonId(phone, purpose) {
+  const clean = String(phone || '').replace(/[^0-9]/g, '');
+  const kind = String(purpose || '').toUpperCase() === 'RESET' ? 'RESET' : 'SIGNUP';
+  return 'notrequested:' + clean + ':' + kind;
 }
 
 function messageFor(purpose, code) {
@@ -52,6 +60,11 @@ function messageFor(purpose, code) {
 
 export function configureWhatsApp({ query }) {
   baileys.configure({ query });
+}
+
+// server.js registers what a "I did not request this code" press does on its side.
+export function onCodeNotRequested(handler) {
+  baileys.onNotRequested(handler);
 }
 
 export async function startWhatsApp() {
@@ -111,7 +124,13 @@ export async function sendVerificationCode({ phone, code, purpose }) {
   }
 
   if (PROVIDER === 'baileys') {
-    return baileys.sendText(phone, text);
+    const withButton = await baileys.sendVerification(phone, text, baileys.NOT_REQUESTED_BUTTON, notRequestedButtonId(phone, purpose));
+    if (withButton.ok) return withButton;
+    // Some WhatsApp accounts refuse buttons. The code still has to arrive, so it
+    // goes out as plain text and the sender reports that the button was dropped.
+    const plain = await baileys.sendText(phone, text);
+    if (plain.ok) return { ...plain, withButton: false, buttonError: withButton.error || null };
+    return plain;
   }
 
   if (PROVIDER === 'meta') {

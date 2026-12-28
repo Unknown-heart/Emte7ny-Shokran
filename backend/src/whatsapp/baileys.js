@@ -20,6 +20,17 @@ let starting = false;
 let reconnectTimer = null;
 let attempts = 0;
 let lib = null;
+let onNotRequestedHandler = null;
+
+// The wording the person gets when they press the button, and the button itself.
+export const NOT_REQUESTED_BUTTON = 'لم أطلب الكود';
+export const NOT_REQUESTED_REPLY = 'تم تفعيل الحماية على حسابك وتم تحويلك إلى قسم الدعم، سيتم التواصل معك قريبًا';
+
+// server.js hands in what should happen when the button is pressed: open a
+// support ticket, close any session already open on that account, keep a record.
+export function onNotRequested(handler) {
+  onNotRequestedHandler = handler;
+}
 
 const PHONE = () => String(process.env.WHATSAPP_PHONE || '').replace(/[^0-9]/g, '');
 const AUTO_PAIR = () => process.env.WHATSAPP_AUTO_PAIR !== '0';
@@ -151,6 +162,34 @@ async function connect() {
     if (lib.Browsers) opts.browser = lib.Browsers.ubuntu('Chrome');
     sock = lib.makeWASocket(opts);
     sock.ev.on('creds.update', saveCreds);
+    // A pressed button arrives as an ordinary inbound message. Only the id we
+    // issued ("notrequested:<phone>:<purpose>") is acted on; everything else on
+    // this number is ignored, so the bot never chats back to strangers.
+    sock.ev.on('messages.upsert', async (update) => {
+      try {
+        if (!update || update.type !== 'notify') return;
+        for (const m of update.messages || []) {
+          if (!m || !m.message || m.key?.fromMe) continue;
+          const id = pressedButtonId(m.message);
+          if (!id || !id.startsWith('notrequested:')) continue;
+          const parts = id.split(':');
+          const phone = digits(parts[1]) || digits(String(m.key?.remoteJid || '').split('@')[0]);
+          const purpose = String(parts[2] || 'SIGNUP').toUpperCase() === 'RESET' ? 'RESET' : 'SIGNUP';
+          try {
+            if (onNotRequestedHandler) await onNotRequestedHandler({ phone, purpose });
+          } catch (e) {
+            console.log('[whatsapp] could not record the "not requested" press:', e.message);
+          }
+          try {
+            await sock.sendMessage(m.key.remoteJid, { text: NOT_REQUESTED_REPLY }, { quoted: m });
+          } catch (e) {
+            console.log('[whatsapp] could not answer the "not requested" press:', e.message);
+          }
+        }
+      } catch (e) {
+        console.log('[whatsapp] inbound message handling failed:', e.message);
+      }
+    });
     sock.ev.on('connection.update', async (update) => {
       const { connection, lastDisconnect } = update || {};
       if (update && update.qr) {
@@ -237,6 +276,46 @@ export async function pairNow() {
   } catch (e) {
     lastError = e.message;
     return { ok: false, error: e.message };
+  }
+}
+
+// The id of the button the person pressed, whichever shape WhatsApp delivered:
+// a quick-reply button, a template button, a list row, or a native-flow button.
+export function pressedButtonId(message) {
+  if (!message) return null;
+  if (message.buttonsResponseMessage?.selectedButtonId) return String(message.buttonsResponseMessage.selectedButtonId);
+  if (message.templateButtonReplyMessage?.selectedId) return String(message.templateButtonReplyMessage.selectedId);
+  if (message.listResponseMessage?.singleSelectReply?.selectedRowId) return String(message.listResponseMessage.singleSelectReply.selectedRowId);
+  const params = message.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson;
+  if (params) {
+    try { const parsed = JSON.parse(params); if (parsed && parsed.id) return String(parsed.id); } catch {}
+  }
+  return null;
+}
+
+function digits(value) {
+  return String(value || '').replace(/[^0-9]/g, '');
+}
+
+// A verification message with one button under it. If WhatsApp refuses the
+// buttons, the caller falls back to plain text: the code has to arrive either way.
+export async function sendVerification(phone, text, buttonLabel, buttonId) {
+  if (!connected || !sock) {
+    return { ok: false, provider: 'baileys', notConnected: true, error: 'WhatsApp sender is not connected' };
+  }
+  const jid = digits(phone) + '@s.whatsapp.net';
+  try {
+    const sent = await sock.sendMessage(jid, {
+      text,
+      footer: 'امتحني شكرا',
+      buttons: [{ buttonId: String(buttonId), buttonText: { displayText: String(buttonLabel) }, type: 1 }],
+      headerType: 1,
+      viewOnce: false,
+    });
+    return { ok: true, provider: 'baileys', withButton: true, messageId: sent?.key?.id || null };
+  } catch (e) {
+    lastError = e.message;
+    return { ok: false, provider: 'baileys', error: e.message };
   }
 }
 

@@ -4,7 +4,7 @@ import cors from 'cors';
 import session from 'express-session';
 import MySQLStoreFactory from 'express-mysql-session';
 import bcrypt from 'bcryptjs';
-import { sendVerificationCode, providerName, isConfigured, echoCodes, whatsappStatus, startWhatsApp, configureWhatsApp, whatsappQrImage } from './whatsapp/provider.js';
+import { sendVerificationCode, providerName, isConfigured, echoCodes, whatsappStatus, startWhatsApp, configureWhatsApp, whatsappQrImage, onCodeNotRequested } from './whatsapp/provider.js';
 import * as whatsappBaileys from './whatsapp/baileys.js';
 import { sendMail, mailConfigured, codeEmail, verifyAccountEmail } from './mail.js';
 import { ensureSchema } from './schema.js';
@@ -3121,6 +3121,42 @@ async function ensureExamModeSchema(){
 }
 
 configureWhatsApp({ query: q });
+
+// Someone pressed "لم أطلب الكود" on a WhatsApp code message. Either the code went
+// to the wrong number or somebody is trying to open or reset an account that is not
+// theirs, so this does three real things and not just a friendly reply:
+//   1. opens a support ticket, which lands in Admin Center -> Reports as OPEN
+//   2. closes every session already open on that account (session_version + 1),
+//      so anyone signed in as that person is signed out at once
+//   3. leaves a notification for the account and a line in the activity log
+onCodeNotRequested(async ({ phone, purpose }) => {
+  const clean = String(phone || '').replace(/[^0-9]/g, '');
+  if (!clean) return;
+  const [rows] = await q('SELECT id,display_name,username,role FROM users WHERE phone=? LIMIT 1', [clean]);
+  const user = rows[0] || null;
+  const label = user ? (user.display_name || user.username || ('+' + clean)) : ('+' + clean);
+  const when = new Date().toISOString();
+  const description = 'لم يطلب صاحب الرقم كود التحقق'
+    + '\nPhone: +' + clean
+    + '\nPurpose: ' + (purpose || 'SIGNUP')
+    + '\nAccount: ' + (user ? ('#' + user.id + ' ' + label) : 'no account on this number yet')
+    + '\nOpen sessions closed: ' + (user ? 'yes' : 'no account yet')
+    + '\nPressed the button in WhatsApp at ' + when;
+  await q('INSERT INTO bug_reports(user_id,reporter_name,reporter_role,description,status) VALUES(?,?,?,?,?)',
+    [user ? user.id : null, label, user ? String(user.role || 'STUDENT') : 'GUEST', description, 'OPEN']);
+  if (user) {
+    await q('UPDATE users SET session_version=session_version+1 WHERE id=?', [user.id]);
+    await q('INSERT INTO notifications(user_id,title,body) VALUES(?,?,?)', [
+      user.id,
+      'تم تفعيل الحماية على حسابك',
+      'لو حد طلب كود تحقق على رقمك، اتقفلت كل الجلسات المفتوحة على حسابك. لو مش انت اللي طلبته، غيّر كلمة السر وفريق الدعم هيتواصل معاك.'
+    ]).catch(() => {});
+  }
+  await q('INSERT INTO activity_logs(actor_user_id,action,entity_type,entity_id) VALUES(?,?,?,?)',
+    [user ? user.id : null, 'CODE_NOT_REQUESTED', 'user', user ? user.id : null]).catch(() => {});
+  try { pushGlobalEvent('data-changed', { path: '/api/admin/reports', method: 'GET' }); } catch (e) {}
+  console.log('[whatsapp] "not requested" pressed for +' + clean + ' (' + (purpose || 'SIGNUP') + ')');
+});
 ensureBaseSchema().then(()=>ensurePermissionSchema()).then(()=>migratePushDefaultOff()).then(()=>ensureExamModeSchema()).then(()=>ensureSchema(pool)).catch(e=>console.error('[schema] account migration failed:',e.message)).then(()=>app.listen(PORT,()=>{
   console.log('امتحني شكرا backend + frontend listening on '+PORT);
   console.log('WhatsApp provider: '+providerName()+(isConfigured()?'':' (not configured)'));
