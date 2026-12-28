@@ -39,12 +39,15 @@ export function echoCodes() {
 // it, so the code can be copied on the phone. No buttons: WhatsApp has no button
 // that copies text on the recipient's phone, and a quick reply would only send a
 // message back.
-export function verificationMessage(code) {
-  return 'ها هو كود التحقق الخاص بك\n\n```' + String(code) + '```';
+export function verificationMessage(code, purpose = 'SIGNUP', minutes = 10) {
+  const action = String(purpose).toUpperCase() === 'RESET' ? 'تغيير كلمة السر' : 'إنشاء حسابك';
+  return 'كود التحقق بتاعك في امتحني شكرا\n\n```' + String(code) + '```\n\n' +
+    'الكود ده عشان ' + action + '، وصالح ' + minutes + ' دقايق. متبعتهوش لأي حد. إحنا عمرنا ما بنطلبه منك.';
 }
 
 function messageFor(purpose, code) {
-  return verificationMessage(code);
+  const minutes = Number(process.env.WHATSAPP_CODE_MINUTES || 10) || 10;
+  return verificationMessage(code, purpose, minutes);
 }
 
 export function configureWhatsApp({ query }) {
