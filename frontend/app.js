@@ -3329,7 +3329,8 @@ function render(){
 function adminPage(p){
   if(!isAdminAccount())return title('Admin center','This page is for admins only.')+adminEmpty('Ask the owner of the site to make your account an admin.');
   const pages={accounts:['Accounts','Every creator and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],suggestions:['Suggestions','Ideas people sent from the Suggestions page.'],developers:['Developers','The people behind the site, shown on the Developers page.'],activity:['Activity','What happened on the site, newest first.'],visitors:['Visitors','Everyone who opened the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
-  const meta=pages[p]||['Admin center',''];
+  const ar=S.lang==='ar';
+  const meta=p==='visitors'?[ar?'الزوار':'Visitors',ar?'كل اللي فتحوا الموقع، الأحدث الأول.':'Everyone who opened the site, newest first.']:(pages[p]||['Admin center','']);
   return title(meta[0],meta[1])+adminTabs('admin:'+p)+'<div id="adminRoot"><div class="card empty">Loading…</div></div>';
 }
 
