@@ -3042,7 +3042,7 @@ function signupStep(){
     +'<label>Password<input id="signupPassword" type="password" autocomplete="new-password" oninput="signupFieldCheck(\'password\')"><small class="field-error" id="signupPasswordErr" role="alert"></small></label>'
     +'<label>Confirm password<input id="signupPassword2" type="password" autocomplete="new-password" oninput="signupFieldCheck(\'confirm\')"><small class="field-error" id="signupPassword2Err" role="alert"></small></label>'
     +'<label>Name (optional)<input id="signupName" autocomplete="name"></label>'
-    +'<label>Email (optional)<input id="signupEmail" type="email" autocomplete="email"></label>'
+    +'<label>'+(gp?(S.lang==='ar'?'الإيميل (من جوجل)':'Email (from Google)'):'Email (optional)')+'<input id="signupEmail" type="email" autocomplete="email"></label>'
     +'<button class="btn primary">Create account</button></form>');
   if(gp){
     // The Google address is the one being proved, so it is filled in and fixed.
