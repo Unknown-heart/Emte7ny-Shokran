@@ -139,22 +139,40 @@ app.use((req,res,next)=>{
 });
 
 /* ===== Login throttle =====
-   Ten wrong passwords for one login from one address in fifteen minutes closes
-   that pair until the window ends. Correct passwords are never counted, so the
-   owner is never locked out of their own account. */
-const LOGIN_WINDOW_MS = 15*60*1000, LOGIN_MAX_FAILURES = 10;
+   Wrong passwords are counted per address and per login. Ten from one address in
+   fifteen minutes closes that pair; sixty against one login closes it for every
+   address, so a spread-out guessing run still stops. The address is the first
+   X-Forwarded-For entry, because the proxy in front of the app is what the socket
+   shows and it differs from one request to the next. Correct passwords clear the
+   count, so the owner is never shut out of their own account. */
+const LOGIN_WINDOW_MS = 15*60*1000, LOGIN_MAX_PER_ADDRESS = 10, LOGIN_MAX_PER_LOGIN = 60;
 const loginFailures = new Map();
-function loginKey(req, login){ return String(req.ip||'')+'|'+String(login||'').trim().toLowerCase(); }
-function loginWaitMinutes(key){
-  const e = loginFailures.get(key);
-  if(!e) return 0;
-  if(Date.now() > e.resetAt){ loginFailures.delete(key); return 0; }
-  return e.count >= LOGIN_MAX_FAILURES ? Math.max(1, Math.ceil((e.resetAt-Date.now())/60000)) : 0;
+function clientIp(req){
+  const first = String(req.headers['x-forwarded-for']||'').split(',')[0].trim();
+  return first || req.ip || 'unknown';
 }
-function noteLoginFailure(key){
-  const now = Date.now(), e = loginFailures.get(key);
-  if(!e || now > e.resetAt) loginFailures.set(key, {count:1, resetAt: now+LOGIN_WINDOW_MS});
-  else e.count++;
+function loginKeys(req, login){
+  const l = String(login||'').trim().toLowerCase();
+  return ['ip:'+clientIp(req)+'|'+l, 'all:'+l];
+}
+function loginWaitMinutes(keys){
+  let worst = 0;
+  for(const k of keys){
+    const e = loginFailures.get(k);
+    if(!e) continue;
+    if(Date.now() > e.resetAt){ loginFailures.delete(k); continue; }
+    const max = k.startsWith('all:') ? LOGIN_MAX_PER_LOGIN : LOGIN_MAX_PER_ADDRESS;
+    if(e.count >= max) worst = Math.max(worst, Math.max(1, Math.ceil((e.resetAt-Date.now())/60000)));
+  }
+  return worst;
+}
+function noteLoginFailure(keys){
+  const now = Date.now();
+  for(const k of keys){
+    const e = loginFailures.get(k);
+    if(!e || now > e.resetAt) loginFailures.set(k, {count:1, resetAt: now+LOGIN_WINDOW_MS});
+    else e.count++;
+  }
   if(loginFailures.size > 5000) for(const [k,v] of loginFailures) if(now > v.resetAt) loginFailures.delete(k);
 }
 
@@ -939,8 +957,8 @@ app.post('/api/auth/login', async (req, res) => {
   const login=rawLogin.toLowerCase();
   const phone=normalizePhone(rawLogin);
   const { password } = req.body || {};
-  const throttleKey = loginKey(req, rawLogin);
-  const waitMinutes = loginWaitMinutes(throttleKey);
+  const throttleKeys = loginKeys(req, rawLogin);
+  const waitMinutes = loginWaitMinutes(throttleKeys);
   if (waitMinutes) return res.status(429).json({ error: 'Too many wrong attempts. Try again in ' + waitMinutes + ' minute' + (waitMinutes===1?'':'s') + '.' });
   const [rows] = await q(
     `SELECT * FROM users WHERE (phone=? OR LOWER(username)=LOWER(?) OR (email IS NOT NULL AND LOWER(email)=?)) AND status='ACTIVE' LIMIT 1`,
@@ -948,10 +966,10 @@ app.post('/api/auth/login', async (req, res) => {
   );
   const u = rows[0];
   if (!u || !(await bcrypt.compare(password || '', u.password_hash))) {
-    noteLoginFailure(throttleKey);
+    noteLoginFailure(throttleKeys);
     return res.status(401).json({ error: 'Wrong number, username, email or password' });
   }
-  loginFailures.delete(throttleKey);
+  for(const k of throttleKeys) loginFailures.delete(k);
   // Exams sat in this browser before the account existed follow the person in.
   const guestTaker = req.session.takerUserId;
   // A fresh session id on every sign-in: a session id planted before login is worthless after it.
