@@ -3744,8 +3744,8 @@ async function trackVisitor(){
   try{
     const ua=String(navigator.userAgent||'');
     const pick=(re)=>{const m=ua.match(re);return m?m[1]+' '+(m[2]||''):''};
-    const browser=pick(/(EdgA?|EdgiOS)\/([\d.]+)/)||pick(/(OPR)\/([\d.]+)/)||pick(/(Chrome)\/([\d.]+)/)||pick(/(Firefox)\/([\d.]+)/)||pick(/(Version)\/([\d.]+).*Safari/)||pick(/(Safari)\/([\d.]+)/)||'Unknown';
-    const operatingSystem=pick(/(Android)[ \/]?([\d.]*)/i)||pick(/(iPhone OS|iOS) ([\d_]+)/i)||pick(/(Windows NT) ([\d.]+)/i)||pick(/(Mac OS X) ([\d_]+)/i)||pick(/(CrOS) ([\d.]+)/i)||navigator.platform||'Unknown';
+    const browser=(pick(/(EdgA?|EdgiOS)\/([\d.]+)/)||pick(/(OPR)\/([\d.]+)/)||pick(/(Chrome)\/([\d.]+)/)||pick(/(Firefox)\/([\d.]+)/)||pick(/(Version)\/([\d.]+).*Safari/)||pick(/(Safari)\/([\d.]+)/)||'Unknown').replace(/^Version /,'Safari ');
+    const operatingSystem=(pick(/(Android)[ \/]?([\d.]*)/i)||pick(/(iPhone OS|iOS) ([\d_]+)/i)||pick(/(Windows NT) ([\d.]+)/i)||pick(/(Mac OS X) ([\d_]+)/i)||pick(/(CrOS) ([\d.]+)/i)||navigator.platform||'Unknown').replace(/_/g,'.');
     const deviceType=/tablet|ipad/i.test(ua)?'Tablet':/mobile|iphone|ipod|android/i.test(ua)?'Mobile':'Desktop';
     let deviceInfo=deviceType;
     try{const data=navigator.userAgentData;if(data){deviceInfo=[data.platform,data.mobile?'Mobile':'Desktop'].filter(Boolean).join(' · ');if(data.getHighEntropyValues){const high=await data.getHighEntropyValues(['model','platformVersion','architecture']);deviceInfo=[high.model,high.platformVersion,high.architecture].filter(Boolean).join(' · ')||deviceInfo;}}}catch(e){}
