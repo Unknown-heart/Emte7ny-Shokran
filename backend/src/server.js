@@ -824,6 +824,11 @@ app.post('/api/auth/signup/verify', async (req, res) => {
   const pwProblem = passwordProblem(password);
   if (pwProblem) return res.status(400).json({ error: pwProblem });
   if (email && !EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address or leave it empty' });
+  // A sign-up that started from Continue with Google keeps the address Google
+  // gave us: it is the one the person proved they own, and it is what the next
+  // Google sign-in will match on.
+  const googleSignup = req.body?.googleLink ? pendingGoogleSignup(req) : null;
+  const accountEmail = googleSignup && googleSignup.email ? googleSignup.email : email;
   try {
     const [already] = await q('SELECT id FROM users WHERE phone=? LIMIT 1', [phone]);
     if (already[0]) return res.status(409).json({ error: 'That number already has an account. Sign in instead.' });
@@ -831,14 +836,30 @@ app.post('/api/auth/signup/verify', async (req, res) => {
     if (!verified.ok) return res.status(400).json({ error: verified.error });
     const [clash] = await q(
       'SELECT id FROM users WHERE LOWER(username)=LOWER(?) OR (email IS NOT NULL AND email=?) OR phone=? LIMIT 1',
-      [username, email || null, phone]
+      [username, accountEmail || null, phone]
     );
     if (clash[0]) return res.status(409).json({ error: 'That username, email or number is already taken' });
     await burnCode(verified.id);
     const [created] = await q(
       "INSERT INTO users(email,phone,username,phone_verified,display_name,password_hash,role,status) VALUES(?,?,?,1,?,?,'CREATOR','ACTIVE')",
-      [email || null, phone, username, displayName.slice(0, 120), await bcrypt.hash(password, 12)]
+      [accountEmail || null, phone, username, displayName.slice(0, 120), await bcrypt.hash(password, 12)]
     );
+    if (googleSignup) {
+      // The account is created and the Google identity that started it is linked
+      // in the same breath, so the next Continue with Google signs straight in.
+      try {
+        await q(
+          'UPDATE users SET google_sub=?,google_email=?,google_verified=?,google_linked_at=NOW(),email_verified=CASE WHEN ? THEN 1 ELSE email_verified END WHERE id=?',
+          [googleSignup.sub, googleSignup.email || null, googleSignup.emailVerified ? 1 : 0, googleSignup.emailVerified ? 1 : 0, created.insertId]
+        );
+        await audit(req, 'GOOGLE_LINKED', 'user', created.insertId, { email: googleSignup.email || '', from: 'signup' });
+      } catch (linkError) {
+        // A Google account already linked elsewhere must never cost someone their signup.
+        if (linkError && linkError.code === 'ER_DUP_ENTRY') console.log('[google] signup link skipped: that Google account is linked to another user');
+        else throw linkError;
+      }
+      req.session.googleSignup = null;
+    }
     req.session.userId = created.insertId;
     req.session.role = 'CREATOR';
     req.session.sessionVersion = 1;
@@ -1164,6 +1185,26 @@ async function exchangeGoogleCode(req, code) {
 
 // Sign in with Google, and link Google to an account already signed in. Both go
 // through Google's consent screen and come back to one callback.
+// A Google sign-in that found no account hands the profile to the sign-up form
+// instead of dead-ending on an error. It rides in the session, never in the URL,
+// and it expires, so a link copied out of the address bar carries nothing.
+const GOOGLE_SIGNUP_TTL_MS = 30 * 60 * 1000;
+function pendingGoogleSignup(req) {
+  const g = req.session && req.session.googleSignup;
+  if (!g || !g.sub) return null;
+  if (Date.now() - Number(g.at || 0) > GOOGLE_SIGNUP_TTL_MS) {
+    req.session.googleSignup = null;
+    return null;
+  }
+  return g;
+}
+
+app.get('/api/auth/google/pending', (req, res) => {
+  const g = pendingGoogleSignup(req);
+  if (!g) return res.json({ pending: false });
+  res.json({ pending: true, email: g.email || '', name: g.name || '', emailVerified: Boolean(g.emailVerified) });
+});
+
 app.get('/api/auth/google/start', (req, res) => {
   const flow = String(req.query.flow || 'login') === 'link' ? 'link' : 'login';
   if (!googleConfigured()) {
@@ -1220,7 +1261,18 @@ app.get('/api/auth/google/callback', async (req, res) => {
         ]);
       }
     }
-    if (!userId) return back('noaccount');
+    if (!userId) {
+      // Nobody on the site uses this Google address. Send them to create the
+      // account with the Google details already in it, rather than an error.
+      req.session.googleSignup = {
+        sub: profile.sub,
+        email: profile.email || '',
+        emailVerified: Boolean(profile.emailVerified),
+        name: profile.name || '',
+        at: Date.now()
+      };
+      return back('new');
+    }
     const [rows] = await q("SELECT id,role,session_version,status FROM users WHERE id=? AND status='ACTIVE' LIMIT 1", [userId]);
     const u = rows[0];
     if (!u) return back('noaccount');

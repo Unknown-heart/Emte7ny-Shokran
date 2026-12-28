@@ -1923,7 +1923,8 @@ function handleGoogleResult(){
   const messages={
     signedin:ar?'تم تسجيل الدخول بجوجل':'Signed in with Google',
     linked:ar?'تم ربط حساب جوجل. محتاج تأكيد على الإيميل.':'Google linked. Verify it from the email we send you.',
-    noaccount:ar?'مفيش حساب على الموقع بالإيميل ده. اعمل حساب الأول.':'No account uses that Google address. Create an account first.',
+    new:ar?'مفيش حساب على الموقع بالإيميل ده، يلا نعمله دلوقتي.':'That Google address has no account yet. Let us create one.',
+    noaccount:ar?'مفيش حساب على الموقع بالإيميل ده، يلا نعمله دلوقتي.':'That Google address has no account yet. Let us create one.',
     inuse:ar?'حساب جوجل ده مربوط بحساب تاني.':'That Google account is already linked to another user.',
     cancelled:ar?'تم إلغاء تسجيل الدخول بجوجل':'Google sign-in was cancelled',
     unconfigured:ar?'الدخول بجوجل مش متظبط على السيرفر لسه':'Google sign-in is not configured on the server yet',
@@ -1933,7 +1934,14 @@ function handleGoogleResult(){
   };
   const text=messages[result]||'Google sign-in problem';
   if(result==='signedin'||result==='linked'){loadMe().then(()=>{if(S.me)loadAccount(true)}).catch(()=>{});}
-  if(result==='noaccount'){setTimeout(()=>loginModal(),220)}
+  // No account on that Google address: open the sign-up form with the Google
+  // name and address already in it. The address comes back from the session, not
+  // from the URL, so nothing here can be typed in by hand.
+  if(result==='new'||result==='noaccount'){
+    setTimeout(()=>accountMsg(text),120);
+    startGoogleSignup();
+    return;
+  }
   setTimeout(()=>accountMsg(text),120);
 }
 
@@ -2969,11 +2977,44 @@ function devCodeFor(st){
   const local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   return local&&st&&st.devCode?st.devCode:'';
 }
+// Holds the Google profile the server kept for this browser, if any. Only the
+// sign-up form reads it, and only to fill fields in.
+function googleSignupPending(){
+  const g=window.b4GooglePending;
+  return g&&g.email?g:null;
+}
+function startGoogleSignup(){
+  api('/api/auth/google/pending').then(d=>{
+    window.b4GooglePending=d&&d.pending?{email:d.email||'',name:d.name||'',emailVerified:Boolean(d.emailVerified)}:null;
+  }).catch(()=>{window.b4GooglePending=null}).then(()=>{
+    window.b4Signup={step:1,phone:'',code:''};
+    signupStep();
+  });
+}
+function useAnotherGoogle(){
+  window.b4GooglePending=null;
+  window.b4Signup=null;
+  location.href='/api/auth/google/start?flow=login';
+}
+function googleSignupNote(compact){
+  const gp=googleSignupPending();
+  if(!gp)return '';
+  const ar=S.lang==='ar';
+  const line=compact
+    ?(ar?'الإيميل ده جاي من جوجل ومتأكد منه':'That address comes from Google and is already verified')
+    :(ar?'هننشئ حساب ونربطه بحساب جوجل ده':'We will create the account and link it to this Google account');
+  return '<div class="google-signup-note">'
+    +'<span class="gs-mark" aria-hidden="true">G</span>'
+    +'<div class="gs-text"><b dir="ltr">'+esc(gp.email)+'</b><small>'+line+'</small></div>'
+    +(compact?'':'<button type="button" class="otp-link gs-switch" onclick="useAnotherGoogle()">'+(ar?'حساب تاني':'Use another account')+'</button>')
+    +'</div>';
+}
+
 function signupStep(){
   const st=window.b4Signup||(window.b4Signup={step:1,phone:'',code:''});
   const head='<div class="modalhead"><h2>'+(st.step===1?'Create account':st.step===2?'Enter the code':'Your account')+'</h2><button class="close" onclick="b4Close()">×</button></div>';
   if(st.step===1){
-    modal(head+'<form class="form" onsubmit="signupSendCode(event)">'
+    modal(head+googleSignupNote(false)+'<form class="form" onsubmit="signupSendCode(event)">'
       +'<p class="muted">We send a 4-digit code to your WhatsApp number to verify it. Your account is created after the code.</p>'
       +'<label>WhatsApp number'+phoneRow('signup',st.country||'EG')+'</label>'
       +'<button class="btn primary">Send code</button></form>'
@@ -2994,7 +3035,8 @@ function signupStep(){
     setTimeout(()=>{if(!st.verified)$('#su0')?.focus()},90);
     return;
   }
-  modal(head+'<form class="form" novalidate onsubmit="signupVerify(event)">'
+  const gp=googleSignupPending();
+  modal(head+googleSignupNote(true)+'<form class="form" novalidate onsubmit="signupVerify(event)">'
     +'<p class="muted">Number verified: <b dir="ltr">'+esc(st.phone)+'</b></p>'
     +'<label>Username<input id="signupUsername" placeholder="letters, digits, _ or -" autocomplete="username" autocapitalize="none" spellcheck="false" oninput="signupFieldCheck(\'username\')"><small class="field-error" id="signupUsernameErr" role="alert"></small></label>'
     +'<label>Password<input id="signupPassword" type="password" autocomplete="new-password" oninput="signupFieldCheck(\'password\')"><small class="field-error" id="signupPasswordErr" role="alert"></small></label>'
@@ -3002,6 +3044,12 @@ function signupStep(){
     +'<label>Name (optional)<input id="signupName" autocomplete="name"></label>'
     +'<label>Email (optional)<input id="signupEmail" type="email" autocomplete="email"></label>'
     +'<button class="btn primary">Create account</button></form>');
+  if(gp){
+    // The Google address is the one being proved, so it is filled in and fixed.
+    const emailField=$('#signupEmail'),nameField=$('#signupName');
+    if(emailField&&gp.email){emailField.value=gp.email;emailField.readOnly=true;emailField.setAttribute('aria-readonly','true')}
+    if(nameField&&gp.name&&!nameField.value)nameField.value=gp.name;
+  }
 }
 async function signupSendCode(e,again){
   if(e&&e.preventDefault)e.preventDefault();
@@ -3043,9 +3091,10 @@ async function signupVerify(e){
   try{
     await api('/api/auth/signup/verify',{method:'POST',body:JSON.stringify({
       phone:st.phone,code:st.code,username:$('#signupUsername').value.trim(),
-      password,displayName:$('#signupName').value.trim(),email:$('#signupEmail').value.trim()
+      password,displayName:$('#signupName').value.trim(),email:$('#signupEmail').value.trim(),
+      googleLink:Boolean(googleSignupPending())
     })});
-    window.b4Signup=null; close(); await loadMe(); toast('Account created ✓'); go('exams');
+    window.b4Signup=null; window.b4GooglePending=null; close(); await loadMe(); toast('Account created ✓'); go('exams');
   }catch(x){
     const ar=S.lang==='ar';
     if(x.status===409&&/taken/i.test(String(x.message||''))){

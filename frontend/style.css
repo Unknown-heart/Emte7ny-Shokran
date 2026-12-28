@@ -5100,3 +5100,12 @@ body.b4-modal-open{overflow:hidden}
 .pw-eye.shown svg .pw-eye-slash{stroke-dashoffset:23;opacity:0}
 @media(prefers-reduced-motion:reduce){.pw-eye,.pw-eye svg,.pw-eye svg *{transition:none!important}}
 @media(max-width:700px){.pw-eye{width:44px;height:44px}.pw-wrap>input{padding-inline-end:56px}}
+
+/* ---- Sign up from Continue with Google ---- */
+.google-signup-note{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 14px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(120deg,#7c3aed0d,#a855f70a)}
+.gs-mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:900;font-size:15px;color:#fff;background:linear-gradient(135deg,#4285f4,#34a853 55%,#fbbc05 78%,#ea4335);flex:none}
+.gs-text{display:grid;gap:3px;min-width:0}
+.gs-text b{font-size:12px;overflow-wrap:anywhere}
+.gs-text small{color:var(--m);font-size:10px;line-height:1.5}
+.gs-switch{margin-inline-start:auto;white-space:nowrap;font-size:11px}
+@media(max-width:480px){.google-signup-note{flex-wrap:wrap}.gs-switch{margin-inline-start:0;width:100%;text-align:start}}
