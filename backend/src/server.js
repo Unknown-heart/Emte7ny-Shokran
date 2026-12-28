@@ -441,6 +441,7 @@ async function ensurePermissionSchema() {
     const [exists]=await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='developers' AND COLUMN_NAME=? LIMIT 1",[column]);
     if(!exists.length)await q('ALTER TABLE developers ADD COLUMN '+column+' '+definition);
   }
+  await q("CREATE TABLE IF NOT EXISTS b4_visitors (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,session_key CHAR(64) NOT NULL UNIQUE,user_id BIGINT UNSIGNED NULL,ip_address VARCHAR(64) NULL,user_agent TEXT NULL,browser VARCHAR(120) NULL,operating_system VARCHAR(120) NULL,device_type VARCHAR(80) NULL,device_info VARCHAR(255) NULL,screen_resolution VARCHAR(40) NULL,language VARCHAR(80) NULL,timezone VARCHAR(100) NULL,referrer TEXT NULL,cookies_enabled TINYINT(1) NOT NULL DEFAULT 0,platform VARCHAR(120) NULL,hardware_concurrency SMALLINT UNSIGNED NULL,device_memory DECIMAL(5,2) NULL,touch_points SMALLINT UNSIGNED NULL,first_seen DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,last_seen DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_visitors_last_seen(last_seen),INDEX idx_visitors_user(user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await q("CREATE TABLE IF NOT EXISTS profile_images(entity_type VARCHAR(20) NOT NULL,entity_id BIGINT UNSIGNED NOT NULL,mime_type VARCHAR(120) NOT NULL,data MEDIUMBLOB NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(entity_type,entity_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await q("CREATE TABLE IF NOT EXISTS push_subscriptions(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,endpoint TEXT NOT NULL,endpoint_hash CHAR(64) NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,expiration_time BIGINT NULL,device_name VARCHAR(180) NULL,browser_name VARCHAR(80) NULL,os_name VARCHAR(80) NULL,device_type VARCHAR(40) NULL,platform VARCHAR(120) NULL,language VARCHAR(40) NULL,timezone VARCHAR(100) NULL,screen_resolution VARCHAR(40) NULL,user_agent VARCHAR(500) NULL,permission_status VARCHAR(20) NOT NULL DEFAULT 'granted',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,INDEX idx_push_user(user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   const pushMetaColumns=[['device_name','VARCHAR(180) NULL'],['browser_name','VARCHAR(80) NULL'],['os_name','VARCHAR(80) NULL'],['device_type','VARCHAR(40) NULL'],['platform','VARCHAR(120) NULL'],['language','VARCHAR(40) NULL'],['timezone','VARCHAR(100) NULL'],['screen_resolution','VARCHAR(40) NULL'],['user_agent','VARCHAR(500) NULL'],['permission_status',"VARCHAR(20) NOT NULL DEFAULT 'granted'"]];
@@ -2792,6 +2793,43 @@ app.post('/api/admin/accounts/:id/reset-password',requireSuperAdmin,async(req,re
   res.json({ok:true});
 });
 // ---- Admin center (ADMIN / super admin only) ----
+// One row per browser session, updated on each visit: who came, from where, on
+// what. The panel in the Admin center reads it back.
+app.post('/api/visitors/track',async(req,res)=>{
+  try{
+    req.session.visitorSession=true;
+    const sessionKey=crypto.createHash('sha256').update(String(req.sessionID||'anonymous')).digest('hex');
+    const body=req.body||{};
+    const clip=(v,n)=>String(v==null?'':v).trim().slice(0,n)||null;
+    const ua=clip(req.get('user-agent'),2000);
+    const browser=clip(body.browser,120),os=clip(body.operatingSystem,120);
+    const deviceType=clip(body.deviceType,80),deviceInfo=clip(body.deviceInfo,255);
+    const screen=clip(body.screenResolution,40),language=clip(body.language,80),timezone=clip(body.timezone,100);
+    const referrer=clip(body.referrer,1000),platform=clip(body.platform,120);
+    const cores=Number(body.hardwareConcurrency),memory=Number(body.deviceMemory),touch=Number(body.touchPoints);
+    const ip=clip(req.ip||req.socket?.remoteAddress,64);
+    await q(`INSERT INTO b4_visitors(session_key,user_id,ip_address,user_agent,browser,operating_system,device_type,device_info,screen_resolution,language,timezone,referrer,cookies_enabled,platform,hardware_concurrency,device_memory,touch_points,first_seen,last_seen)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())
+      ON DUPLICATE KEY UPDATE user_id=COALESCE(VALUES(user_id),user_id),ip_address=VALUES(ip_address),user_agent=VALUES(user_agent),browser=VALUES(browser),operating_system=VALUES(operating_system),device_type=VALUES(device_type),device_info=VALUES(device_info),screen_resolution=VALUES(screen_resolution),language=VALUES(language),timezone=VALUES(timezone),referrer=VALUES(referrer),cookies_enabled=VALUES(cookies_enabled),platform=VALUES(platform),hardware_concurrency=VALUES(hardware_concurrency),device_memory=VALUES(device_memory),touch_points=VALUES(touch_points),last_seen=NOW()`,
+      [sessionKey,req.session.userId||null,ip,ua,browser,os,deviceType,deviceInfo,screen,language,timezone,referrer,body.cookiesEnabled?1:0,platform,Number.isFinite(cores)&&cores>0?Math.min(cores,1024):null,Number.isFinite(memory)&&memory>0?Math.min(memory,1024):null,Number.isFinite(touch)&&touch>=0?Math.min(touch,1024):null]);
+    res.json({ok:true});
+  }catch(e){console.error('Visitor tracking failed:',e.message);res.status(500).json({error:'Could not record visit'});}
+});
+
+app.get('/api/admin/visitors',requireSuperAdmin,async(req,res)=>{
+  try{
+    const [visitors]=await q(`SELECT v.id,v.ip_address,v.user_agent,v.browser,v.operating_system,v.device_type,v.device_info,v.screen_resolution,v.language,v.timezone,v.referrer,v.cookies_enabled,v.platform,v.hardware_concurrency,v.device_memory,v.touch_points,v.first_seen,v.last_seen,u.display_name account_name,u.google_email
+      FROM b4_visitors v LEFT JOIN users u ON u.id=v.user_id
+      ORDER BY v.last_seen DESC LIMIT 1000`);
+    const [summary]=await q(`SELECT COUNT(*) sessions,
+      SUM(CASE WHEN last_seen >= CURDATE() THEN 1 ELSE 0 END) today,
+      SUM(CASE WHEN user_id IS NULL THEN 1 ELSE 0 END) guests,
+      COUNT(DISTINCT ip_address) addresses FROM b4_visitors`);
+    res.setHeader('Cache-Control','private, no-store');
+    res.json({visitors,summary:summary[0]||{}});
+  }catch(e){console.error('Visitors list failed:',e.message);res.status(500).json({error:'Could not load visitors'});}
+});
+
 app.get('/api/admin/overview',requireSuperAdmin,async(req,res)=>{
   const one=async(sql,args=[])=>{try{const [r]=await q(sql,args);return r[0]||{}}catch(e){return {}}};
   const accounts=await one("SELECT COUNT(*) total, SUM(CASE WHEN role='ADMIN' OR is_super_admin=1 THEN 1 ELSE 0 END) admins FROM users WHERE role IN ('CREATOR','ADMIN')");
@@ -3220,7 +3258,7 @@ app.use(express.static(frontendPath, { extensions: ['html'] }));
 // The pages the client actually routes to. Anything else is a real 404: answering
 // an unknown address with the home page at status 200 made every wrong link, and
 // every probe, look like a live page to a crawler.
-const APP_ROUTES=new Set(['/','/join','/reset-password','/exam','/results','/report-bug','/suggestions','/developers','/admin','/settings','/admin/accounts','/admin/exams','/admin/submissions','/admin/activity','/admin/reports','/admin/suggestions','/admin/developers','/admin/whatsapp','/exam-logs']);
+const APP_ROUTES=new Set(['/','/join','/reset-password','/exam','/results','/report-bug','/suggestions','/developers','/admin','/settings','/admin/accounts','/admin/exams','/admin/submissions','/admin/activity','/admin/reports','/admin/suggestions','/admin/developers','/admin/whatsapp','/admin/visitors','/exam-logs']);
 
 app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
   if(req.path==='/index.html')return res.sendFile(path.join(frontendPath, 'index.html'));

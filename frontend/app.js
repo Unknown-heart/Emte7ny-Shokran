@@ -907,7 +907,7 @@ function confirmAction(message,options={}){
 }
 const can=p=>{if(!S.me)return false;if(Number(S.me.is_super_admin)===1)return true;return (S.me.permissions||[]).includes(p)};
 const nav=[];
-const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',results:'/results',reportBug:'/report-bug',suggestions:'/suggestions',developers:'/developers',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:suggestions':'/admin/suggestions','admin:developers':'/admin/developers','admin:whatsapp':'/admin/whatsapp','teacher:exam-logs':'/exam-logs'};
+const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',results:'/results',reportBug:'/report-bug',suggestions:'/suggestions',developers:'/developers',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:suggestions':'/admin/suggestions','admin:developers':'/admin/developers','admin:whatsapp':'/admin/whatsapp','admin:visitors':'/admin/visitors','teacher:exam-logs':'/exam-logs'};
 function b4PathForView(view){
   if(view==='join'&&S.joinCode)return '/e/'+String(S.joinCode).toUpperCase();
   if(['exam-fullscreen','exam-run','exam-locked','exam-unavailable','exam-result','exam-answers','exam-review','exam-preview'].includes(view)){
@@ -1637,9 +1637,10 @@ if(!window.__b4OutboxOnlineBound){
   window.__b4OutboxOnlineBound=true;
   }
 
-const ADMIN_TABS=[['admin','Overview','نظرة عامة'],['admin:accounts','Accounts','الحسابات'],['admin:exams','Exams','الامتحانات'],['admin:submissions','Submissions','التسليمات'],['admin:reports','Reports','البلاغات'],['admin:suggestions','Suggestions','الاقتراحات'],['admin:developers','Developers','المطورون'],['admin:activity','Activity','النشاط'],['admin:whatsapp','WhatsApp','WhatsApp']];
+const ADMIN_TABS=[['admin','Overview','نظرة عامة'],['admin:accounts','Accounts','الحسابات'],['admin:exams','Exams','الامتحانات'],['admin:submissions','Submissions','التسليمات'],['admin:reports','Reports','البلاغات'],['admin:suggestions','Suggestions','الاقتراحات'],['admin:developers','Developers','المطورون'],['admin:activity','Activity','النشاط'],['admin:visitors','Visitors','الزوار'],['admin:whatsapp','WhatsApp','WhatsApp']];
 function adminTabs(active){
-  return '<div class="admin-tabs">'+ADMIN_TABS.map(([v,l,a])=>'<button class="admin-tab'+(v===active?' active':'')+'" onclick="go(\''+v+'\')">'+(S.lang==='ar'?(a||l):l)+'</button>').join('')+'</div>';
+  const tabs=ADMIN_TABS.filter(([v])=>v!=='admin:visitors'||isSuperAdminAccount());
+  return '<div class="admin-tabs">'+tabs.map(([v,l,a])=>'<button class="admin-tab'+(v===active?' active':'')+'" onclick="go(\''+v+'\')">'+(S.lang==='ar'?(a||l):l)+'</button>').join('')+'</div>';
 }
 function adminV(){
   if(!isAdminAccount())return title('Admin center','This page is for admins only.')+adminEmpty('Ask the owner of the site to make your account an admin.');
@@ -3327,7 +3328,7 @@ function render(){
 
 function adminPage(p){
   if(!isAdminAccount())return title('Admin center','This page is for admins only.')+adminEmpty('Ask the owner of the site to make your account an admin.');
-  const pages={accounts:['Accounts','Every creator and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],suggestions:['Suggestions','Ideas people sent from the Suggestions page.'],developers:['Developers','The people behind the site, shown on the Developers page.'],activity:['Activity','What happened on the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
+  const pages={accounts:['Accounts','Every creator and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],suggestions:['Suggestions','Ideas people sent from the Suggestions page.'],developers:['Developers','The people behind the site, shown on the Developers page.'],activity:['Activity','What happened on the site, newest first.'],visitors:['Visitors','Everyone who opened the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
   const meta=pages[p]||['Admin center',''];
   return title(meta[0],meta[1])+adminTabs('admin:'+p)+'<div id="adminRoot"><div class="card empty">Loading…</div></div>';
 }
@@ -3660,6 +3661,7 @@ function adminLoad(p){
   if(p==='suggestions')return adminSuggestions();
   if(p==='developers')return adminDevelopers();
   if(p==='activity')return adminActivity();
+  if(p==='visitors')return loadVisitors();
   if(p==='whatsapp')return adminWhatsapp();
   return adminOverview();
 }
@@ -3735,6 +3737,71 @@ async function adminActivity(){
       '</tbody></table></div>';
   }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load activity')+'</div>'}
 }
+// A visitor session is recorded once per page load: what browser, what device,
+// where from. It is what the Visitors panel in the Admin center reads back.
+async function trackVisitor(){
+  if(!window.fetch||!navigator)return;
+  try{
+    const ua=String(navigator.userAgent||'');
+    const pick=(re)=>{const m=ua.match(re);return m?m[1]+' '+(m[2]||''):''};
+    const browser=pick(/(EdgA?|EdgiOS)\/([\d.]+)/)||pick(/(OPR)\/([\d.]+)/)||pick(/(Chrome)\/([\d.]+)/)||pick(/(Firefox)\/([\d.]+)/)||pick(/(Version)\/([\d.]+).*Safari/)||pick(/(Safari)\/([\d.]+)/)||'Unknown';
+    const operatingSystem=pick(/(Android)[ \/]?([\d.]*)/i)||pick(/(iPhone OS|iOS) ([\d_]+)/i)||pick(/(Windows NT) ([\d.]+)/i)||pick(/(Mac OS X) ([\d_]+)/i)||pick(/(CrOS) ([\d.]+)/i)||navigator.platform||'Unknown';
+    const deviceType=/tablet|ipad/i.test(ua)?'Tablet':/mobile|iphone|ipod|android/i.test(ua)?'Mobile':'Desktop';
+    let deviceInfo=deviceType;
+    try{const data=navigator.userAgentData;if(data){deviceInfo=[data.platform,data.mobile?'Mobile':'Desktop'].filter(Boolean).join(' · ');if(data.getHighEntropyValues){const high=await data.getHighEntropyValues(['model','platformVersion','architecture']);deviceInfo=[high.model,high.platformVersion,high.architecture].filter(Boolean).join(' · ')||deviceInfo;}}}catch(e){}
+    const payload={browser,operatingSystem,deviceType,deviceInfo,
+      screenResolution:window.screen?window.screen.width+' × '+window.screen.height+' ('+(window.devicePixelRatio||1)+'x)':'',
+      language:(navigator.languages&&navigator.languages.join(', '))||navigator.language||'',
+      timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone)||'',
+      referrer:document.referrer||'',
+      cookiesEnabled:!!navigator.cookieEnabled,
+      platform:(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'',
+      hardwareConcurrency:navigator.hardwareConcurrency||0,
+      deviceMemory:navigator.deviceMemory||0,
+      touchPoints:navigator.maxTouchPoints||0};
+    await fetch(API+'/api/visitors/track',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true});
+  }catch(e){}
+}
+
+async function loadVisitors(){
+  const root=$('#adminRoot');if(!root)return;
+  const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
+  root.innerHTML='<div class="card notice">'+L('بجيب الزوار…','Loading visitor records…')+'</div>';
+  try{
+    const d=await api('/api/admin/visitors',{cache:'no-store'});
+    const rows=d.visitors||[],sum=d.summary||{};
+    if(!root.isConnected)return;
+    const field=(label,value)=>'<div class="visitor-field"><small>'+esc(label)+'</small><b>'+esc(value===null||value===undefined||value===''?'—':String(value))+'</b></div>';
+    const when=v=>v?new Date(v).toLocaleString(ar?'ar-EG':'en-US'):'—';
+    root.innerHTML=
+      '<div class="logs-toolbar"><div><b>'+Number(sum.sessions||rows.length)+'</b> '+L('جلسة زيارة','visitor sessions')+'</div>'+
+      '<span class="muted">'+L('النهارده ','today ')+Number(sum.today||0)+' · '+L('من غير حساب ','guests ')+Number(sum.guests||0)+' · '+L('عنوان ','addresses ')+Number(sum.addresses||0)+'</span></div>'+
+      '<div class="visitor-list">'+(rows.map(v=>{
+        const name=v.account_name||L('زائر من غير حساب','Guest visitor');
+        return '<article class="card visitor-card"><div class="visitor-head"><div><span class="eyebrow">'+L('زائر','VISITOR')+' #'+esc(v.id)+'</span><h3>'+esc(name)+'</h3><p class="muted">'+esc(v.device_type||L('جهاز غير معروف','Unknown device'))+' · '+esc(v.browser||L('متصفح غير معروف','Unknown browser'))+'</p></div><span class="badge">'+esc(when(v.last_seen))+'</span></div><div class="visitor-fields">'+
+          field(L('عنوان IP','IP address'),v.ip_address)+
+          field(L('الحساب','Account'),name)+
+          field(L('إيميل جوجل','Google email'),v.google_email)+
+          field(L('المتصفح','Browser'),v.browser)+
+          field(L('نظام التشغيل','Operating system'),v.operating_system)+
+          field(L('نوع الجهاز','Device type'),v.device_type)+
+          field(L('بيانات الجهاز','Device information'),v.device_info)+
+          field(L('دقة الشاشة','Screen resolution'),v.screen_resolution)+
+          field(L('اللغة','Language'),v.language)+
+          field(L('المنطقة الزمنية','Timezone'),v.timezone)+
+          field(L('جهة الوصول','Referrer'),v.referrer)+
+          field(L('الكوكيز','Cookies enabled'),Number(v.cookies_enabled)?L('مفعّلة','Yes'):L('مقفولة','No'))+
+          field(L('المنصة','Platform'),v.platform)+
+          field(L('أنوية المعالج','CPU cores'),v.hardware_concurrency)+
+          field(L('الذاكرة (جيجا)','Device memory (GB)'),v.device_memory)+
+          field(L('نقاط اللمس','Touch points'),v.touch_points)+
+          field(L('أول زيارة','First visit'),when(v.first_seen))+
+          field(L('آخر زيارة','Last seen'),when(v.last_seen))+
+        '</div></article>';
+      }).join('')||'<div class="card empty">'+L('لسه مفيش زيارات متسجلة.','No visitor sessions recorded yet.')+'</div>')+'</div>';
+  }catch(err){root.innerHTML='<div class="card notice">'+esc(err.message||'Could not load visitors')+'</div>'}
+}
+
 async function adminReports(){
   const r=$('#adminRoot');if(!r)return;
   const ar=S.lang==='ar';
@@ -4919,7 +4986,7 @@ window.addEventListener('popstate',event=>{
   try{S.view=target;window.b4SaveView?.(target);render();window.scrollTo({top:0,behavior:'smooth'});}
   finally{window.b4HandlingPopState=false;}
 });
-setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme();if(S.lang==='ar')applyArabicUiTranslations(document.body);document.documentElement.classList.toggle('dark',resolvedTheme()==='dark');{const devBtn=$('#developersBtn');if(devBtn)devBtn.onclick=e=>{if(e&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0))return;e.preventDefault();go('developers')}}$('#settingsBtn').onclick=e=>{if(e&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0))return;e.preventDefault();go('settings')};$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});const bellBtn=$('#bell');if(bellBtn)bellBtn.onclick=openNotifications;const alertsBtn=$('#mobileAlerts');if(alertsBtn)alertsBtn.onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
+setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme();if(S.lang==='ar')applyArabicUiTranslations(document.body);document.documentElement.classList.toggle('dark',resolvedTheme()==='dark');{const devBtn=$('#developersBtn');if(devBtn)devBtn.onclick=e=>{if(e&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0))return;e.preventDefault();go('developers')}}$('#settingsBtn').onclick=e=>{if(e&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0))return;e.preventDefault();go('settings')};$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});const bellBtn=$('#bell');if(bellBtn)bellBtn.onclick=openNotifications;const alertsBtn=$('#mobileAlerts');if(alertsBtn)alertsBtn.onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();try{trackVisitor()}catch(e){}await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
 
 
 /* ===== PREMIUM CUSTOM CURSOR ===== */
