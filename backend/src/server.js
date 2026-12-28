@@ -3063,8 +3063,6 @@ function shareTags(o){
   const t=escAttr(o.title),d=escAttr(o.description),u=escAttr(o.url),i=escAttr(o.image);
   return '<meta property="og:type" content="website"/>\n'
   +'<meta property="og:site_name" content="امتحني شكرا"/>\n'
-  +'<meta property="og:locale" content="ar_EG"/>\n'
-  +'<meta property="og:locale:alternate" content="en_US"/>\n'
   +'<meta property="og:title" content="'+t+'"/>\n'
   +'<meta property="og:description" content="'+d+'"/>\n'
   +'<meta property="og:url" content="'+u+'"/>\n'
@@ -3075,39 +3073,34 @@ function shareTags(o){
   +'<meta name="twitter:card" content="summary"/>\n'
   +'<meta name="twitter:title" content="'+t+'"/>\n'
   +'<meta name="twitter:description" content="'+d+'"/>\n'
-  +'<meta name="twitter:image" content="'+i+'"/>\n'
-  +'<link rel="canonical" href="'+u+'"/>\n'
-  +(o.jsonLd?'<script type="application/ld+json">'+o.jsonLd+'</script>\n':'');
+  +'<meta name="twitter:image" content="'+i+'"/>\n';
 }
-
-// The site's own head lives in frontend/index.html: title, description, canonical,
-// Open Graph, Twitter and the JSON-LD graph. A shared exam link needs its own card,
-// so a route that supplies tags takes the template's copies out first instead of
-// leaving the page with two og:titles, where the generic one could win.
-const ROUTE_OWNED_HEAD=[
-  /<meta\s+property="og:[^"]*"[^>]*>\s*/gi,
-  /<meta\s+name="twitter:[^"]*"[^>]*>\s*/gi,
-  /<link\s+rel="canonical"[^>]*>\s*/gi
-];
 
 function taggedPage(tags,title){
   if(!indexTemplate)return null;
   const headEnd=indexTemplate.indexOf('</head>');
   if(headEnd<0)return null;
-  let head=indexTemplate.slice(0,headEnd);
-  for(const re of ROUTE_OWNED_HEAD)head=head.replace(re,'');
-  let html=head+tags+indexTemplate.slice(headEnd);
+  let html=indexTemplate.slice(0,headEnd)+tags+indexTemplate.slice(headEnd);
   if(title)html=html.replace(/<title>[\s\S]*?<\/title>/,'<title>'+escAttr(title)+'</title>');
   return html;
 }
 
 const publicBase=req=>(process.env.PUBLIC_BASE_URL||`${req.protocol}://${req.get('host')}`).replace(/\/+$/,'');
 
-// The home page and every in-app route serve index.html unchanged: the head in that
-// file already names the site, its canonical URL and its structured data.
 function sendSiteCard(req,res){
+  const base=publicBase(req);
+  const html=taggedPage(shareTags({
+    title:'امتحني شكرا',
+    description:'منصة امتحانات: اعمل امتحان وشارك لينك واحد. الطالب يفتح اللينك ويمتحن من غير حساب.',
+    url:`${base}/`,
+    image:`${base}/assets/icon-1024.png`,
+    imageWidth:1024,
+    imageHeight:1024
+  }),null);
+  if(!html)return res.sendFile(path.join(frontendPath,'index.html'));
+  res.set('Content-Type','text/html; charset=utf-8');
   res.set('Cache-Control','public, max-age=300');
-  res.sendFile(path.join(frontendPath,'index.html'));
+  res.send(html);
 }
 
 app.get('/e/:code',async(req,res)=>{
@@ -3132,32 +3125,13 @@ app.get('/e/:code',async(req,res)=>{
   const own=String(exam.description||'').trim().replace(/\s+/g,' ').slice(0,150);
   const description=own||('امتحان على امتحني شكرا'+(facts.length?' · '+facts.join(' · '):'')+'. افتح اللينك وابدأ.');
   const title=String(exam.title||code).trim();
-  const pageTitle=title+' · امتحني شكرا';
-  // The page says what it is and points back at the site's own entity, so a search
-  // engine ties the exam to the platform instead of meeting a stray page.
-  const jsonLd=JSON.stringify({
-    '@context':'https://schema.org',
-    '@type':'WebPage',
-    name:pageTitle,
-    description,
-    url,
-    inLanguage:'ar',
-    isPartOf:{'@id':base+'/#website'},
-    mainEntity:{
-      '@type':'Quiz',
-      name:title,
-      ...(questions?{numberOfQuestions:questions}:{}),
-      ...(minutes?{timeRequired:'PT'+minutes+'M'}:{})
-    }
-  });
   const html=taggedPage(shareTags({
-    title:pageTitle,
+    title:title+' · امتحني شكرا',
     description,
     url,
-    image:`${base}/api/public/exams/${encodeURIComponent(code)}/qr.png`,
-    jsonLd
-  }),pageTitle);
-  if(!html)return sendSiteCard(req,res);
+    image:`${base}/api/public/exams/${encodeURIComponent(code)}/qr.png`
+  }),title+' · امتحني شكرا');
+  if(!html)return res.sendFile(path.join(frontendPath,'index.html'));
   res.set('Content-Type','text/html; charset=utf-8');
   res.set('Cache-Control','public, max-age=60');
   res.send(html);
@@ -3170,11 +3144,6 @@ app.get('/',sendSiteCard);
 app.use('/frontend', express.static(frontendPath, { extensions: ['html'] }));
 app.use(express.static(frontendPath, { extensions: ['html'] }));
 
-// The pages the client actually routes to. Anything else is a real 404: answering
-// an unknown address with the home page at status 200 made every wrong link, and
-// every probe, look like a live page to a crawler.
-const APP_ROUTES=new Set(['/','/join','/reset-password','/exam','/results','/report-bug','/suggestions','/developers','/admin','/settings','/admin/accounts','/admin/exams','/admin/submissions','/admin/activity','/admin/reports','/admin/suggestions','/admin/developers','/admin/whatsapp','/exam-logs']);
-
 app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
   if(req.path==='/index.html')return res.sendFile(path.join(frontendPath, 'index.html'));
   // A path that names a file (it ends in an extension) and matched nothing above
@@ -3182,8 +3151,6 @@ app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
   // /.env included, look like a live 200.
   const looksLikeFile=/\.[a-z0-9]{1,8}$/i.test(req.path)||req.path.split('/').some(part=>part.startsWith('.'));
   if(looksLikeFile)return res.status(404).type('text/plain').send('Not found');
-  const route=req.path.replace(/\/+$/,'')||'/';
-  if(!APP_ROUTES.has(route))return res.status(404).type('text/plain').send('Not found');
   return sendSiteCard(req,res);
 });
 
