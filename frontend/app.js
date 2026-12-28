@@ -3282,10 +3282,6 @@ function render(){
   document.documentElement.dataset.theme=themeNow;
   document.documentElement.classList.toggle('dark',themeNow==='dark');
   document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
-  // The text that lives in index.html itself (readable before the app boots, and
-  // what a search engine indexes) belongs to Home only, so every other view hides it.
-  const siteInfo=document.getElementById('site-info');
-  if(siteInfo)siteInfo.style.display=(S.view==='home')?'':'none';
   
   const previousView=lastAnimatedView;let v=S.view;
   if(window.b4TeacherExamLogsTimer){clearInterval(window.b4TeacherExamLogsTimer);window.b4TeacherExamLogsTimer=null}
