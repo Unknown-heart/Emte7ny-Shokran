@@ -1,6 +1,12 @@
 <!doctype html>
-<html lang="ar" dir="rtl" translate="no">
+<html lang="en" dir="ltr" translate="no">
   <head>
+    <script>
+      // English is the default for a first-time visitor. A visitor who picked
+      // Arabic in Settings keeps it, and the tag is fixed before the first paint
+      // so the page is never laid out one way and flipped the other.
+      (function(){try{if(localStorage.getItem('b4Lang')==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl'}}catch(e){}})();
+    </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#7c3aed" />
@@ -14,8 +20,8 @@
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="امتحني شكرا" />
-    <meta property="og:locale" content="ar_EG" />
-    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="ar_EG" />
     <meta property="og:title" content="امتحني شكرا: منصة امتحانات أونلاين" />
     <meta property="og:description" content="" />
     <meta property="og:url" content="https://emte7ny-shokran-production.up.railway.app/" />

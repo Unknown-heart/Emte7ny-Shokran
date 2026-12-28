@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="en" dir="ltr" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -339,7 +339,7 @@
       var root=document.documentElement,meta=document.getElementById('themeColor');
       var lang=null,theme=null;
       try{lang=localStorage.getItem('b4Lang');theme=localStorage.getItem('b4Theme')}catch(e){}
-      lang=lang==='en'?'en':'ar';
+      lang=lang==='ar'?'ar':'en';
       root.lang=lang;root.dir=lang==='ar'?'rtl':'ltr';
       if(lang==='en')document.title="Page not found · 404 · امتحني شكرا";
       // The same rule the app uses: what he picked in Settings, or dark, and

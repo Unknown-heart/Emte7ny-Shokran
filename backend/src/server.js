@@ -3101,8 +3101,8 @@ function shareTags(o){
   const t=escAttr(o.title),d=escAttr(o.description),u=escAttr(o.url),i=escAttr(o.image);
   return '<meta property="og:type" content="website"/>\n'
   +'<meta property="og:site_name" content="امتحني شكرا"/>\n'
-  +'<meta property="og:locale" content="ar_EG"/>\n'
-  +'<meta property="og:locale:alternate" content="en_US"/>\n'
+  +'<meta property="og:locale" content="en_US"/>\n'
+  +'<meta property="og:locale:alternate" content="ar_EG"/>\n'
   +'<meta property="og:title" content="'+t+'"/>\n'
   +'<meta property="og:description" content="'+d+'"/>\n'
   +'<meta property="og:url" content="'+u+'"/>\n'
