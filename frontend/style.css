@@ -5114,3 +5114,21 @@ body.b4-modal-open{overflow:hidden}
 .otp-panel.otp-nudge{animation:otpNudge .32s cubic-bezier(.22,.9,.3,1) both}
 @keyframes otpNudge{0%{transform:scale(1)}35%{transform:scale(.982)}70%{transform:scale(1.006)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.otp-panel.otp-nudge{animation:none}}
+
+/* ---- Page text that is in the HTML itself: readable before the app boots,
+   and the text a search engine indexes ---- */
+.site-info{max-width:1500px;margin:0 auto;padding:0 28px 44px;display:grid;gap:16px}
+.site-info .si-card{border:1px solid var(--line);border-radius:21px;background:var(--s);box-shadow:var(--shadow);padding:22px 24px}
+.site-info h2{font-size:clamp(18px,2.2vw,22px);margin:0 0 10px;letter-spacing:-.01em}
+.site-info h3{font-size:14.5px;margin:20px 0 8px}
+.site-info p,.site-info li,.site-info dd{font-size:13.5px;line-height:1.95;color:var(--m);margin:0}
+.site-info ol,.site-info ul{margin:0;padding-inline-start:20px;display:grid;gap:5px}
+.site-info dl{margin:0}
+.site-info dt{font-weight:800;font-size:13.5px;color:var(--t);margin-top:12px}
+.site-info dt:first-child{margin-top:0}
+.site-info dd{margin:3px 0 0}
+.site-info a{color:var(--p);font-weight:700;text-decoration:none}
+.site-info a:hover{text-decoration:underline}
+.site-info .si-links{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px;font-size:12.5px}
+html[lang="ar"] .si-en,html[lang="en"] .si-ar{display:none}
+@media(max-width:700px){.site-info{padding:0 14px 34px}.site-info .si-card{padding:18px}}
