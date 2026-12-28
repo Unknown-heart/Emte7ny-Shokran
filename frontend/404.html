@@ -35,27 +35,30 @@
     .fine{margin:16px 0 0;color:var(--muted);font-size:11px}
 
     /* ---- the animation: nine seconds, the same beats as the video ----
-       0.0-1.0  stands, holding the wire
-       1.0-1.8  bends down to look at it
-       1.8-2.8  stands and points off to the right
-       2.8-3.6  takes the wire in both hands, small sparks at his hands
+       0.0-1.0  stands, one wire in each hand, the two ends apart
+       1.0-1.8  bends down to look at the ends
+       1.8-2.6  straightens up, still holding them apart
+       2.6-3.2  pulls them back a little, the wind-up
+       3.2-3.6  brings the two ends together, they touch, small sparks
        3.6-4.4  the shock: thrown into a star, glowing, the 404 jumps
-       4.4-5.2  falls
+       4.4-5.2  falls, the wires drop
        5.2-6.4  lands in a crouch, hands on his head
-       6.4-9.0  gets up, settles, loop                                            */
-    .rig,.armL,.armR,.legL,.legR,.torso,.head,.cable,.glow,.sparks,.flash{transform-box:fill-box}
+       6.4-9.0  gets up, picks the wires back up, loop                          */
+    .rig,.armL,.armR,.legL,.legR,.torso,.head,.wireL,.wireR,.glow,.sparks,.flash,.touch{transform-box:fill-box}
     .rig{transform-origin:50% 100%;animation:rig 9s infinite}
     .torso{transform-origin:50% 100%;animation:torso 9s infinite}
     .head{transform-origin:50% 88%;animation:head 9s infinite}
-    .armR{transform-origin:40% 100%;animation:armR 9s infinite}
-    .armL{transform-origin:10% 6%;animation:armL 9s infinite}
+    .armR{transform-origin:100% 100%;animation:armR 9s infinite}
+    .armL{transform-origin:0% 100%;animation:armL 9s infinite}
     .legR{transform-origin:70% 2%;animation:legR 9s infinite}
     .legL{transform-origin:30% 2%;animation:legL 9s infinite}
-    .cable{transform-origin:2% 4%;animation:cable 9s infinite}
+    .wireL{animation:wireL 9s infinite}
+    .wireR{animation:wireR 9s infinite}
     .glow{opacity:0;animation:glow 9s infinite}
     .sparks{opacity:0;animation:sparks 9s infinite}
     .flash{opacity:0;animation:flash 9s infinite}
     .tingle{opacity:0;animation:tingle 9s infinite}
+    .touch{opacity:0;transform-origin:50% 50%;animation:touch 9s infinite}
 
     @keyframes four{
       0%,39%{transform:translateY(0) rotate(0)}
@@ -70,6 +73,9 @@
       0%,11%{transform:translateY(0) scale(1)}
       20%{transform:translateY(2px) scale(.99)}
       31%{transform:translateY(0) scale(1)}
+      36%{transform:translateY(1px) scale(1)}
+      37%{transform:translateY(-1px) scale(1)}
+      38%{transform:translateY(1px) scale(1)}
       40%{transform:translateY(1px) scale(1)}
       41%{transform:translateY(-10px) scale(1.06)}
       49%{transform:translateY(-6px) scale(1.03) rotate(-3deg)}
@@ -84,7 +90,9 @@
       20%{transform:rotate(-11deg)}
       26%{transform:rotate(2deg)}
       31%{transform:rotate(0)}
+      34%{transform:rotate(-3deg)}
       36%{transform:rotate(-4deg)}
+      38%{transform:rotate(-4deg)}
       41%{transform:rotate(0)}
       49%{transform:rotate(6deg)}
       62%{transform:rotate(8deg)}
@@ -97,6 +105,9 @@
       20%{transform:rotate(18deg)}
       26%{transform:rotate(-4deg)}
       31%{transform:rotate(0)}
+      34%{transform:rotate(8deg)}
+      36%{transform:rotate(10deg)}
+      38%{transform:rotate(10deg)}
       41%{transform:rotate(-6deg)}
       49%{transform:rotate(12deg)}
       62%{transform:rotate(16deg)}
@@ -105,30 +116,36 @@
     }
     @keyframes armR{
       0%,11%{transform:rotate(0)}
-      15%{transform:rotate(44deg)}
-      20%{transform:rotate(52deg)}
-      26%{transform:rotate(8deg)}
-      31%{transform:rotate(0)}
-      36%{transform:rotate(104deg)}
-      41%{transform:rotate(-42deg)}
-      49%{transform:rotate(24deg)}
+      15%{transform:rotate(6deg)}
+      20%{transform:rotate(8deg)}
+      26%{transform:rotate(0)}
+      31%{transform:rotate(-9deg)}
+      33%{transform:rotate(30deg)}
+      35%{transform:rotate(108deg)}
+      36%{transform:rotate(134deg)}
+      38%{transform:rotate(136deg)}
+      41%{transform:rotate(35deg)}
+      49%{transform:rotate(16deg)}
       56%{transform:rotate(60deg)}
-      62%{transform:rotate(-24deg)}
-      74%{transform:rotate(-24deg)}
+      62%{transform:rotate(116deg)}
+      74%{transform:rotate(116deg)}
       86%,100%{transform:rotate(0)}
     }
     @keyframes armL{
       0%,11%{transform:rotate(0)}
-      15%{transform:rotate(-12deg)}
-      20%{transform:rotate(-16deg)}
-      26%{transform:rotate(-96deg)}
-      31%{transform:rotate(-104deg)}
-      36%{transform:rotate(-44deg)}
-      41%{transform:rotate(-146deg)}
-      49%{transform:rotate(-108deg)}
-      56%{transform:rotate(-40deg)}
-      62%{transform:rotate(-152deg)}
-      74%{transform:rotate(-152deg)}
+      15%{transform:rotate(-6deg)}
+      20%{transform:rotate(-8deg)}
+      26%{transform:rotate(0)}
+      31%{transform:rotate(9deg)}
+      33%{transform:rotate(-30deg)}
+      35%{transform:rotate(-108deg)}
+      36%{transform:rotate(-134deg)}
+      38%{transform:rotate(-136deg)}
+      41%{transform:rotate(-35deg)}
+      49%{transform:rotate(-16deg)}
+      56%{transform:rotate(-60deg)}
+      62%{transform:rotate(-116deg)}
+      74%{transform:rotate(-116deg)}
       86%,100%{transform:rotate(0)}
     }
     @keyframes legR{
@@ -149,13 +166,35 @@
       74%{transform:rotate(-14deg)}
       86%,100%{transform:rotate(0)}
     }
-    @keyframes cable{
-      0%,31%{transform:translate(0,0) rotate(0)}
-      36%{transform:translate(0,-2px) rotate(0)}
-      41%{transform:translate(-2px,-4px) rotate(-2deg)}
-      52%{transform:translate(6px,26px) rotate(9deg)}
-      58%{transform:translate(10px,34px) rotate(14deg)}
-      78%,100%{transform:translate(0,0) rotate(0)}
+    @keyframes wireL{
+      0%,11%{transform:translate(0,0)}
+      20%{transform:translate(1px,2px)}
+      26%{transform:translate(0,0)}
+      31%{transform:translate(-4px,-1px)}
+      33%{transform:translate(9px,-4px)}
+      35%{transform:translate(31px,-12px)}
+      36%{transform:translate(37px,-15px)}
+      38%{transform:translate(37px,-15px)}
+      41%{transform:translate(22px,2px)}
+      45%{transform:translate(8px,26px)}
+      52%{transform:translate(0px,44px)}
+      58%,74%{transform:translate(0,56px)}
+      86%,100%{transform:translate(0,0)}
+    }
+    @keyframes wireR{
+      0%,11%{transform:translate(0,0)}
+      20%{transform:translate(-1px,2px)}
+      26%{transform:translate(0,0)}
+      31%{transform:translate(4px,-1px)}
+      33%{transform:translate(-9px,-4px)}
+      35%{transform:translate(-31px,-12px)}
+      36%{transform:translate(-37px,-15px)}
+      38%{transform:translate(-37px,-15px)}
+      41%{transform:translate(-22px,2px)}
+      45%{transform:translate(-8px,26px)}
+      52%{transform:translate(0px,44px)}
+      58%,74%{transform:translate(0,56px)}
+      86%,100%{transform:translate(0,0)}
     }
     @keyframes glow{
       0%,40%{opacity:0}
@@ -175,12 +214,24 @@
       60%,100%{opacity:0;transform:scale(.5)}
     }
     @keyframes tingle{
-      0%,32%{opacity:0}
-      33%{opacity:1}
-      35%{opacity:.1}
-      37%{opacity:.9}
-      39%{opacity:.2}
-      40%,100%{opacity:0}
+      0%,34%{opacity:0}
+      36%{opacity:1}
+      37%{opacity:.25}
+      38%{opacity:1}
+      39%{opacity:.3}
+      40%{opacity:1}
+      41%{opacity:.4}
+      42%,100%{opacity:0}
+    }
+    @keyframes touch{
+      0%,35%{opacity:0;transform:scale(.4)}
+      36%{opacity:1;transform:scale(1)}
+      37%{opacity:.2;transform:scale(.75)}
+      38%{opacity:.95;transform:scale(1.05)}
+      39%{opacity:.25;transform:scale(.85)}
+      40%{opacity:.9;transform:scale(1.1)}
+      41%{opacity:.5;transform:scale(1.4)}
+      43%,100%{opacity:0;transform:scale(1.6)}
     }
     @keyframes flash{
       0%,40%{opacity:0}
@@ -191,8 +242,8 @@
     }
     html[lang="ar"] .en,html[lang="en"] .ar{display:none}
     @media(prefers-reduced-motion:reduce){
-      .four,.rig,.torso,.head,.armR,.armL,.legR,.legL,.cable,.glow,.sparks,.flash,.tingle{animation:none!important}
-      .glow,.sparks,.flash,.tingle{opacity:0}
+      .four,.rig,.torso,.head,.armR,.armL,.legR,.legL,.wireL,.wireR,.glow,.sparks,.flash,.tingle,.touch{animation:none!important}
+      .glow,.sparks,.flash,.tingle,.touch{opacity:0}
     }
   </style>
 </head>
@@ -228,16 +279,16 @@
           <path d="M20 202c0-13 10-22 22-22 4-10 14-14 23-12 10 2 14 12 12 21 9 2 13 7 13 13z" fill="var(--bush)"/>
           <path d="M396 202c0-12-9-20-20-20-4-9-13-13-21-11-9 2-13 11-11 19-8 2-12 6-12 12z" fill="var(--bush)"/>
 
-          <!-- the wire: from his hand, looping down to the ground, away to the right stone -->
-          <path class="cable" d="M199 56C150 44 108 108 124 158c5 22 19 38 38 44h242" fill="none" stroke="var(--cable)" stroke-width="5.5" stroke-linecap="round"/>
+          <!-- two wires, one end coming in from each side, one end in each of his hands -->
+          <path class="wireL" d="M-24 180C18 176 44 148 84 132 114 121 150 108 174 107" fill="none" stroke="var(--cable)" stroke-width="5.5" stroke-linecap="round"/>
+          <path class="wireR" d="M444 180C402 176 376 148 336 132 306 121 270 108 248 107" fill="none" stroke="var(--cable)" stroke-width="5.5" stroke-linecap="round"/>
+          <path class="wireL" d="M163 108.6L174 107" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/>
+          <path class="wireR" d="M259 108.6L248 107" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/>
 
           <!-- the shock -->
           <g class="glow"><ellipse cx="212" cy="128" rx="108" ry="98" fill="url(#zg)"/></g>
           <g class="sparks" stroke="var(--spark)" stroke-width="3.6" stroke-linecap="round">
             <path d="M212 20v-16M212 72v-14M150 40l-16-14M274 40l16-14M136 96l-20-6M288 96l20-6M140 154l-18 10M284 154l18 10"/>
-          </g>
-          <g class="tingle" stroke="var(--spark)" stroke-width="2.6" stroke-linecap="round">
-            <path d="M204 150l-6 8 6 2-6 8M222 150l6 8-6 2 6 8"/>
           </g>
           <rect class="flash" x="0" y="0" width="420" height="236" fill="var(--flash)" opacity="0"/>
 
@@ -259,9 +310,16 @@
               <circle cx="205" cy="101" r="2.2" fill="var(--hair)"/>
               <circle cx="220" cy="101" r="2.2" fill="var(--hair)"/>
             </g>
-            <g class="armR"><path d="M199 132c-2-14-1-28 3-38" fill="none" stroke="var(--skin)" stroke-width="7" stroke-linecap="round"/></g>
-            <g class="armL"><path d="M225 132l7 34" stroke="var(--skin)" stroke-width="7" stroke-linecap="round"/></g>
+            <g class="armR"><path d="M199 132c-5-1-10-1-15-1" fill="none" stroke="var(--skin)" stroke-width="7" stroke-linecap="round"/></g>
+            <g class="armL"><path d="M225 132c5-1 10-1 15-1" fill="none" stroke="var(--skin)" stroke-width="7" stroke-linecap="round"/></g>
           </g></g>
+          <g class="tingle" stroke="var(--spark)" stroke-width="2.6" stroke-linecap="round">
+            <path d="M212 82l-6 7 6 2-6 7M212 82l6 7-6 2 6 7"/>
+          </g>
+          <g class="touch">
+            <circle cx="212" cy="92" r="5" fill="var(--spark)"/>
+            <path d="M212 84v-8M212 100v8M204 92h-8M220 92h8M206.4 86.4l-5.6-5.6M217.6 86.4l5.6-5.6M206.4 97.6l-5.6 5.6M217.6 97.6l5.6 5.6" stroke="var(--spark)" stroke-width="2.8" stroke-linecap="round"/>
+          </g>
         </svg>
       </div>
 
