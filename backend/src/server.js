@@ -3167,6 +3167,53 @@ app.get('/e/:code',async(req,res)=>{
 // the site itself previews too and not only an exam link.
 app.get('/',sendSiteCard);
 
+// The developers page is a real page of the site, so it carries its own title,
+// description and canonical instead of the home page's. Same client, same look.
+app.get('/developers',(req,res)=>{
+  const base=publicBase(req);
+  const pageTitle='المطورون · Developers · امتحني شكرا';
+  const description='فريق تطوير امتحني شكرا: مين بنى المنصة، والتقنيات اللي شغالة عليها.';
+  const html=taggedPage(shareTags({
+    title:pageTitle,
+    description,
+    url:base+'/developers',
+    image:`${base}/assets/icon-1024.png`
+  }),pageTitle);
+  if(!html)return sendSiteCard(req,res);
+  res.set('Content-Type','text/html; charset=utf-8');
+  res.set('Cache-Control','public, max-age=300');
+  res.send(html);
+});
+
+// The sitemap is built from what actually exists: the site's own public pages,
+// plus every exam that is not a draft and has not ended yet. Its own file in
+// frontend/ went stale the moment an exam was created, so it is generated here.
+const SITEMAP_PAGES=[
+  {path:'/',changefreq:'daily',priority:'1.0'},
+  {path:'/about.html',changefreq:'monthly',priority:'0.6'},
+  {path:'/developers',changefreq:'monthly',priority:'0.4'}
+];
+const xmlEscape=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+app.get('/sitemap.xml',async(req,res)=>{
+  const base=publicBase(req);
+  const today=new Date().toISOString().slice(0,10);
+  const urls=SITEMAP_PAGES.map(p=>({loc:base+p.path,lastmod:today,changefreq:p.changefreq,priority:p.priority}));
+  try{
+    const [rows]=await q("SELECT code FROM exams WHERE status<>'DRAFT' AND code IS NOT NULL AND code<>'' AND (ends_at_ms IS NULL OR ends_at_ms > ?) ORDER BY id DESC LIMIT 200",[Date.now()]);
+    for(const row of rows){
+      const code=String(row.code||'').trim().toUpperCase();
+      if(!code)continue;
+      urls.push({loc:base+'/e/'+encodeURIComponent(code),lastmod:today,changefreq:'weekly',priority:'0.7'});
+    }
+  }catch(e){console.error('Could not list the exams for the sitemap:',e.message)}
+  const xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    +urls.map(u=>'  <url>\n    <loc>'+xmlEscape(u.loc)+'</loc>\n    <lastmod>'+u.lastmod+'</lastmod>\n    <changefreq>'+u.changefreq+'</changefreq>\n    <priority>'+u.priority+'</priority>\n  </url>').join('\n')
+    +'\n</urlset>\n';
+  res.set('Content-Type','application/xml; charset=utf-8');
+  res.set('Cache-Control','public, max-age=600');
+  res.send(xml);
+});
+
 app.use('/frontend', express.static(frontendPath, { extensions: ['html'] }));
 app.use(express.static(frontendPath, { extensions: ['html'] }));
 
