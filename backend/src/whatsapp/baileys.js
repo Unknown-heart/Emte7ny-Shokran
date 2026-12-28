@@ -161,6 +161,9 @@ async function connect() {
     };
     if (lib.Browsers) opts.browser = lib.Browsers.ubuntu('Chrome');
     sock = lib.makeWASocket(opts);
+    // Keep a handle on this socket: a close event from an older socket must never
+    // clear the socket that replaced it.
+    const socket = sock;
     sock.ev.on('creds.update', saveCreds);
     // A pressed button arrives as an ordinary inbound message. Only the id we
     // issued ("notrequested:<phone>:<purpose>") is acted on; everything else on
@@ -209,16 +212,26 @@ async function connect() {
       if (connection === 'close') {
         connected = false;
         lastQr = null;
+        pairingCode = null;
+        // A closed socket cannot be reused: requestPairingCode() on it throws
+        // "Connection Closed" forever, which is what made the admin button and
+        // the QR dialog fail after the session dropped. Drop it here so the next
+        // connect() builds a fresh one.
+        if (sock === socket) sock = null;
         const code = lastDisconnect?.error?.output?.statusCode;
         const loggedOut = code === lib.DisconnectReason?.loggedOut;
         lastError = (lastDisconnect?.error?.message || 'connection closed') + (code ? ' (' + code + ')' : '');
+        // Always say why it closed; a silent close is what left this undiagnosed.
+        console.log('[whatsapp] connection closed: ' + lastError);
         if (loggedOut) {
           paired = false;
           await query("DELETE FROM whatsapp_auth").catch(() => {});
           console.log('[whatsapp] session was logged out; pairing is needed again.');
-          return;
         }
+        // Reconnect either way: an unpaired socket still shows a QR and accepts a
+        // pairing code, so the admin page has something to offer.
         scheduleReconnect();
+        return;
       }
     });
     if (!paired && AUTO_PAIR()) {
@@ -266,15 +279,37 @@ export async function start() {
   return status();
 }
 
+// WhatsApp only accepts a pairing request once the noise handshake is done, and
+// the first qr/connecting update is the point where it is. Without this wait the
+// request goes out on a socket that is not ready and fails with "Connection
+// Closed" even though the connection is healthy.
+async function waitForPairingWindow(socket, timeoutMs = 30000) {
+  if (!socket) return false;
+  if (lastQr) return true;
+  try {
+    if (typeof socket.waitForConnectionUpdate === 'function') {
+      await socket.waitForConnectionUpdate((u) => Boolean(u && u.qr), timeoutMs);
+      return Boolean(sock);
+    }
+  } catch (e) {
+    // Fall through to the plain wait: the socket may still be usable.
+  }
+  await new Promise((r) => setTimeout(r, 4000));
+  return Boolean(sock);
+}
+
 export async function pairNow() {
   if (!sock) await connect();
   if (!sock) return { ok: false, error: lastError || 'Could not start the WhatsApp connection' };
   if (paired && connected) return { ok: true, alreadyPaired: true, status: status() };
   try {
+    await waitForPairingWindow(sock);
+    if (!sock) return { ok: false, error: lastError || 'The connection closed before pairing could start' };
     await requestPairingCode(sock);
     return { ok: true, pairingCode, status: status() };
   } catch (e) {
     lastError = e.message;
+    console.log('[whatsapp] pairing request failed:', e.message);
     return { ok: false, error: e.message };
   }
 }
