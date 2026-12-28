@@ -12,8 +12,8 @@
   <style>
     *{box-sizing:border-box}
     :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-synthesis:none;text-rendering:optimizeLegibility}
-    html[data-theme="dark"]{--bg:#080a13;--text:#f8f7ff;--muted:#aaa8bd;--card:rgba(24,25,43,.62);--stroke:rgba(255,255,255,.13);--accent:#c084fc;--accent2:#8b5cf6;--shadow:rgba(0,0,0,.38);--orb1:rgba(124,58,237,.35);--orb2:rgba(56,189,248,.16);--stone:#343a56;--stone2:#282d42;--bush:#4b3a7d;--skin:#f0bd93;--hair:#6b5590;--cable:#9a92b8;--spark:#c4b5fd}
-    html[data-theme="light"]{--bg:#f3f1fb;--text:#211b32;--muted:#5f5972;--card:rgba(255,255,255,.72);--stroke:rgba(87,65,125,.16);--accent:#7c3aed;--accent2:#6d28d9;--shadow:rgba(75,50,110,.13);--orb1:rgba(167,139,250,.35);--orb2:rgba(56,189,248,.20);--stone:#e6e2f2;--stone2:#d5d0e8;--bush:#c2b6ee;--skin:#f2c69c;--hair:#5a4a72;--cable:#4b3f66;--spark:#7c3aed}
+    html[data-theme="dark"]{--bg:#080a13;--text:#f8f7ff;--muted:#aaa8bd;--card:rgba(24,25,43,.62);--stroke:rgba(255,255,255,.13);--accent:#c084fc;--accent2:#8b5cf6;--shadow:rgba(0,0,0,.38);--orb1:rgba(124,58,237,.35);--orb2:rgba(56,189,248,.16);--stone:#343a56;--stone2:#282d42;--bush:#4b3a7d;--skin:#f0bd93;--hair:#6b5590;--cloth:#8b5cf6;--cable:#9a92b8;--spark:#e9d5ff;--flash:#c4b5fd}
+    html[data-theme="light"]{--bg:#f3f1fb;--text:#211b32;--muted:#5f5972;--card:rgba(255,255,255,.72);--stroke:rgba(87,65,125,.16);--accent:#7c3aed;--accent2:#6d28d9;--shadow:rgba(75,50,110,.13);--orb1:rgba(167,139,250,.35);--orb2:rgba(56,189,248,.20);--stone:#e6e2f2;--stone2:#d5d0e8;--bush:#c2b6ee;--skin:#f2c69c;--hair:#5a4a72;--cloth:#7c3aed;--cable:#4b3f66;--spark:#7c3aed;--flash:#8b5cf6}
     html,body{min-height:100%;margin:0}
     body{min-height:100svh;display:grid;place-items:center;padding:clamp(18px,4vw,44px) clamp(14px,4vw,32px);color:var(--text);background:var(--bg);transition:background .35s,color .35s;isolation:isolate}
     body:before,body:after{content:"";position:fixed;z-index:-1;width:min(70vw,560px);aspect-ratio:1;border-radius:50%;filter:blur(80px);pointer-events:none;opacity:.85}
@@ -24,72 +24,176 @@
     .top img{width:44px;height:44px;border-radius:14px}
     .top b{font-size:15px;display:block}
     .top small{color:var(--muted);font-size:11px}
-    .theme-btn{margin-inline-start:auto;border:1px solid var(--stroke);background:var(--card);color:var(--text);border-radius:12px;padding:8px 12px;font:inherit;font-size:11px;cursor:pointer}
     .card{border:1px solid var(--stroke);border-radius:28px;background:var(--card);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);box-shadow:0 24px 70px var(--shadow);padding:clamp(20px,5vw,34px) clamp(16px,4vw,30px) clamp(22px,5vw,32px);text-align:center;overflow:hidden}
     .scene{position:relative;margin:0 auto;max-width:430px}
-    .four{position:relative;z-index:2;font-size:clamp(58px,17vw,86px);line-height:1;font-weight:800;letter-spacing:.02em;background:linear-gradient(120deg,var(--accent2),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;animation:jolt 4.2s infinite}
+    .four{position:relative;z-index:3;font-size:clamp(58px,17vw,86px);line-height:1;font-weight:800;letter-spacing:.02em;background:linear-gradient(120deg,var(--accent2),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;animation:four 9s infinite}
     .scene svg{display:block;width:100%;height:auto;margin-top:-6px;position:relative;z-index:1}
     .line{margin:14px 0 0;font-size:clamp(15px,4vw,17px);font-weight:700}
     .sub{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.85}
     .go{display:inline-flex;align-items:center;gap:8px;margin-top:20px;border:0;border-radius:14px;padding:13px 20px;font:inherit;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(120deg,var(--accent2),var(--accent));cursor:pointer;text-decoration:none;box-shadow:0 14px 30px color-mix(in srgb,var(--accent2) 40%,transparent)}
     .go:hover{transform:translateY(-2px)}
     .fine{margin:16px 0 0;color:var(--muted);font-size:11px}
-    /* --- the zap --- */
-    .zap{opacity:0;animation:zap 4.2s infinite}
-    .sparks{opacity:0;transform-box:fill-box;transform-origin:center;animation:sparks 4.2s infinite}
-    .guy{transform-box:fill-box;transform-origin:bottom center;animation:guy 4.2s infinite}
-    .arm-pull{transform-box:fill-box;transform-origin:100% 60%;animation:pull 4.2s infinite}
-    .arm-down{transform-box:fill-box;transform-origin:0 0;animation:armdown 4.2s infinite}
-    .cable{transform-box:fill-box;transform-origin:right center;animation:cable 4.2s infinite}
-    @keyframes jolt{
-      0%,52%,68%,100%{transform:translate(0,0) rotate(0)}
-      54%{transform:translate(-3px,2px) rotate(-1.2deg)}
-      57%{transform:translate(3px,-2px) rotate(1.4deg)}
-      60%{transform:translate(-3px,1px) rotate(-1deg)}
-      63%{transform:translate(2px,-1px) rotate(.8deg)}
-      66%{transform:translate(-1px,0) rotate(-.4deg)}
+
+    /* ---- the animation: nine seconds, the same beats as the video ----
+       0.0-1.0  stands, holding the wire
+       1.0-1.8  bends down to look at it
+       1.8-2.8  stands and points off to the right
+       2.8-3.6  takes the wire in both hands, small sparks at his hands
+       3.6-4.4  the shock: thrown into a star, glowing, the 404 jumps
+       4.4-5.2  falls
+       5.2-6.4  lands in a crouch, hands on his head
+       6.4-9.0  gets up, settles, loop                                            */
+    .rig,.armL,.armR,.legL,.legR,.torso,.head,.cable,.glow,.sparks,.flash{transform-box:fill-box}
+    .rig{transform-origin:50% 100%;animation:rig 9s infinite}
+    .torso{transform-origin:50% 100%;animation:torso 9s infinite}
+    .head{transform-origin:50% 88%;animation:head 9s infinite}
+    .armR{transform-origin:40% 100%;animation:armR 9s infinite}
+    .armL{transform-origin:10% 6%;animation:armL 9s infinite}
+    .legR{transform-origin:70% 2%;animation:legR 9s infinite}
+    .legL{transform-origin:30% 2%;animation:legL 9s infinite}
+    .cable{transform-origin:2% 4%;animation:cable 9s infinite}
+    .glow{opacity:0;animation:glow 9s infinite}
+    .sparks{opacity:0;animation:sparks 9s infinite}
+    .flash{opacity:0;animation:flash 9s infinite}
+    .tingle{opacity:0;animation:tingle 9s infinite}
+
+    @keyframes four{
+      0%,39%{transform:translateY(0) rotate(0)}
+      41%{transform:translateY(-14px) rotate(-2deg)}
+      44%{transform:translateY(-16px) rotate(2deg)}
+      47%{transform:translateY(-14px) rotate(-1.5deg)}
+      50%{transform:translateY(-12px) rotate(1deg)}
+      54%{transform:translateY(-6px) rotate(-.5deg)}
+      58%,100%{transform:translateY(0) rotate(0)}
     }
-    @keyframes guy{
-      0%,44%{transform:translateY(0) scaleY(1)}
-      50%{transform:translateY(-2px) scaleY(1.02)}
-      56%{transform:translateY(1px) scaleY(.97)}
-      62%{transform:translateY(-1px) scaleY(1.01)}
-      74%,100%{transform:translateY(6px) scaleY(.9)}
+    @keyframes rig{
+      0%,11%{transform:translateY(0) scale(1)}
+      20%{transform:translateY(2px) scale(.99)}
+      31%{transform:translateY(0) scale(1)}
+      40%{transform:translateY(1px) scale(1)}
+      41%{transform:translateY(-10px) scale(1.06)}
+      49%{transform:translateY(-6px) scale(1.03) rotate(-3deg)}
+      56%{transform:translateY(10px) scale(.8)}
+      62%{transform:translateY(12px) scale(.74)}
+      74%{transform:translateY(12px) scale(.74)}
+      86%,100%{transform:translateY(0) scale(1)}
     }
-    @keyframes pull{
+    @keyframes torso{
+      0%,11%{transform:rotate(0)}
+      15%{transform:rotate(-9deg)}
+      20%{transform:rotate(-11deg)}
+      26%{transform:rotate(2deg)}
+      31%{transform:rotate(0)}
+      36%{transform:rotate(-4deg)}
+      41%{transform:rotate(0)}
+      49%{transform:rotate(6deg)}
+      62%{transform:rotate(8deg)}
+      74%{transform:rotate(8deg)}
+      86%,100%{transform:rotate(0)}
+    }
+    @keyframes head{
+      0%,11%{transform:rotate(0)}
+      15%{transform:rotate(14deg)}
+      20%{transform:rotate(18deg)}
+      26%{transform:rotate(-4deg)}
+      31%{transform:rotate(0)}
+      41%{transform:rotate(-6deg)}
+      49%{transform:rotate(12deg)}
+      62%{transform:rotate(16deg)}
+      74%{transform:rotate(16deg)}
+      86%,100%{transform:rotate(0)}
+    }
+    @keyframes armR{
+      0%,11%{transform:rotate(0)}
+      15%{transform:rotate(44deg)}
+      20%{transform:rotate(52deg)}
+      26%{transform:rotate(8deg)}
+      31%{transform:rotate(0)}
+      36%{transform:rotate(104deg)}
+      41%{transform:rotate(-42deg)}
+      49%{transform:rotate(24deg)}
+      56%{transform:rotate(60deg)}
+      62%{transform:rotate(-24deg)}
+      74%{transform:rotate(-24deg)}
+      86%,100%{transform:rotate(0)}
+    }
+    @keyframes armL{
+      0%,11%{transform:rotate(0)}
+      15%{transform:rotate(-12deg)}
+      20%{transform:rotate(-16deg)}
+      26%{transform:rotate(-96deg)}
+      31%{transform:rotate(-104deg)}
+      36%{transform:rotate(-44deg)}
+      41%{transform:rotate(-146deg)}
+      49%{transform:rotate(-108deg)}
+      56%{transform:rotate(-40deg)}
+      62%{transform:rotate(-152deg)}
+      74%{transform:rotate(-152deg)}
+      86%,100%{transform:rotate(0)}
+    }
+    @keyframes legR{
       0%,40%{transform:rotate(0)}
-      50%{transform:rotate(-9deg)}
-      56%{transform:rotate(7deg)}
-      70%,100%{transform:rotate(0)}
+      41%{transform:rotate(-26deg)}
+      49%{transform:rotate(-18deg)}
+      56%{transform:rotate(6deg)}
+      62%{transform:rotate(14deg)}
+      74%{transform:rotate(14deg)}
+      86%,100%{transform:rotate(0)}
     }
-    @keyframes armdown{
-      0%,44%{transform:rotate(0)}
-      56%{transform:rotate(-16deg)}
-      74%,100%{transform:rotate(6deg)}
+    @keyframes legL{
+      0%,40%{transform:rotate(0)}
+      41%{transform:rotate(26deg)}
+      49%{transform:rotate(18deg)}
+      56%{transform:rotate(-6deg)}
+      62%{transform:rotate(-14deg)}
+      74%{transform:rotate(-14deg)}
+      86%,100%{transform:rotate(0)}
     }
     @keyframes cable{
-      0%,40%{transform:translateX(0) scaleX(1)}
-      50%{transform:translateX(-3px) scaleX(1.01)}
-      58%{transform:translateX(2px)}
-      72%,100%{transform:translateX(0)}
+      0%,31%{transform:translate(0,0) rotate(0)}
+      36%{transform:translate(0,-2px) rotate(0)}
+      41%{transform:translate(-2px,-4px) rotate(-2deg)}
+      52%{transform:translate(6px,26px) rotate(9deg)}
+      58%{transform:translate(10px,34px) rotate(14deg)}
+      78%,100%{transform:translate(0,0) rotate(0)}
     }
-    @keyframes zap{
-      0%,48%{opacity:0}
-      52%{opacity:.95}
-      54%{opacity:.25}
-      56%{opacity:1}
-      60%{opacity:.35}
-      64%{opacity:.8}
-      72%,100%{opacity:0}
+    @keyframes glow{
+      0%,40%{opacity:0}
+      42%{opacity:.85}
+      45%{opacity:.35}
+      48%{opacity:.9}
+      53%{opacity:.5}
+      60%,100%{opacity:0}
     }
     @keyframes sparks{
-      0%,48%{opacity:0;transform:scale(.4)}
-      52%{opacity:1;transform:scale(1)}
-      64%{opacity:.9;transform:scale(1.15)}
-      74%,100%{opacity:0;transform:scale(.5)}
+      0%,38%{opacity:0;transform:scale(.35)}
+      39%{opacity:1;transform:scale(1)}
+      41%{opacity:.2}
+      43%{opacity:.9;transform:scale(1.06)}
+      47%{opacity:1}
+      53%{opacity:.4;transform:scale(.9)}
+      60%,100%{opacity:0;transform:scale(.5)}
+    }
+    @keyframes tingle{
+      0%,32%{opacity:0}
+      33%{opacity:1}
+      35%{opacity:.1}
+      37%{opacity:.9}
+      39%{opacity:.2}
+      40%,100%{opacity:0}
+    }
+    @keyframes flash{
+      0%,40%{opacity:0}
+      41%{opacity:.5}
+      43%{opacity:.12}
+      45%{opacity:.34}
+      50%,100%{opacity:0}
     }
     html[lang="ar"] .en,html[lang="en"] .ar{display:none}
-    @media(prefers-reduced-motion:reduce){.four,.zap,.sparks,.guy,.arm-pull,.arm-down,.cable{animation:none!important}.zap,.sparks{opacity:0}}
+    @media(prefers-reduced-motion:reduce){
+      .four,.rig,.torso,.head,.armR,.armL,.legR,.legL,.cable,.glow,.sparks,.flash,.tingle{animation:none!important}
+      .glow,.sparks,.flash,.tingle{opacity:0}
+    }
   </style>
 </head>
 <body>
@@ -101,7 +205,6 @@
         <small class="ar">منصة امتحانات · Exam platform</small>
         <small class="en">Exam platform · امتحني شكرا</small>
       </div>
-      <button class="theme-btn" id="themeBtn" type="button">فاتح / Light</button>
     </div>
 
     <main class="card">
@@ -111,50 +214,54 @@
           <title id="sceneTitle">404</title>
           <defs>
             <radialGradient id="zg">
-              <stop offset="0%" stop-color="var(--spark)" stop-opacity=".6"/>
-              <stop offset="55%" stop-color="var(--accent)" stop-opacity=".24"/>
+              <stop offset="0%" stop-color="var(--flash)" stop-opacity=".75"/>
+              <stop offset="55%" stop-color="var(--accent)" stop-opacity=".3"/>
               <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
             </radialGradient>
           </defs>
-          <!-- ground -->
           <rect x="0" y="202" width="420" height="5" rx="2.5" fill="var(--stone2)"/>
-          <!-- left stone arch -->
-          <path d="M18 200v-42a32 32 0 0 1 64 0v42z" fill="var(--stone)"/>
-          <rect x="38" y="118" width="26" height="52" rx="8" fill="var(--stone2)"/>
+          <path d="M18 202v-44a32 32 0 0 1 64 0v44z" fill="var(--stone)"/>
+          <rect x="38" y="118" width="26" height="54" rx="8" fill="var(--stone2)"/>
           <ellipse cx="51" cy="118" rx="14" ry="9" fill="var(--stone)"/>
-          <!-- right stone -->
-          <path d="M334 200v-90a38 38 0 0 1 76 0v90z" fill="var(--stone)"/>
-          <path d="M334 200v-90a38 38 0 0 1 26-36v126z" fill="var(--stone2)" opacity=".5"/>
-          <!-- bushes -->
-          <path d="M20 200c0-13 10-22 22-22 4-10 14-14 23-12 10 2 14 12 12 21 9 2 13 7 13 13z" fill="var(--bush)"/>
-          <path d="M396 200c0-12-9-20-20-20-4-9-13-13-21-11-9 2-13 11-11 19-8 2-12 6-12 12z" fill="var(--bush)"/>
-          <!-- the cable: his hand, down to the ground, away to the right stone -->
-          <path class="cable" d="M203 56C160 40 112 96 126 154c5 22 18 38 36 44h244" fill="none" stroke="var(--cable)" stroke-width="5.5" stroke-linecap="round"/>
-          <!-- the zap -->
-          <g class="zap">
-            <ellipse cx="212" cy="120" rx="104" ry="96" fill="url(#zg)"/>
-            <g class="sparks" stroke="var(--spark)" stroke-width="3.6" stroke-linecap="round">
-              <path d="M212 22v-18M212 74v-16M150 44l-16-14M274 44l16-14M136 100l-20-6M288 100l20-6M140 158l-18 10M284 158l18 10"/>
-            </g>
+          <path d="M334 202v-92a38 38 0 0 1 76 0v92z" fill="var(--stone)"/>
+          <path d="M334 202v-92a38 38 0 0 1 26-36v128z" fill="var(--stone2)" opacity=".5"/>
+          <path d="M20 202c0-13 10-22 22-22 4-10 14-14 23-12 10 2 14 12 12 21 9 2 13 7 13 13z" fill="var(--bush)"/>
+          <path d="M396 202c0-12-9-20-20-20-4-9-13-13-21-11-9 2-13 11-11 19-8 2-12 6-12 12z" fill="var(--bush)"/>
+
+          <!-- the wire: from his hand, looping down to the ground, away to the right stone -->
+          <path class="cable" d="M199 56C150 44 108 108 124 158c5 22 19 38 38 44h242" fill="none" stroke="var(--cable)" stroke-width="5.5" stroke-linecap="round"/>
+
+          <!-- the shock -->
+          <g class="glow"><ellipse cx="212" cy="128" rx="108" ry="98" fill="url(#zg)"/></g>
+          <g class="sparks" stroke="var(--spark)" stroke-width="3.6" stroke-linecap="round">
+            <path d="M212 20v-16M212 72v-14M150 40l-16-14M274 40l16-14M136 96l-20-6M288 96l20-6M140 154l-18 10M284 154l18 10"/>
           </g>
-          <!-- the caveman, feet on the ground -->
-          <g transform="translate(212 200) scale(1.34) translate(-212 -200)">
-            <g class="guy">
-              <path d="M200 200v-30M224 200v-30" stroke="var(--skin)" stroke-width="7" stroke-linecap="round"/>
-              <rect x="197" y="118" width="30" height="52" rx="13" fill="var(--skin)"/>
-              <path d="M192 148h40l-5 30h-30z" fill="var(--accent2)"/>
+          <g class="tingle" stroke="var(--spark)" stroke-width="2.6" stroke-linecap="round">
+            <path d="M204 150l-6 8 6 2-6 8M222 150l6 8-6 2 6 8"/>
+          </g>
+          <rect class="flash" x="0" y="0" width="420" height="236" fill="var(--flash)" opacity="0"/>
+
+          <!-- the caveman -->
+          <g transform="translate(212 202) scale(1.34) translate(-212 -202)"><g class="rig">
+            <g class="legR"><path d="M204 172v30" stroke="var(--skin)" stroke-width="7" stroke-linecap="round"/></g>
+            <g class="legL"><path d="M220 172v30" stroke="var(--skin)" stroke-width="7" stroke-linecap="round"/></g>
+            <g class="torso">
+              <rect x="197" y="118" width="30" height="54" rx="13" fill="var(--skin)"/>
+              <path d="M192 148h40l-5 32h-30z" fill="var(--cloth)"/>
               <circle cx="203" cy="158" r="2.6" fill="var(--accent)"/>
-              <circle cx="215" cy="165" r="2.6" fill="var(--accent)"/>
+              <circle cx="215" cy="166" r="2.6" fill="var(--accent)"/>
               <circle cx="222" cy="156" r="2.6" fill="var(--accent)"/>
+            </g>
+            <g class="head">
               <circle cx="212" cy="100" r="20" fill="var(--skin)"/>
               <path d="M192 98c0-15 9-25 20-25s20 10 20 25c0-7-9-10-20-10s-20 3-20 10z" fill="var(--hair)"/>
               <path d="M195 108c2 13 8 20 17 20s15-7 17-20c-4 7-10 10-17 10s-13-3-17-10z" fill="var(--hair)"/>
               <circle cx="205" cy="101" r="2.2" fill="var(--hair)"/>
               <circle cx="220" cy="101" r="2.2" fill="var(--hair)"/>
-              <path class="arm-pull" d="M204 126c-11-6-15-22-8-34 2-5 6-8 9-10" fill="none" stroke="var(--skin)" stroke-width="7" stroke-linecap="round"/>
-              <path class="arm-down" d="M225 128c11 4 15 15 13 25" fill="none" stroke="var(--skin)" stroke-width="7" stroke-linecap="round"/>
             </g>
-          </g>
+            <g class="armR"><path d="M199 132c-2-14-1-28 3-38" fill="none" stroke="var(--skin)" stroke-width="7" stroke-linecap="round"/></g>
+            <g class="armL"><path d="M225 132l7 34" stroke="var(--skin)" stroke-width="7" stroke-linecap="round"/></g>
+          </g></g>
         </svg>
       </div>
 
@@ -171,23 +278,17 @@
 
   <script>
     (function(){
-      var root=document.documentElement,meta=document.getElementById('themeColor'),btn=document.getElementById('themeBtn');
-      var savedLang=null,savedTheme=null;
-      try{savedLang=localStorage.getItem('b4Lang');savedTheme=localStorage.getItem('b4Theme')}catch(e){}
-      var lang=savedLang==='en'?'en':'ar';
+      var root=document.documentElement,meta=document.getElementById('themeColor');
+      var lang=null,theme=null;
+      try{lang=localStorage.getItem('b4Lang');theme=localStorage.getItem('b4Theme')}catch(e){}
+      lang=lang==='en'?'en':'ar';
       root.lang=lang;root.dir=lang==='ar'?'rtl':'ltr';
       if(lang==='en')document.title="Page not found · 404 · امتحني شكرا";
-      function apply(theme){
-        root.dataset.theme=theme;
-        meta.content=theme==='light'?'#f3f1fb':'#090b16';
-        btn.textContent=theme==='light'?'غامق / Dark':'فاتح / Light';
-      }
-      apply(savedTheme==='light'?'light':'dark');
-      btn.addEventListener('click',function(){
-        var next=root.dataset.theme==='light'?'dark':'light';
-        apply(next);
-        try{localStorage.setItem('b4Theme',next)}catch(e){}
-      });
+      // The same rule the app uses: what he picked in Settings, or dark, and
+      // "system" means whatever the phone is set to. No switch of its own here.
+      theme=theme==='light'?'light':theme==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):'dark';
+      root.dataset.theme=theme;
+      meta.content=theme==='light'?'#f3f1fb':'#090b16';
     })();
   </script>
 </body>
