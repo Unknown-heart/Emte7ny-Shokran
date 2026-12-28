@@ -2910,6 +2910,12 @@ function signupFieldsOk(){
   }
   return true;
 }
+function devCodeFor(st){
+  // The server only sends a code in a local stub run, and even then the block
+  // that shows it must not exist on the public site.
+  const local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  return local&&st&&st.devCode?st.devCode:'';
+}
 function signupStep(){
   const st=window.b4Signup||(window.b4Signup={step:1,phone:'',code:''});
   const head='<div class="modalhead"><h2>'+(st.step===1?'Create account':st.step===2?'Enter the code':'Your account')+'</h2><button class="close" onclick="b4Close()">×</button></div>';
@@ -2926,7 +2932,7 @@ function signupStep(){
     modal('<div class="otp-shell"><button class="close otp-close" onclick="b4Close()">×</button>'
       +'<form class="otp-form" onsubmit="signupCheckCode(event)">'
       +otpPanel({prefix:'su',phone:st.phone,verified:st.verified,resend:'signupSendCode(event,true)',
-        extra:(st.devCode?'<div class="code-hint"><span>Dev code: <b dir="ltr">'+esc(st.devCode)+'</b></span><button class="otp-link" type="button" onclick="copyCode(\''+esc(st.devCode)+'\')">Copy</button></div>':'')
+        extra:(devCodeFor(st)?'<div class="code-hint"><span>Dev code: <b dir="ltr">'+esc(devCodeFor(st))+'</b></span><button class="otp-link" type="button" onclick="copyCode(\''+esc(devCodeFor(st))+'\')">Copy</button></div>':'')
           +'<div class="otp-under"><button type="button" class="otp-link otp-link-quiet" onclick="b4Signup.verified=false;b4Signup.step=1;signupStep()">'+(ar?'غيّر الرقم':'Change number')+'</button></div>'})
       +'<button type="submit" class="otp-submit-sr" tabindex="-1" aria-hidden="true">'+(ar?'تحقق':'Verify')+'</button>'
       +'</form></div>');
@@ -3031,7 +3037,7 @@ function resetV(){
     const ar=S.lang==='ar';
     body='<form class="otp-form" onsubmit="resetCheckCode(event)">'
       +otpPanel({prefix:'rs',phone:st.phoneHint,email:st.emailHint,channel:st.channel,verified:st.verified,resend:'resetResend()',
-        extra:(st.devCode?'<div class="code-hint"><span>Dev code: <b dir="ltr">'+esc(st.devCode)+'</b></span><button class="otp-link" type="button" onclick="copyCode(\''+esc(st.devCode)+'\')">Copy</button></div>':'')
+        extra:(devCodeFor(st)?'<div class="code-hint"><span>Dev code: <b dir="ltr">'+esc(devCodeFor(st))+'</b></span><button class="otp-link" type="button" onclick="copyCode(\''+esc(devCodeFor(st))+'\')">Copy</button></div>':'')
           +'<div class="otp-under"><button type="button" class="otp-link otp-link-quiet" onclick="resetBack()">'+(st.channel==='email'?(ar?'غيّر الإيميل':'Change email'):(ar?'غيّر الرقم':'Change number'))+'</button></div>'})
       +'<button type="submit" class="otp-submit-sr" tabindex="-1" aria-hidden="true">'+(ar?'تحقق':'Verify')+'</button>'
       +'</form>';

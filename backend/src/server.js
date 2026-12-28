@@ -3025,6 +3025,10 @@ app.use(express.static(frontendPath, { extensions: ['html'] }));
 
 app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
   if(req.path==='/index.html')return res.sendFile(path.join(frontendPath, 'index.html'));
+  // A path that names a file (it ends in an extension) and matched nothing above
+  // is not a page of this app. Answering it with the home page made every probe,
+  // /.env included, look like a live 200.
+  if(/\.[a-z0-9]{1,8}$/i.test(req.path))return res.status(404).type('text/plain').send('Not found');
   return sendSiteCard(req,res);
 });
 
