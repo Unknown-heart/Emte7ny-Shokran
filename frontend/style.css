@@ -5126,5 +5126,6 @@ body.b4-modal-open{overflow:hidden}
 .logs-field select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:38px;background-image:linear-gradient(45deg,transparent 50%,var(--m) 50%),linear-gradient(135deg,var(--m) 50%,transparent 50%);background-position:calc(100% - 21px) 20px,calc(100% - 16px) 20px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 [dir="rtl"] .logs-field select{padding-right:14px;padding-left:38px;background-position:21px 20px,16px 20px}
 @media(max-width:600px){.logs-filter{flex-direction:column}.logs-field,.logs-field.grow{flex:1 1 auto;width:100%}}
-.log-row small{direction:ltr;unicode-bidi:isolate}
+.log-row small .log-actor,.log-row small .log-time{unicode-bidi:isolate}
+.log-row small .log-time{white-space:nowrap}
 [dir="rtl"] .log-row small{text-align:right}
