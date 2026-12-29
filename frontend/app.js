@@ -3316,7 +3316,22 @@ function render(){
   applySuperAdminCrown();
   if(S.me?.avatar_url&&$('#topAvatar'))$('#topAvatar').src=S.me.avatar_url;
   if(v==='teacher:exam-logs')teacherExamLogsLoad();
-  if(v==='exam-builder'){if(!examDraft.length)examDraft=[{questionText:'',questionType:'MCQ',options:['','','',''],correctAnswer:'',points:1,timeLimitMinutes:1}];renderExamQuestions();bindExamBuilderHeader();bindExamBuilderDraftAutosave();}
+  if(v==='exam-builder'){
+    if(!examDraft.length)examDraft=[{questionText:'',questionType:'MCQ',options:['','','',''],correctAnswer:'',points:1,timeLimitMinutes:1}];
+    renderExamQuestions();bindExamBuilderHeader();bindExamBuilderDraftAutosave();
+    // A refresh or a link straight to the builder brings back the draft that was
+    // being worked on, instead of handing back an empty page.
+    const untouched=!examBuilderHeader.title&&!examDraft.some(question=>String(question.questionText||'').trim());
+    if(untouched&&!examBuilderRestoring){
+      examBuilderRestoring=true;
+      restoreExamBuilderDraft().then(draft=>{
+        if(!draft||S.view!=='exam-builder')return;
+        examDraft=(draft.questions||[]).length?draft.questions:examDraft;
+        examBuilderHeader={title:draft.title||'',description:draft.description||'',endsAt:draft.endsAt||'',duration:draft.duration?String(draft.duration):''};
+        render();
+      }).catch(()=>{});
+    }
+  }
   if(v==='results'||(v==='exams'&&String(S.me?.role||'')==='TAKER'))loadResults();
   if(v==='home')loadHomeStats();
   if(v==='developers')loadDevelopersPublic();
@@ -4447,6 +4462,7 @@ function examModePicker(){
 let examMode='NORMAL';
 let examBuilderId=null;
 let examBuilderHeader={title:'',description:'',endsAt:'',duration:''};
+let examBuilderRestoring=false;
 // Creating or editing an exam is a page of its own, not a pop-up: a real paper can
 // run to forty questions, and a dialog gave them no room to be read or edited.
 function examBuilderV(){
@@ -5124,7 +5140,7 @@ function setupMobileDockAutoHide(){
 
 window.addEventListener('beforeunload',()=>clearInterval(window.examTimer));
 document.addEventListener('DOMContentLoaded',async()=>{
-handleGoogleResult();handleResetLink();const params=new URLSearchParams(location.search);const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:suggestions','admin:developers','admin:whatsapp','admin:visitors','teacher:exam-logs'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
+handleGoogleResult();handleResetLink();const params=new URLSearchParams(location.search);const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:suggestions','admin:developers','admin:whatsapp','admin:visitors','teacher:exam-logs','exam-builder'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
 // Establish the current page as the starting point, then restore prior in-app views on browser Back.
 history.replaceState({...(history.state||{}),b4View:S.view},'',location.href);
 window.addEventListener('popstate',event=>{
