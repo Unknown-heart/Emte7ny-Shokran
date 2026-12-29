@@ -5135,3 +5135,11 @@ body.b4-modal-open{overflow:hidden}
 .exam-import-btn{min-width:190px;justify-content:center;border-color:#7c3aed55;transition:transform .2s ease,border-color .2s ease,background .2s ease}
 .exam-import-btn:hover{transform:translateY(-2px);border-color:#7c3aed99;background:#7c3aed0d}
 @media(max-width:600px){.exam-import-btn{width:100%;min-height:46px}}
+
+/* Import from PDF: the panel that opens inside the exam builder */
+.exam-import-panel{margin:8px 0 14px;padding:14px;border:1px dashed #7c3aed55;border-radius:16px;background:var(--s2)}
+.exam-import-head{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}
+.exam-import-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.exam-import-row input[type="file"]{flex:1 1 220px;min-width:0;background:var(--s);border:1px solid var(--line);border-radius:12px;padding:9px 11px;color:var(--t);font:inherit;font-size:12px}
+.exam-import-note{margin-top:10px;font-size:12px;line-height:1.6}
+@media(max-width:600px){.exam-import-row{flex-direction:column;align-items:stretch}.exam-import-row .btn{width:100%}}
