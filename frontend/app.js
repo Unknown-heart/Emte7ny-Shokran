@@ -930,7 +930,7 @@ function b4ReadRoute(pathname){
 function go(v){
   if(v==='settings'&&S.me)setTimeout(()=>loadAccount(true),0);
   const guestOk=['home','join','login','signup','reset','developers','settings','reportBug','suggestions'].includes(v);
-  if(!S.me&&!guestOk){loginModal();return}
+  if(!S.me&&!guestOk){window.b4NextAfterLogin=b4PathForView(v);loginModal();return}
   if(S.view==='exam-run'&&v!=='exam-run'&&isExamCameraCaptureActive())return;
   if(S.view==='exam-run'&&v!=='exam-run'&&!window.examExitAllowed)lockActiveExam('LEFT_EXAM');
   const changeView=()=>{S.view=v;window.b4SaveView?.(v);render()};
@@ -3373,7 +3373,7 @@ async function loadExams(){
 }
 
 
-async function login(e){e.preventDefault();try{const who=e164OrRaw($('#loginNumber')?.value||'');await api('/api/auth/login',{method:'POST',body:JSON.stringify({login:who,password:$('#loginPassword').value})});close();await loadMe();toast('Login successful ✓');if(S.pendingExamId)startExam(S.pendingExamId)}catch(x){toast(x.message)}}
+async function login(e){e.preventDefault();try{const who=e164OrRaw($('#loginNumber')?.value||'');await api('/api/auth/login',{method:'POST',body:JSON.stringify({login:who,password:$('#loginPassword').value})});close();await loadMe();toast('Login successful ✓');const next=String(window.b4NextAfterLogin||'');window.b4NextAfterLogin='';if(next.charAt(0)==='/'&&next.charAt(1)!=='/'){location.assign(next);return}if(S.pendingExamId)startExam(S.pendingExamId)}catch(x){toast(x.message)}}
 function loginModal(){window.b4SignupReturnToLogin=false;modal('<div class="modalhead"><h2>'+t('login')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="login(event)"><label>Phone, username or email<input id="loginNumber" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Password<input id="loginPassword" type="password" required autocomplete="current-password"></label>'
 +(S.lang==='ar'
   ?'<p class="auth-note">إحنا عمرنا ما بنطلب كلمة السر ولا الكود في رسالة. <a href="/about.html" target="_blank" rel="noopener">اعرف أكتر</a></p>'
@@ -5014,7 +5014,7 @@ window.addEventListener('popstate',event=>{
   try{S.view=target;window.b4SaveView?.(target);render();window.scrollTo({top:0,behavior:'smooth'});}
   finally{window.b4HandlingPopState=false;}
 });
-setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme();if(S.lang==='ar')applyArabicUiTranslations(document.body);document.documentElement.classList.toggle('dark',resolvedTheme()==='dark');{const devBtn=$('#developersBtn');if(devBtn)devBtn.onclick=e=>{if(e&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0))return;e.preventDefault();go('developers')}}$('#settingsBtn').onclick=e=>{if(e&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0))return;e.preventDefault();go('settings')};$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});const bellBtn=$('#bell');if(bellBtn)bellBtn.onclick=openNotifications;const alertsBtn=$('#mobileAlerts');if(alertsBtn)alertsBtn.onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();try{trackVisitor()}catch(e){}await loadMe();syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
+setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme();if(S.lang==='ar')applyArabicUiTranslations(document.body);document.documentElement.classList.toggle('dark',resolvedTheme()==='dark');{const devBtn=$('#developersBtn');if(devBtn)devBtn.onclick=e=>{if(e&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0))return;e.preventDefault();go('developers')}}$('#settingsBtn').onclick=e=>{if(e&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0))return;e.preventDefault();go('settings')};$('#mobile').onclick=()=>$('#side').classList.toggle('open');document.addEventListener('click',e=>{if(window.innerWidth<=800){const side=$('#side');if(side?.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#mobile'))side.classList.remove('open')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.innerWidth<=800)$('#side')?.classList.remove('open')});const bellBtn=$('#bell');if(bellBtn)bellBtn.onclick=openNotifications;const alertsBtn=$('#mobileAlerts');if(alertsBtn)alertsBtn.onclick=openNotifications;$('#profile').onclick=()=>S.me?go('settings'):loginModal();try{trackVisitor()}catch(e){}await loadMe();if(!S.me&&params.get('signin')==='1'){window.b4NextAfterLogin=params.get('next')||'';loginModal()}syncSiteClock();setInterval(syncSiteClock,60000);if(route&&route.view==='join'&&route.code)joinLookup(route.code);});
 
 
 /* ===== PREMIUM CUSTOM CURSOR ===== */

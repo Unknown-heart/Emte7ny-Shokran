@@ -3301,6 +3301,25 @@ app.use(express.static(frontendPath, { extensions: ['html'] }));
 // every probe, look like a live page to a crawler.
 const APP_ROUTES=new Set(['/','/join','/reset-password','/exam','/results','/report-bug','/suggestions','/developers','/admin','/settings','/admin/accounts','/admin/exams','/admin/submissions','/admin/activity','/admin/reports','/admin/suggestions','/admin/developers','/admin/whatsapp','/admin/visitors','/exam-logs']);
 
+// The examiner's own pages need an account. A visitor with no session who opens one
+// of these links gets the site's sign-in page with 401 instead of an empty "my
+// exams" screen. The public exam link /e/<code> is not in this set on purpose: a
+// student opens the link and sits the exam without an account, which is what the
+// site promises.
+const ACCOUNT_ROUTES=new Set(['/exam','/results','/exam-logs']);
+const signinTemplate=(()=>{
+  try{return fs.readFileSync(path.join(frontendPath,'signin.html'),'utf8')}
+  catch(e){console.error('Could not read signin.html:',e.message);return ''}
+})();
+async function accountPageStatus(req){
+  if(!req.session||!req.session.userId)return 401;
+  try{
+    const [rows]=await q('SELECT session_version,status FROM users WHERE id=? LIMIT 1',[req.session.userId]);
+    if(!rows[0]||rows[0].status!=='ACTIVE'||Number(rows[0].session_version)!==Number(req.session.sessionVersion||0))return 401;
+    return 0;
+  }catch(e){console.error('Account page check failed:',e.message);return 401;}
+}
+
 // /admin belongs to an account, not to the public. A page there is answered only
 // for the super admin; everyone else gets the site's own permission page with the
 // status that matches, 401 when nobody is signed in and 403 when the account is
@@ -3327,6 +3346,13 @@ app.get(/^(?!\/api(?:\/|$)).*/, async (req, res) => {
   // status to match, so a visitor who mistyped a link lands somewhere that looks
   // like the site and offers a way back.
   if(!APP_ROUTES.has(route))return res.status(404).sendFile(path.join(frontendPath,'404.html'));
+  if(ACCOUNT_ROUTES.has(route)){
+    const denied=await accountPageStatus(req);
+    if(denied){
+      res.set('Cache-Control','private, no-store').type('html');
+      return res.status(denied).send(signinTemplate.replace(/next=%2Fexam/g,'next='+encodeURIComponent(route)));
+    }
+  }
   if(route==='/admin'||route.startsWith('/admin/')){
     const denied=await adminPageStatus(req);
     if(denied){
