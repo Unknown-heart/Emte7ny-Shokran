@@ -24,7 +24,15 @@ const RULES = `You read exam papers and turn them into structured questions.
 Rules:
 - Copy every question exactly as it is written, in the language it is written in. Never translate, shorten or paraphrase.
 - type: "MCQ" when the question has choices, "TRUE_FALSE" when it is a true/false statement, "SHORT" for a one-line written answer, "LONG" for an essay or a long written answer.
-- A fill-in-the-blank ("Complete:") question is "SHORT", and its blank stays exactly where it is in the question text: "The capital of Egypt is ......" is the question, never "The capital of Egypt is".
+- Papers are usually split into headed groups ("Group 1: Complete the following", "Mention the scientific term", "Match column (A) with column (B)", "Answer the following questions", "Choose the correct answer", "True or False"). The heading decides the type of every question under it, so put the heading exactly as printed in "group".
+  - Complete the following / fill in the blank -> SHORT
+  - Mention the scientific term / define -> SHORT
+  - Match column (A) with column (B) -> one SHORT question per row of column (A): the question is "Match: <the item from column A>" and the answer is the letter's text from column (B) when the paper's key shows it. Skip a column (B) entry that no row uses.
+  - Answer the following questions -> LONG
+  - Choose the correct answer -> MCQ
+  - True or False -> TRUE_FALSE
+- A fill-in-the-blank question keeps its gap exactly where the paper has it. Write that gap as five dots: "Switches examine the ....... in the frame." A question with two ruled lines under it is a written answer, not a one-line answer.
+- Never copy the ruled lines, the "Answer: ____" line or the "( True / False ) Correction: ____" tail into the question text.
 - "LONG" means the paper expects a paragraph or more: an essay, an explanation, a description, a discussion, a comparison, "give reasons", "in your own words", or a question worth three marks or more, or one with lines or space left for writing. A question that asks the reader to explain or describe is LONG even if it also has a blank in it.
 - "SHORT" means one word or one line answers it: a name, a date, a number, a definition, a single fact, or a fill-in-the-blank.
 - options: the choices exactly as printed, without their "A)", "1." or "•" markers. Leave it empty for anything that is not MCQ.
@@ -51,6 +59,7 @@ const RESPONSE_SCHEMA = {
           options: { type: 'ARRAY', items: { type: 'STRING' } },
           answer: { type: 'STRING' },
           from: { type: 'STRING', enum: ['paper', 'knowledge', 'none'] },
+          group: { type: 'STRING' },
           points: { type: 'NUMBER' }
         },
         required: ['question', 'type']
@@ -107,6 +116,20 @@ function pickOption(options, raw) {
   return contained || '';
 }
 
+// The heading over a group of questions is the most reliable statement of what the
+// paper wants, so it outranks the wording of any single sentence under it.
+function typeFromGroup(group) {
+  const heading = String(group || '').toLowerCase();
+  if (!heading) return '';
+  if (/match|صل|وصّل|وصل\s+بين/.test(heading)) return 'SHORT';
+  if (/complete|fill\s+in|blank|أكمل|اكمل|أتمم/.test(heading)) return 'SHORT';
+  if (/scientific\s+term|the\s+term|definition|define|المصطلح\s+العلمي|عرّف|عرف/.test(heading)) return 'SHORT';
+  if (/true\s*(?:or|\/|and)\s*false|صح\s*(?:أو|او|و)\s*خطأ/.test(heading)) return 'TRUE_FALSE';
+  if (/choose\s+the\s+correct|choose\s+the\s+right|multiple\s+choice|\bmcq\b|اختر\s+(?:الإجابة|الاجابة)/.test(heading)) return 'MCQ';
+  if (/answer\s+the\s+following|give\s+reasons|explain|discuss|describe|mention|essay|أجب|اجب|اشرح|علل|ناقش/.test(heading)) return 'LONG';
+  return '';
+}
+
 const ESSAY_VERB = /^(explain|describe|discuss|compare|contrast|analyse|analyze|evaluate|justify|criticise|criticize|illustrate|outline\s+in\s+detail|write\s+(?:a|an)\s+(?:short\s+)?(?:paragraph|essay|note)|give\s+(?:a\s+)?(?:detailed|full)\s+(?:account|explanation)|in\s+your\s+own\s+words)\b/i;
 const ESSAY_VERB_AR = /^(اشرح|اشرحي|وضّح|وضح|ناقش|قارن|علل|حلل|قيّم|قيم|فسر|برر|اذكر\s+السبب|اذكر\s+الأسباب|اكتب\s+(?:فقرة|مقال|موضوع)|بيّن|بين\s+السبب)/;
 
@@ -114,11 +137,18 @@ export function normalizeQuestions(raw) {
   const list = Array.isArray(raw?.questions) ? raw.questions : [];
   const out = [];
   for (const item of list) {
+    // A gap the paper leaves as empty space becomes visible dots before anything
+    // collapses the spaces, so the reader of the exam can see where the answer goes.
     let text = String(item?.question ?? item?.questionText ?? '')
+      .replace(/[ \t]{3,}/g, ' ....... ')
       .replace(/\s+/g, ' ')
       .trim()
       .replace(/^(?:Q(?:uestion)?\s*)?\d{1,3}\s*[).:\-]\s*/i, '')
       .replace(/^(?:Q(?:uestion)?\s*\d{1,3}\s*[).:\-]?\s*)/i, '')
+      .replace(/\s*Answer\s*:\s*_*\s*$/i, '')
+      .replace(/\s*\(\s*true\s*\/\s*false\s*\)\s*correction\s*:?\s*_*\s*$/i, '')
+      .replace(/\s*\(\s*صح\s*\/\s*خطأ\s*\)\s*_*\s*$/i, '')
+      .replace(/[\s_]*(?:_{3,}|\.{3,})\s*$/, '')
       .trim()
       .slice(0, 2000);
     if (!text) continue;
@@ -135,13 +165,19 @@ export function normalizeQuestions(raw) {
     // in the question text exactly where the paper put it. This only decides the
     // type when the reader did not give one: a blank inside an essay question must
     // never turn that essay into a one-line answer.
-    const hasBlank = /_{2,}|\.{3,}|…|—{3,}|-{3,}/.test(text);
+    const hasBlank = /_{2,}|\.{3,}|…|—{3,}|-{3,}|\.{3,}/.test(text);
     if (!declaredType && hasBlank && options.length < 2 && type !== 'TRUE_FALSE') type = 'SHORT';
     // A question that asks for an explanation, or is worth three marks or more, is
     // a written answer however the reader labelled it.
-    const essayAsked = ESSAY_VERB.test(text.trim()) || ESSAY_VERB_AR.test(text.trim());
-    const asksForDefinition = /(the\s+term|the\s+definition\s+of|what\s+is\s+meant\s+by|\bdefine\b)/i.test(text) || /(عرّف|عرف|ما\s+معنى|ما\s+المقصود)/.test(text);
-    if (type === 'SHORT' && (Number(item?.points) >= 3 || (essayAsked && !asksForDefinition))) type = 'LONG';
+    const groupType = typeFromGroup(item?.group);
+    if (groupType === 'MCQ') { if (options.length >= 2) type = 'MCQ'; else if (type === 'MCQ') { type = 'SHORT'; options = []; } }
+    else if (groupType === 'TRUE_FALSE') type = 'TRUE_FALSE';
+    else if (groupType) type = groupType;
+    else {
+      const essayAsked = ESSAY_VERB.test(text.trim()) || ESSAY_VERB_AR.test(text.trim());
+      const asksForDefinition = /(the\s+term|the\s+definition\s+of|what\s+is\s+meant\s+by|\bdefine\b)/i.test(text) || /(عرّف|عرف|ما\s+معنى|ما\s+المقصود)/.test(text);
+      if (type === 'SHORT' && (Number(item?.points) >= 3 || (essayAsked && !asksForDefinition))) type = 'LONG';
+    }
     const rawAnswer = String(item?.answer ?? '').replace(/\s+/g, ' ').trim();
     let answer = '';
     if (type === 'MCQ') answer = pickOption(options, rawAnswer);
