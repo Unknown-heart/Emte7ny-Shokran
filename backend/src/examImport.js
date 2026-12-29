@@ -26,7 +26,7 @@ Rules:
 - type: "MCQ" when the question has choices, "TRUE_FALSE" when it is a true/false statement, "SHORT" for a one-line written answer, "LONG" for an essay or a long written answer.
 - options: the choices exactly as printed, without their "A)", "1." or "•" markers. Leave it empty for anything that is not MCQ.
 - answer: for MCQ the exact text of the correct choice; for TRUE_FALSE "TRUE" or "FALSE"; for SHORT or LONG the answer the paper gives, if it gives one.
-- If the paper does not state the correct answer anywhere, set answer to "". Never guess an answer.
+- Many papers print an answer key at the end, numbered to match the questions. Look for it on every page and use it. Only leave answer empty when the paper really does not state the answer anywhere. Never guess.
 - points: the marks the paper prints for the question. If it prints none, use 1.
 - Do not invent questions, do not merge two questions into one, do not drop any, and keep the paper's order.
 Return only JSON in this shape:
@@ -104,7 +104,13 @@ export function normalizeQuestions(raw) {
   const list = Array.isArray(raw?.questions) ? raw.questions : [];
   const out = [];
   for (const item of list) {
-    const text = String(item?.question ?? item?.questionText ?? '').replace(/\s+/g, ' ').trim().slice(0, 2000);
+    const text = String(item?.question ?? item?.questionText ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^(?:Q(?:uestion)?\s*)?\d{1,3}\s*[).:\-]\s*/i, '')
+      .replace(/^(?:Q(?:uestion)?\s*\d{1,3}\s*[).:\-]?\s*)/i, '')
+      .trim()
+      .slice(0, 2000);
     if (!text) continue;
     let options = (Array.isArray(item?.options) ? item.options : [])
       .map(stripOptionMarker)
