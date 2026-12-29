@@ -9,7 +9,7 @@
     "create-admin": "node backend/scripts/create-admin.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "@whiskeysockets/baileys": "^7.3.1",

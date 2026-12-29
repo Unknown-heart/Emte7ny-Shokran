@@ -44,8 +44,25 @@ const RESPONSE_SCHEMA = {
 };
 
 export async function readPdfText(buffer) {
-  const pdf = await getDocumentProxy(new Uint8Array(buffer));
-  const { totalPages, text } = await extractText(pdf, { mergePages: true });
+  let pdf;
+  try {
+    pdf = await getDocumentProxy(new Uint8Array(buffer));
+  } catch (error) {
+    const wrapped = new Error('This PDF could not be opened. It may be password protected or damaged. Try exporting it again.');
+    wrapped.statusCode = 422;
+    throw wrapped;
+  }
+  let totalPages = 0;
+  let text = '';
+  try {
+    const extracted = await extractText(pdf, { mergePages: true });
+    totalPages = extracted.totalPages;
+    text = extracted.text;
+  } catch (error) {
+    const wrapped = new Error('This PDF could not be read. Try exporting it again from the program that made it.');
+    wrapped.statusCode = 422;
+    throw wrapped;
+  }
   const clean = String(text || '').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').trim();
   return { pages: Number(totalPages) || 0, text: clean };
 }
