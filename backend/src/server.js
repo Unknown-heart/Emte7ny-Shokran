@@ -3026,7 +3026,7 @@ app.use((err,req,res,next)=>{
 // the builder's own shape so they can be checked and edited before anything is
 // saved. Gemini reads first; Groq takes over when Gemini's quota is gone.
 const examImportUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:15*1024*1024,files:1}});
-const EXAM_IMPORT_DAILY_LIMIT=10;
+const EXAM_IMPORT_DAILY_LIMIT=Number(process.env.EXAM_IMPORT_DAILY_LIMIT||20);
 app.post('/api/admin/exam-import',requireCreator,examImportUpload.single('file'),async(req,res)=>{
   const typedText=String(req.body?.text||'').trim();
   if(!req.file&&!typedText)return res.status(400).json({error:'Choose a PDF or write the exam out first'});
