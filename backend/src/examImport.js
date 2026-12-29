@@ -109,7 +109,7 @@ export function normalizeQuestions(raw) {
   const list = Array.isArray(raw?.questions) ? raw.questions : [];
   const out = [];
   for (const item of list) {
-    const text = String(item?.question ?? item?.questionText ?? '')
+    let text = String(item?.question ?? item?.questionText ?? '')
       .replace(/\s+/g, ' ')
       .trim()
       .replace(/^(?:Q(?:uestion)?\s*)?\d{1,3}\s*[).:\-]\s*/i, '')
@@ -137,6 +137,17 @@ export function normalizeQuestions(raw) {
       if (/^(TRUE|T|YES|صح|صحيح|صحیح)$/.test(upper)) answer = 'TRUE';
       else if (/^(FALSE|F|NO|خطأ|خطا|خطأ\\.)$/.test(upper)) answer = 'FALSE';
     } else answer = rawAnswer.slice(0, 500);
+    // Some readers fold the choices into the question text as well as listing them.
+    // When every choice appears after the question, the question stops where they start.
+    if (type === 'MCQ' && options.length >= 2) {
+      const lower = text.toLowerCase();
+      const at = lower.indexOf(options[0].toLowerCase());
+      if (at > 0 && options.every(option => lower.slice(at).includes(option.toLowerCase()))) {
+        let cut = text.slice(0, at).replace(/[\s\-–—:,(]+$/, '').trim();
+        cut = cut.replace(/[A-Ha-h][).:\-]\s*$/, '').replace(/[\s\-–—:,(]+$/, '').trim();
+        if (cut.length >= 8) text = cut;
+      }
+    }
     const answerFrom = String(item?.from || '').toLowerCase();
     // His rule: the AI may answer a choice or a true/false question itself, but a
     // written answer is only kept when the paper prints it. Otherwise it stays blank.
