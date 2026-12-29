@@ -37,16 +37,16 @@
     .fine{margin:16px 0 0;color:var(--muted);font-size:11px}
 
     /* ---- the animation: ten seconds, a key that breaks ----
-       0.0-1.6  the key flies in from the right and slides into the keyhole
+       0.0-1.6  the key flies in and slides into the keyhole in the middle of the face
        1.6-2.0  it seats: the plate jolts, a ring leaves the keyhole
-       2.0-4.4  it turns, and the lock strains: the shackle lifts and will not let go
-       4.4-5.0  the key gives: a crack flashes at the shaft, the bow snaps off
-       5.0-6.6  the broken bow tumbles down and lands on the floor
-       6.6-9.0  the blade stays stuck in the lock, the refusal badge shows
+       2.0-4.6  it turns, and the lock strains: the shackle lifts and will not let go
+       4.6-5.2  it gives: a crack flashes at the shaft
+       5.2-7.2  the bow and the outer piece break off and drop to the floor
+       7.2-9.0  the rest stays inside the lock, the refusal badge shows
        9.0-10.0 reset                                                          */
-    .keyIn,.blade,.bow,.crack,.plate,.shackle,.body,.ring,.ring2,.glow,.badge{transform-box:fill-box}
-    .keyIn{animation:keyIn 10s cubic-bezier(.35,.05,.6,.95) infinite}
-    .blade{transform-origin:0% 0%;animation:bladeTurn 10s ease-in-out infinite}
+    .bladeInner,.bladeOuter,.bow,.crack,.plate,.shackle,.body,.ring,.ring2,.glow,.badge{transform-box:fill-box}
+    .bladeInner{transform-origin:0% 0%;animation:bladeInnerIn 10s cubic-bezier(.35,.05,.6,.95) infinite}
+    .bladeOuter{animation:bladeOuterIn 10s cubic-bezier(.35,.05,.6,.95) infinite}
     .bow{animation:bow 10s ease-in infinite}
     .crack{transform-origin:50% 50%;animation:crack 10s infinite}
     .plate{transform-origin:50% 100%;animation:plate 10s infinite}
@@ -57,24 +57,34 @@
     .glow{transform-origin:50% 50%;animation:glow 10s infinite}
     .badge{transform-origin:50% 50%;animation:badge 10s infinite}
 
-    /* The blade turns about its own tip, which is the keyhole, so it stays in the
-       hole. The bow cannot share that transform without dragging the group's
-       bounding box around, so it follows the turn with a translate worked out from
-       the same angle: at 62 units from the tip, -9 degrees is (-0.8, -9.7). */
-    @keyframes keyIn{
+    /* The key slides in at the middle of the face and turns in the hole: the inner
+       piece turns about the keyhole itself, so it stays put, while the outer piece
+       and the bow follow that angle with a translate worked out from the same
+       degrees (at 30 and 62 units from the hole, -9 degrees is a few units up). */
+    @keyframes bladeInnerIn{
+      0%{transform:translate(210px,-56px) rotate(0deg);opacity:0}
+      4%{opacity:1}
+      16%{transform:translate(0,0) rotate(0deg)}
+      18%{transform:translate(-3px,2px) rotate(0deg)}
+      22%{transform:translate(0,0) rotate(0deg)}
+      34%{transform:translate(0,0) rotate(-9deg)}
+      40%{transform:translate(0,0) rotate(6deg)}
+      46%,100%{transform:translate(0,0) rotate(-9deg)}
+    }
+    @keyframes bladeOuterIn{
       0%{transform:translate(210px,-56px);opacity:0}
       4%{opacity:1}
-      16%{transform:translate(0,0);opacity:1}
+      16%{transform:translate(0,0)}
       18%{transform:translate(-3px,2px)}
       22%{transform:translate(0,0)}
-      100%{transform:translate(0,0)}
-    }
-    @keyframes bladeTurn{
-      0%,28%{transform:rotate(0deg)}
-      34%{transform:rotate(-9deg)}
-      40%{transform:rotate(6deg)}
-      46%{transform:rotate(-9deg)}
-      52%,100%{transform:rotate(-9deg)}
+      34%{transform:translate(-.4px,-4.7px)}
+      40%{transform:translate(-.2px,3.1px)}
+      46%{transform:translate(-.4px,-4.7px)}
+      52%{transform:translate(-.4px,-4.7px)}
+      56%{transform:translate(4px,16px) rotate(20deg)}
+      62%{transform:translate(8px,36px) rotate(36deg)}
+      66%{transform:translate(8px,32px) rotate(30deg)}
+      72%,100%{transform:translate(8px,36px) rotate(36deg)}
     }
     @keyframes bow{
       0%,28%{transform:translate(0,0)}
@@ -82,10 +92,16 @@
       40%{transform:translate(-.3px,6.5px)}
       46%{transform:translate(-.8px,-9.7px)}
       52%{transform:translate(-.8px,-9.7px)}
-      56%{transform:translate(6px,20px) rotate(28deg)}
-      62%{transform:translate(8px,24px) rotate(42deg)}
-      66%{transform:translate(8px,22px) rotate(38deg)}
-      72%,100%{transform:translate(8px,22px) rotate(38deg)}
+      56%{transform:translate(4px,18px) rotate(22deg)}
+      62%{transform:translate(8px,40px) rotate(38deg)}
+      66%{transform:translate(8px,35px) rotate(32deg)}
+      72%,100%{transform:translate(8px,40px) rotate(38deg)}
+    }
+    @keyframes crack{
+      0%,50%{opacity:0;transform:scale(.4)}
+      52%{opacity:1;transform:scale(1)}
+      60%{opacity:.5;transform:scale(1.3)}
+      70%,100%{opacity:0;transform:scale(1.5)}
     }
     @keyframes plate{
       0%,15%{transform:none}
@@ -140,9 +156,9 @@
     html[lang="ar"] .en,html[lang="en"] .ar{display:none}
     @media(prefers-reduced-motion:reduce){
       .keyIn,.bow,.crack,.plate,.body,.shackle,.ring,.ring2,.glow,.badge{animation:none!important}
-      .keyIn{transform:none}
-      .blade{transform:rotate(-9deg)}
-      .bow{transform:translate(8px,22px) rotate(38deg)}
+      .bladeInner{transform:rotate(-9deg)}
+      .bladeOuter{transform:translate(8px,36px) rotate(36deg)}
+      .bow{transform:translate(8px,40px) rotate(38deg)}
       .ring,.ring2,.glow,.crack{opacity:0}
       .badge{opacity:1}
     }
@@ -188,20 +204,16 @@
           <!-- the refusal glow behind the lock -->
           <g class="glow"><circle cx="210" cy="140" r="86" fill="url(#dg)"/></g>
 
-          <!-- the key, drawn behind the lock so it looks like it goes in.
-               The tip sits at the keyhole: 210,148 -->
-          <g transform="translate(222 164)">
-            <g class="keyIn">
-              <g class="blade">
-                <path d="M0 0h48v9h-10v9h-9v-9h-8v8h-9v-8h-12z" fill="var(--keycol)"/>
-              </g>
-              <g class="bow">
-                <circle cx="62" cy="0" r="15" fill="none" stroke="var(--keycol)" stroke-width="7"/>
-                <circle cx="62" cy="0" r="4" fill="var(--keycol)"/>
-              </g>
-              <g class="crack">
-                <path d="M44 -12l-5 10 7 3-6 11" fill="none" stroke="var(--deny)" stroke-width="2.6" stroke-linecap="round"/>
-              </g>
+          <!-- The key goes in at the keyhole in the middle of the face and slides
+               out of sight inside the lock. The tip is the keyhole: 210,148. The
+               inner piece stays in the lock for good; the outer piece and the bow
+               are what snap off. -->
+          <g transform="translate(210 148)">
+            <g class="bladeInner">
+              <path d="M0 0h30v9h-30z" fill="var(--keycol)"/>
+            </g>
+            <g class="bladeOuter">
+              <path d="M30 0h18v9h-9v9h-9z" fill="var(--keycol)"/>
             </g>
           </g>
 
@@ -212,14 +224,25 @@
             </g>
             <rect x="180" y="126" width="60" height="52" rx="14" fill="url(#lg)"/>
             <rect x="188" y="134" width="44" height="36" rx="9" fill="var(--lock2)" opacity=".35"/>
-            <circle cx="222" cy="164" r="7" fill="var(--text)" opacity=".92"/>
-            <path d="M219 167h6l-2 9h-2z" fill="var(--text)" opacity=".92"/>
+            <circle cx="210" cy="148" r="7" fill="var(--text)" opacity=".92"/>
+            <path d="M207 151h6l-2 12h-2z" fill="var(--text)" opacity=".92"/>
           </g>
 
           <!-- the impact ring at the keyhole -->
-          <g class="ring"><circle cx="222" cy="164" r="46" fill="none" stroke="var(--deny)" stroke-width="4"/></g>
-          <g class="ring2"><circle cx="222" cy="164" r="52" fill="none" stroke="var(--deny2)" stroke-width="3" stroke-dasharray="7 9"/></g>
+          <g class="ring"><circle cx="210" cy="148" r="46" fill="none" stroke="var(--deny)" stroke-width="4"/></g>
+          <g class="ring2"><circle cx="210" cy="148" r="52" fill="none" stroke="var(--deny2)" stroke-width="3" stroke-dasharray="7 9"/></g>
 
+
+          <!-- the bow, in front of the lock, and the crack where it gives -->
+          <g transform="translate(210 148)">
+            <g class="bow">
+              <circle cx="62" cy="0" r="15" fill="none" stroke="var(--keycol)" stroke-width="7"/>
+              <circle cx="62" cy="0" r="4" fill="var(--keycol)"/>
+            </g>
+            <g class="crack">
+              <path d="M27 -11l-4 9 6 2-5 10" fill="none" stroke="var(--deny)" stroke-width="2.6" stroke-linecap="round"/>
+            </g>
+          </g>
 
           <!-- the little "no" badge that shows up when it is refused -->
           <g class="badge">
