@@ -45,8 +45,9 @@
        6.6-9.0  the blade stays stuck in the lock, the refusal badge shows
        9.0-10.0 reset                                                          */
     .keyIn,.blade,.bow,.crack,.plate,.shackle,.body,.ring,.ring2,.glow,.badge{transform-box:fill-box}
-    .keyIn{transform-origin:0% 50%;animation:keyIn 10s cubic-bezier(.35,.05,.6,.95) infinite}
-    .bow{transform-origin:0% 50%;animation:bow 10s ease-in infinite}
+    .keyIn{animation:keyIn 10s cubic-bezier(.35,.05,.6,.95) infinite}
+    .blade{transform-origin:0% 0%;animation:bladeTurn 10s ease-in-out infinite}
+    .bow{animation:bow 10s ease-in infinite}
     .crack{transform-origin:50% 50%;animation:crack 10s infinite}
     .plate{transform-origin:50% 100%;animation:plate 10s infinite}
     .body{transform-origin:50% 50%;animation:body 10s infinite}
@@ -56,33 +57,35 @@
     .glow{transform-origin:50% 50%;animation:glow 10s infinite}
     .badge{transform-origin:50% 50%;animation:badge 10s infinite}
 
+    /* The blade turns about its own tip, which is the keyhole, so it stays in the
+       hole. The bow cannot share that transform without dragging the group's
+       bounding box around, so it follows the turn with a translate worked out from
+       the same angle: at 62 units from the tip, -9 degrees is (-0.8, -9.7). */
     @keyframes keyIn{
-      0%{transform:translate(210px,-56px) rotate(-32deg);opacity:0}
+      0%{transform:translate(210px,-56px);opacity:0}
       4%{opacity:1}
-      16%{transform:translate(0,0) rotate(0deg);opacity:1}
-      18%{transform:translate(-3px,2px) rotate(0deg)}
-      22%{transform:translate(0,0) rotate(0deg)}
-      34%{transform:translate(0,0) rotate(-34deg)}
-      42%{transform:translate(0,0) rotate(-42deg)}
-      46%{transform:translate(0,0) rotate(-38deg)}
-      52%,100%{transform:translate(0,0) rotate(-40deg)}
+      16%{transform:translate(0,0);opacity:1}
+      18%{transform:translate(-3px,2px)}
+      22%{transform:translate(0,0)}
+      100%{transform:translate(0,0)}
     }
-    /* The bow is inside the turning key, so its fall is written in the key's own
-       turned frame: (-55,71) there is straight down on the screen, which lands it
-       on the floor instead of throwing it off to the right. */
+    @keyframes bladeTurn{
+      0%,28%{transform:rotate(0deg)}
+      34%{transform:rotate(-9deg)}
+      40%{transform:rotate(6deg)}
+      46%{transform:rotate(-9deg)}
+      52%,100%{transform:rotate(-9deg)}
+    }
     @keyframes bow{
-      0%,45%{transform:none;opacity:1}
-      48%{transform:translate(-4px,4px) rotate(6deg);opacity:1}
-      56%{transform:translate(-32px,44px) rotate(34deg);opacity:1}
-      64%{transform:translate(-55px,71px) rotate(52deg);opacity:1}
-      68%{transform:translate(-55px,62px) rotate(58deg);opacity:1}
-      74%,100%{transform:translate(-55px,71px) rotate(58deg);opacity:1}
-    }
-    @keyframes crack{
-      0%,44%{opacity:0;transform:scale(.4)}
-      46%{opacity:1;transform:scale(1)}
-      54%{opacity:.5;transform:scale(1.3)}
-      64%,100%{opacity:0;transform:scale(1.5)}
+      0%,28%{transform:translate(0,0)}
+      34%{transform:translate(-.8px,-9.7px)}
+      40%{transform:translate(-.3px,6.5px)}
+      46%{transform:translate(-.8px,-9.7px)}
+      52%{transform:translate(-.8px,-9.7px)}
+      56%{transform:translate(6px,20px) rotate(28deg)}
+      62%{transform:translate(8px,24px) rotate(42deg)}
+      66%{transform:translate(8px,22px) rotate(38deg)}
+      72%,100%{transform:translate(8px,22px) rotate(38deg)}
     }
     @keyframes plate{
       0%,15%{transform:none}
@@ -137,8 +140,9 @@
     html[lang="ar"] .en,html[lang="en"] .ar{display:none}
     @media(prefers-reduced-motion:reduce){
       .keyIn,.bow,.crack,.plate,.body,.shackle,.ring,.ring2,.glow,.badge{animation:none!important}
-      .keyIn{transform:rotate(-40deg)}
-      .bow{transform:translate(-55px,71px) rotate(58deg)}
+      .keyIn{transform:none}
+      .blade{transform:rotate(-9deg)}
+      .bow{transform:translate(8px,22px) rotate(38deg)}
       .ring,.ring2,.glow,.crack{opacity:0}
       .badge{opacity:1}
     }
