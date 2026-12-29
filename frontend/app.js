@@ -64,7 +64,7 @@ Object.assign(UI_AR,{
 "Accounts": "الحسابات",
 "Submissions": "التسليمات",
 "Reports": "البلاغات",
-"Logs": "السجلات",
+"Logs": "السجلات","Every action recorded on the site, newest first.":"كل إجراء اتسجل على الموقع، الأحدث الأول.",
 "Every account, exam and submission on the site.": "كل الحسابات والامتحانات والتسليمات على الموقع.",
 "admin": "مشرف",
 "open now": "شغال دلوقتي",
