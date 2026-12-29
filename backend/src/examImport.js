@@ -298,14 +298,16 @@ function applyAnswers(questions, parsed) {
     const source = typeof entry === 'object' && entry ? String(entry.from || '') : '';
     const raw = String(typeof entry === 'object' && entry ? entry.answer ?? '' : entry ?? '').replace(/\s+/g, ' ').trim();
     if (!raw) return;
-    if (source === 'knowledge') workedOut += 1;
-    if (question.questionType === 'MCQ') question.correctAnswer = pickOption(question.options, raw);
-    else if (question.questionType === 'TRUE_FALSE') {
+    if (question.questionType === 'MCQ') {
+      question.correctAnswer = pickOption(question.options, raw);
+      if (question.correctAnswer && source === 'knowledge') workedOut += 1;
+    } else if (question.questionType === 'TRUE_FALSE') {
       const upper = raw.toUpperCase();
       if (/^(TRUE|T|YES|صح|صحيح)$/.test(upper)) question.correctAnswer = 'TRUE';
       else if (/^(FALSE|F|NO|خطأ|خطا)$/.test(upper)) question.correctAnswer = 'FALSE';
+      if (question.correctAnswer && source === 'knowledge') workedOut += 1;
     } else if (source === 'paper') question.correctAnswer = raw.slice(0, 500);
-    else return; // a written answer the model made up is not kept
+    // A written answer the model made up is not kept, and is not counted as one.
   });
   return workedOut;
 }
