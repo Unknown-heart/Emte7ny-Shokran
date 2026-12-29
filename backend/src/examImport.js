@@ -31,7 +31,7 @@ Rules:
   - Answer the following questions -> LONG
   - Choose the correct answer -> MCQ
   - True or False -> TRUE_FALSE
-- A fill-in-the-blank question keeps its gap exactly where the paper has it. Write that gap as five dots: "Switches examine the ....... in the frame." A question with two ruled lines under it is a written answer, not a one-line answer.
+- A fill-in-the-blank question keeps its gap exactly where the paper has it. Write every gap the paper leaves for an answer as the token [[gap]], and nothing else: "Switches examine the [[gap]] in the frame." Do this even when the paper shows the gap as empty space. A question with two ruled lines under it is a written answer, not a one-line answer.
 - Never copy the ruled lines, the "Answer: ____" line or the "( True / False ) Correction: ____" tail into the question text.
 - "LONG" means the paper expects a paragraph or more: an essay, an explanation, a description, a discussion, a comparison, "give reasons", "in your own words", or a question worth three marks or more, or one with lines or space left for writing. A question that asks the reader to explain or describe is LONG even if it also has a blank in it.
 - "SHORT" means one word or one line answers it: a name, a date, a number, a definition, a single fact, or a fill-in-the-blank.
@@ -140,6 +140,7 @@ export function normalizeQuestions(raw) {
     // A gap the paper leaves as empty space becomes visible dots before anything
     // collapses the spaces, so the reader of the exam can see where the answer goes.
     let text = String(item?.question ?? item?.questionText ?? '')
+      .replace(/\[\[\s*gap\s*\]\]/gi, ' ....... ')
       .replace(/[ \t]{3,}/g, ' ....... ')
       .replace(/\s+/g, ' ')
       .trim()
@@ -148,7 +149,8 @@ export function normalizeQuestions(raw) {
       .replace(/\s*Answer\s*:\s*_*\s*$/i, '')
       .replace(/\s*\(\s*true\s*\/\s*false\s*\)\s*correction\s*:?\s*_*\s*$/i, '')
       .replace(/\s*\(\s*صح\s*\/\s*خطأ\s*\)\s*_*\s*$/i, '')
-      .replace(/[\s_]*(?:_{3,}|\.{3,})\s*$/, '')
+      .replace(/[\s_]*_{8,}\s*$/, '')
+      .replace(/[\s_]*\.{8,}\s*$/, '')
       .trim()
       .slice(0, 2000);
     if (!text) continue;
