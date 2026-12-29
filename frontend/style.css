@@ -5115,3 +5115,14 @@ body.b4-modal-open{overflow:hidden}
 @keyframes otpNudge{0%{transform:scale(1)}35%{transform:scale(.982)}70%{transform:scale(1.006)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.otp-panel.otp-nudge{animation:none}}
 
+
+/* Logs panel: the filter bar that sits above the log list */
+.logs-filter{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.logs-field{flex:1 1 170px;min-width:0;display:block}
+.logs-field.grow{flex:2 1 240px}
+.logs-field input,.logs-field select{width:100%;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--s2);color:var(--t);font-size:13px;font-weight:700;font-family:inherit;outline:none;transition:border-color .18s,box-shadow .18s}
+.logs-field input::placeholder{color:var(--m);font-weight:600}
+.logs-field input:focus,.logs-field select:focus{border-color:var(--p);box-shadow:0 0 0 4px #7c3aed18}
+.logs-field select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:38px;background-image:linear-gradient(45deg,transparent 50%,var(--m) 50%),linear-gradient(135deg,var(--m) 50%,transparent 50%);background-position:calc(100% - 21px) 20px,calc(100% - 16px) 20px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+[dir="rtl"] .logs-field select{padding-right:14px;padding-left:38px;background-position:21px 20px,16px 20px}
+@media(max-width:600px){.logs-filter{flex-direction:column}.logs-field,.logs-field.grow{flex:1 1 auto;width:100%}}

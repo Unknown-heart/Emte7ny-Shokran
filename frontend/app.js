@@ -64,7 +64,7 @@ Object.assign(UI_AR,{
 "Accounts": "الحسابات",
 "Submissions": "التسليمات",
 "Reports": "البلاغات",
-"Activity": "النشاط",
+"Logs": "السجلات",
 "Every account, exam and submission on the site.": "كل الحسابات والامتحانات والتسليمات على الموقع.",
 "admin": "مشرف",
 "open now": "شغال دلوقتي",
@@ -479,7 +479,7 @@ const UI_AR_PATTERNS=[
   [/^(\d+) finished$/,m=>m[1]+' خلص'],
   [/^(\d+) (?:questions?) · (\d+) (?:minutes?)$/,m=>m[1]+' أسئلة · '+m[2]+' دقيقة'],
   [/^Question (\d+)$/,m=>'سؤال '+m[1]],
-  [/^(\d+) recorded actions\. The Activity tab has the full list\.$/,m=>m[1]+' إجراء متسجل. تاب النشاط فيه القائمة الكاملة.'],
+  [/^(\d+) recorded actions\. The Logs tab has the full list\.$/,m=>m[1]+' إجراء متسجل. تاب السجلات فيه القائمة الكاملة.'],
   [/^(.+) • Super Admin$/,m=>m[1]+' • المشرف الأعلى'],
   [/^(.+) · (ADMIN|CREATOR|TAKER|DEVELOPER|ACTIVE)$/i,m=>m[1]+' · '+({ADMIN:'مشرف',CREATOR:'منشئ',TAKER:'طالب',DEVELOPER:'مطور',ACTIVE:'نشط'}[String(m[2]).toUpperCase()])],
   [/^(user|exam|bug_report|bug report|developer|attempt) #(\d+)$/,m=>({user:'مستخدم',exam:'امتحان','bug_report':'بلاغ','bug report':'بلاغ',developer:'مطور',attempt:'محاولة'}[m[1]])+' #'+m[2]],
@@ -1637,7 +1637,7 @@ if(!window.__b4OutboxOnlineBound){
   window.__b4OutboxOnlineBound=true;
   }
 
-const ADMIN_TABS=[['admin','Overview','نظرة عامة'],['admin:accounts','Accounts','الحسابات'],['admin:exams','Exams','الامتحانات'],['admin:submissions','Submissions','التسليمات'],['admin:reports','Reports','البلاغات'],['admin:suggestions','Suggestions','الاقتراحات'],['admin:developers','Developers','المطورون'],['admin:activity','Activity','النشاط'],['admin:visitors','Visitors','الزوار'],['admin:whatsapp','WhatsApp','WhatsApp']];
+const ADMIN_TABS=[['admin','Overview','نظرة عامة'],['admin:accounts','Accounts','الحسابات'],['admin:exams','Exams','الامتحانات'],['admin:submissions','Submissions','التسليمات'],['admin:reports','Reports','البلاغات'],['admin:suggestions','Suggestions','الاقتراحات'],['admin:developers','Developers','المطورون'],['admin:activity','Logs','السجلات'],['admin:visitors','Visitors','الزوار'],['admin:whatsapp','WhatsApp','WhatsApp']];
 function adminTabs(active){
   const tabs=ADMIN_TABS.filter(([v])=>v!=='admin:visitors'||isSuperAdminAccount());
   return '<div class="admin-tabs">'+tabs.map(([v,l,a])=>'<button class="admin-tab'+(v===active?' active':'')+'" onclick="go(\''+v+'\')">'+(S.lang==='ar'?(a||l):l)+'</button>').join('')+'</div>';
@@ -3328,7 +3328,7 @@ function render(){
 
 function adminPage(p){
   if(!isAdminAccount())return title('Admin center','This page is for admins only.')+adminEmpty('Ask the owner of the site to make your account an admin.');
-  const pages={accounts:['Accounts','Every creator and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],suggestions:['Suggestions','Ideas people sent from the Suggestions page.'],developers:['Developers','The people behind the site, shown on the Developers page.'],activity:['Activity','What happened on the site, newest first.'],visitors:['Visitors','Everyone who opened the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
+  const pages={accounts:['Accounts','Every creator and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],suggestions:['Suggestions','Ideas people sent from the Suggestions page.'],developers:['Developers','The people behind the site, shown on the Developers page.'],activity:['Logs','Every action recorded on the site, newest first.'],visitors:['Visitors','Everyone who opened the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
   const ar=S.lang==='ar';
   const meta=p==='visitors'?[ar?'الزوار':'Visitors',ar?'كل اللي فتحوا الموقع، الأحدث الأول.':'Everyone who opened the site, newest first.']:(pages[p]||['Admin center','']);
   return title(meta[0],meta[1])+adminTabs('admin:'+p)+'<div id="adminRoot"><div class="card empty">Loading…</div></div>';
@@ -3682,7 +3682,7 @@ async function adminOverview(){
       '<article class="card"><div class="head"><h3>Jump to</h3></div><div class="actions-row">'+
         ADMIN_TABS.slice(1).map(([v,l])=>'<button class="btn ghost" onclick="go(\''+v+'\')">'+l+'</button>').join('')+
       '</div></article>'+
-      '<article class="card"><div class="head"><h3>Last 24 hours</h3></div><p class="muted">'+Number(ac.n||0)+' recorded actions. The Activity tab has the full list.</p><button class="btn ghost" onclick="go(\'admin:activity\')">Open activity</button></article>'+
+      '<article class="card"><div class="head"><h3>Last 24 hours</h3></div><p class="muted">'+Number(ac.n||0)+' recorded actions. The Logs tab has the full list.</p><button class="btn ghost" onclick="go(\'admin:activity\')">Open logs</button></article>'+
     '</div>';
   }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load the overview')+'</div>'}
 }
@@ -3724,19 +3724,45 @@ async function adminSubmissions(){
       '</tbody></table></div>';
   }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load submissions')+'</div>'}
 }
+// The Logs panel: every recorded action on the site, drawn in the same row style
+// the rest of the admin uses, with a filter bar that narrows by text, action or person.
 async function adminActivity(){
   const r=$('#adminRoot');if(!r)return;
+  const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
   try{
-    const d=await api('/api/admin/activity');
-    const rows=d.activity||[];
-    r.innerHTML='<div class="admin-summary"><b>'+rows.length+'</b> <span class="muted">recent actions</span></div>'+
-      '<div class="card tablewrap"><table class="table admin-table"><thead><tr><th>When</th><th>Who</th><th>Action</th><th class="hide-sm">Target</th></tr></thead><tbody>'+
-      (rows.length?rows.map(x=>'<tr><td class="muted">'+esc(adminDate(x.created_at))+'</td>'+
-        '<td>'+esc(x.actor||'system')+'</td>'+
-        '<td><span class="badge">'+esc(String(x.action||'').replace(/_/g,' '))+'</span></td>'+
-        '<td class="muted hide-sm">'+esc((x.entity_type||'')+(x.entity_id?' #'+x.entity_id:''))+'</td></tr>').join(''):'<tr><td colspan="4">Nothing recorded yet.</td></tr>')+
-      '</tbody></table></div>';
-  }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load activity')+'</div>'}
+    const d=await api('/api/admin/activity',{cache:'no-store'});
+    const rows=(d.activity||[]).map(x=>({...x,kind:'activity'})).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+    window.__b4LogRows=rows;
+    window.__b4AdminLogRows=rows;
+    const uniq=k=>[...new Set(rows.map(x=>String(x[k]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    const pick=(id,label,list)=>'<label class="logs-field"><select id="'+id+'" onchange="filterLogs()"><option value="">'+esc(label)+'</option>'+
+      list.map(v=>'<option value="'+esc(v)+'">'+esc(String(v).replaceAll('_',' '))+'</option>').join('')+'</select></label>';
+    r.innerHTML=
+      '<div class="logs-toolbar"><div><b id="logsShown">'+rows.length+'</b> <span class="muted" id="logsCountLabel">'+L('حدث','events')+'</span></div><span class="muted">'+L('مباشر · اضغط على أي سجل للتفاصيل','Live · Tap any log for details')+'</span></div>'+
+      '<div class="logs-filter">'+
+        '<label class="logs-field grow"><input id="logsSearch" type="search" autocomplete="off" placeholder="'+L('دوّر بالاسم أو الإجراء…','Search by name, action or detail…')+'" oninput="filterLogs()"></label>'+
+        pick('logsAction',L('كل الإجراءات','All actions'),uniq('action'))+
+        pick('logsActor',L('كل الأشخاص','Everyone'),uniq('actor_name'))+
+      '</div>'+
+      '<div class="log-list" id="logsList"></div>';
+    filterLogs();
+  }catch(err){r.innerHTML='<div class="card notice">'+esc(err.message||'Could not load logs')+'</div>'}
+}
+function filterLogs(){
+  const list=$('#logsList');if(!list)return;
+  const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
+  const rows=window.__b4AdminLogRows||[];
+  const val=id=>String(($(id)||{}).value||'');
+  const q=val('#logsSearch').trim().toLowerCase(),action=val('#logsAction'),actor=val('#logsActor');
+  const shown=rows.filter(x=>{
+    if(action&&String(x.action||'')!==action)return false;
+    if(actor&&String(x.actor_name||'')!==actor)return false;
+    if(!q)return true;
+    return [x.action,x.actor_name,x.entity_type,x.entity_id,x.details].map(v=>String(v==null?'':v)).join(' ').toLowerCase().includes(q);
+  });
+  list.innerHTML=shown.length?shown.map(logRowHTML).join(''):'<div class="empty">'+L('مفيش سجلات مطابقة للفلتر ده.','No logs match this filter.')+'</div>';
+  const c=$('#logsShown');if(c)c.textContent=String(shown.length);
+  const label=$('#logsCountLabel');if(label)label.textContent=shown.length===rows.length?L('حدث','events'):L('من '+rows.length+' حدث','of '+rows.length+' events');
 }
 // A visitor session is recorded once per page load: what browser, what device,
 // where from. It is what the Visitors panel in the Admin center reads back.
