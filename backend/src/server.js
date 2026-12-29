@@ -2900,7 +2900,7 @@ app.get('/api/admin/submissions',requireSuperAdmin,async(req,res)=>{
 });
 
 app.get('/api/admin/activity',requireSuperAdmin,async(req,res)=>{
-  const [rows]=await q(`SELECT l.id,l.action,l.entity_type,l.entity_id,l.details,l.created_at,
+  const [rows]=await q(`SELECT l.id,l.actor_user_id,l.action,l.entity_type,l.entity_id,l.details,l.created_at,
     COALESCE(u.display_name,u.username,u.phone,'system') actor
     FROM activity_logs l LEFT JOIN users u ON u.id=l.actor_user_id
     ORDER BY l.created_at DESC LIMIT 200`);

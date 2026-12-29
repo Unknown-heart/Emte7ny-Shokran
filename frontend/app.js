@@ -3731,7 +3731,7 @@ async function adminActivity(){
   const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
   try{
     const d=await api('/api/admin/activity',{cache:'no-store'});
-    const rows=(d.activity||[]).map(x=>({...x,kind:'activity'})).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+    const rows=(d.activity||[]).map(x=>({...x,kind:'activity',actor_name:x.actor_name||x.actor||'system'})).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
     window.__b4LogRows=rows;
     window.__b4AdminLogRows=rows;
     const uniq=k=>[...new Set(rows.map(x=>String(x[k]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
