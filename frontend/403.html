@@ -67,12 +67,16 @@
       46%{transform:translate(0,0) rotate(-38deg)}
       52%,100%{transform:translate(0,0) rotate(-40deg)}
     }
+    /* The bow is inside the turning key, so its fall is written in the key's own
+       turned frame: (-55,71) there is straight down on the screen, which lands it
+       on the floor instead of throwing it off to the right. */
     @keyframes bow{
       0%,45%{transform:none;opacity:1}
-      48%{transform:translate(6px,3px) rotate(5deg);opacity:1}
-      56%{transform:translate(30px,44px) rotate(34deg);opacity:1}
-      64%{transform:translate(48px,86px) rotate(58deg);opacity:1}
-      70%,100%{transform:translate(48px,86px) rotate(58deg);opacity:1}
+      48%{transform:translate(-4px,4px) rotate(6deg);opacity:1}
+      56%{transform:translate(-32px,44px) rotate(34deg);opacity:1}
+      64%{transform:translate(-55px,71px) rotate(52deg);opacity:1}
+      68%{transform:translate(-55px,62px) rotate(58deg);opacity:1}
+      74%,100%{transform:translate(-55px,71px) rotate(58deg);opacity:1}
     }
     @keyframes crack{
       0%,44%{opacity:0;transform:scale(.4)}
@@ -134,7 +138,7 @@
     @media(prefers-reduced-motion:reduce){
       .keyIn,.bow,.crack,.plate,.body,.shackle,.ring,.ring2,.glow,.badge{animation:none!important}
       .keyIn{transform:rotate(-40deg)}
-      .bow{transform:translate(48px,86px) rotate(58deg)}
+      .bow{transform:translate(-55px,71px) rotate(58deg)}
       .ring,.ring2,.glow,.crack{opacity:0}
       .badge{opacity:1}
     }
@@ -182,7 +186,7 @@
 
           <!-- the key, drawn behind the lock so it looks like it goes in.
                The tip sits at the keyhole: 210,148 -->
-          <g transform="translate(210 148)">
+          <g transform="translate(222 164)">
             <g class="keyIn">
               <g class="blade">
                 <path d="M0 0h48v9h-10v9h-9v-9h-8v8h-9v-8h-12z" fill="var(--keycol)"/>
@@ -204,13 +208,13 @@
             </g>
             <rect x="180" y="126" width="60" height="52" rx="14" fill="url(#lg)"/>
             <rect x="188" y="134" width="44" height="36" rx="9" fill="var(--lock2)" opacity=".35"/>
-            <circle cx="210" cy="148" r="7" fill="var(--text)" opacity=".92"/>
-            <path d="M207 151h6l-2 12h-2z" fill="var(--text)" opacity=".92"/>
+            <circle cx="222" cy="164" r="7" fill="var(--text)" opacity=".92"/>
+            <path d="M219 167h6l-2 9h-2z" fill="var(--text)" opacity=".92"/>
           </g>
 
           <!-- the impact ring at the keyhole -->
-          <g class="ring"><circle cx="210" cy="148" r="46" fill="none" stroke="var(--deny)" stroke-width="4"/></g>
-          <g class="ring2"><circle cx="210" cy="148" r="52" fill="none" stroke="var(--deny2)" stroke-width="3" stroke-dasharray="7 9"/></g>
+          <g class="ring"><circle cx="222" cy="164" r="46" fill="none" stroke="var(--deny)" stroke-width="4"/></g>
+          <g class="ring2"><circle cx="222" cy="164" r="52" fill="none" stroke="var(--deny2)" stroke-width="3" stroke-dasharray="7 9"/></g>
 
 
           <!-- the little "no" badge that shows up when it is refused -->
