@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" dir="ltr" data-theme="dark">
+<html lang="en" dir="ltr" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#090b16" id="themeColor">
+  <meta name="theme-color" content="#f3f1fb" id="themeColor">
   <meta name="color-scheme" content="dark light">
   <meta name="robots" content="noindex,follow">
   <title>مفيش صلاحية · 403 · امتحني شكرا</title>
@@ -249,9 +249,9 @@
       lang=lang==='ar'?'ar':'en';
       root.lang=lang;root.dir=lang==='ar'?'rtl':'ltr';
       if(lang==='en')document.title="No permission · 403 · امتحني شكرا";
-      // The same rule the app uses: what he picked in Settings, or dark, and
-      // "system" means whatever the phone is set to. No switch of its own here.
-      theme=theme==='light'?'light':theme==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):'dark';
+      // The same rule the app uses: what he picked in Settings, or light for a
+      // first-time visitor, and "system" means whatever the phone is set to.
+      theme=theme==='dark'?'dark':theme==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):'light';
       root.dataset.theme=theme;
       meta.content=theme==='light'?'#f3f1fb':'#090b16';
     })();

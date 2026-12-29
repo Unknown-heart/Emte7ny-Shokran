@@ -2,10 +2,17 @@
 <html lang="en" dir="ltr" translate="no">
   <head>
     <script>
-      // English is the default for a first-time visitor. A visitor who picked
-      // Arabic in Settings keeps it, and the tag is fixed before the first paint
-      // so the page is never laid out one way and flipped the other.
-      (function(){try{if(localStorage.getItem('b4Lang')==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl'}}catch(e){}})();
+      // English and light are the defaults for a first-time visitor. A visitor who
+      // picked Arabic or dark in Settings keeps it, and both are fixed before the
+      // first paint so the page is never laid out one way and flipped the other.
+      (function(){
+        try{if(localStorage.getItem('b4Lang')==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl'}}catch(e){}
+        var t=null;
+        try{t=localStorage.getItem('b4Theme')}catch(e){}
+        var theme=t==='dark'?'dark':t==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):'light';
+        document.documentElement.dataset.theme=theme;
+        document.documentElement.classList.toggle('dark',theme==='dark');
+      })();
     </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />

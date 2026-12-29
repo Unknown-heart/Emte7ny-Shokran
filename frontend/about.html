@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#090b16" id="themeColor">
+  <meta name="theme-color" content="#f3f1fb" id="themeColor">
   <meta name="color-scheme" content="dark light">
   <meta name="description" content="امتحني شكرا — منصة امتحانات: مين اللي مشغّلها، إزاي الحساب بيتعمل، وإيه اللي إحنا مش بنطلبه منك. About امتحني شكرا exam platform.">
   <title>عن الموقع · About · امتحني شكرا</title>
@@ -172,7 +172,7 @@
       }
       var saved=null;
       try{saved=localStorage.getItem('b4Theme')}catch(e){}
-      apply(saved==='light'?'light':'dark');
+      apply(saved==='dark'?'dark':'light');
       btn.addEventListener('click',function(){
         var next=root.dataset.theme==='light'?'dark':'light';
         apply(next);
