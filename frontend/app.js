@@ -4501,6 +4501,10 @@ async function examEdit(id,mode){
   examDraft=questions.length?questions:[{questionText:'',questionType:'MCQ',options:['','','',''],correctAnswer:'',points:1,timeLimitMinutes:1}];
   examBuilderId=id?Number(id):null;
   examBuilderHeader={title:x.title||'',description:x.description||'',endsAt:examInputDate(x.ends_at)||'',duration:x.duration_minutes?String(x.duration_minutes):''};
+  // The mode picker is a dialog; it must be gone before the page takes over.
+  try{close(true)}catch(e){}
+  $('#back')?.classList.remove('show');
+  const box=$('#modal');if(box)box.innerHTML='';
   go('exam-builder');
   window.scrollTo({top:0,behavior:'smooth'});
 }
