@@ -3323,7 +3323,7 @@ app.use(express.static(frontendPath, { extensions: ['html'] }));
 // The pages the client actually routes to. Anything else is a real 404: answering
 // an unknown address with the home page at status 200 made every wrong link, and
 // every probe, look like a live page to a crawler.
-const APP_ROUTES=new Set(['/','/join','/reset-password','/exam','/results','/report-bug','/suggestions','/developers','/admin','/settings','/admin/accounts','/admin/exams','/admin/submissions','/admin/activity','/admin/reports','/admin/suggestions','/admin/developers','/admin/whatsapp','/admin/visitors','/exam-logs']);
+const APP_ROUTES=new Set(['/','/join','/reset-password','/exam','/results','/report-bug','/suggestions','/developers','/admin','/settings','/admin/accounts','/admin/exams','/admin/submissions','/admin/activity','/admin/reports','/admin/suggestions','/admin/developers','/admin/whatsapp','/admin/visitors','/exam-logs','/exam/builder']);
 
 // The examiner's own pages need an account. A visitor with no session who opens one
 // of these links gets the site's sign-in page with 401 instead of an empty "my

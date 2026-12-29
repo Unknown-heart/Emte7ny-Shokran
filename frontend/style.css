@@ -5143,3 +5143,11 @@ body.b4-modal-open{overflow:hidden}
 .exam-import-row input[type="file"]{flex:1 1 220px;min-width:0;background:var(--s);border:1px solid var(--line);border-radius:12px;padding:9px 11px;color:var(--t);font:inherit;font-size:12px}
 .exam-import-note{margin-top:10px;font-size:12px;line-height:1.6}
 @media(max-width:600px){.exam-import-row{flex-direction:column;align-items:stretch}.exam-import-row .btn{width:100%}}
+
+/* The exam builder is a page of its own: room for a full paper */
+.exam-builder-page{max-width:980px;margin:0 auto}
+.exam-builder-head{display:grid;gap:14px;margin-bottom:6px}
+.exam-builder-meta{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.exam-builder-qhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:20px 0 8px}
+.exam-builder-actions{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 46px}
+@media(max-width:600px){.exam-builder-meta{grid-template-columns:1fr}.exam-builder-actions .btn{width:100%}}

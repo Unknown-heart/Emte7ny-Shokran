@@ -907,7 +907,7 @@ function confirmAction(message,options={}){
 }
 const can=p=>{if(!S.me)return false;if(Number(S.me.is_super_admin)===1)return true;return (S.me.permissions||[]).includes(p)};
 const nav=[];
-const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam',results:'/results',reportBug:'/report-bug',suggestions:'/suggestions',developers:'/developers',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:suggestions':'/admin/suggestions','admin:developers':'/admin/developers','admin:whatsapp':'/admin/whatsapp','admin:visitors':'/admin/visitors','teacher:exam-logs':'/exam-logs'};
+const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam','exam-builder':'/exam/builder',results:'/results',reportBug:'/report-bug',suggestions:'/suggestions',developers:'/developers',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:suggestions':'/admin/suggestions','admin:developers':'/admin/developers','admin:whatsapp':'/admin/whatsapp','admin:visitors':'/admin/visitors','teacher:exam-logs':'/exam-logs'};
 function b4PathForView(view){
   if(view==='join'&&S.joinCode)return '/e/'+String(S.joinCode).toUpperCase();
   if(['exam-fullscreen','exam-run','exam-locked','exam-unavailable','exam-result','exam-answers','exam-review','exam-preview'].includes(view)){
@@ -3274,6 +3274,7 @@ async function resetPassword(e){
   }
 }
 function render(){
+  if(S.view==='exam-builder'&&$('#examQuestions'))collectExamQuestions();
   window.b4SaveView?.(S.view);
   // Keep the browser history aligned with in-app navigation so Android Back returns to the previous view.
   if(!window.b4HandlingPopState && S.view && history.state?.b4View!==S.view){
@@ -3307,6 +3308,7 @@ function render(){
     :v==='exam-answers'?examAnswersV()
     :v==='exam-review'?examReviewV()
     :v==='exam-preview'?examPreviewV()
+    :v==='exam-builder'?examBuilderV()
     :v.startsWith('admin:')?adminPage(v.slice(6))
     :examsV();
   morphHtml($('#content'),html);
@@ -3314,6 +3316,7 @@ function render(){
   applySuperAdminCrown();
   if(S.me?.avatar_url&&$('#topAvatar'))$('#topAvatar').src=S.me.avatar_url;
   if(v==='teacher:exam-logs')teacherExamLogsLoad();
+  if(v==='exam-builder'){if(!examDraft.length)examDraft=[{questionText:'',questionType:'MCQ',options:['','','',''],correctAnswer:'',points:1,timeLimitMinutes:1}];renderExamQuestions();bindExamBuilderHeader();bindExamBuilderDraftAutosave();}
   if(v==='results'||(v==='exams'&&String(S.me?.role||'')==='TAKER'))loadResults();
   if(v==='home')loadHomeStats();
   if(v==='developers')loadDevelopersPublic();
@@ -4442,6 +4445,45 @@ function examModePicker(){
     +'</div>');
 }
 let examMode='NORMAL';
+let examBuilderId=null;
+let examBuilderHeader={title:'',description:'',endsAt:'',duration:''};
+// Creating or editing an exam is a page of its own, not a pop-up: a real paper can
+// run to forty questions, and a dialog gave them no room to be read or edited.
+function examBuilderV(){
+  const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
+  const h=examBuilderHeader||{};
+  const editing=!!examBuilderId;
+  return title(editing?L('تعديل الامتحان','Edit exam'):L('امتحان جديد','New exam'),L('بيانات الامتحان وأسئلته في صفحة واحدة. الحفظ من تحت.','The exam and its questions in one page. Save from the bottom.'))+
+    '<form class="form exam-builder-page" onsubmit="saveExam(event,'+(examBuilderId||'null')+')">'+
+      '<article class="card exam-builder-head">'+
+        '<label>'+L('العنوان','Title')+'<input id="et" value="'+esc(h.title||'')+'" placeholder="'+L('اسم الامتحان','Exam title')+'" required></label>'+
+        '<label>'+L('الوصف','Description')+'<textarea id="ed" rows="3" placeholder="'+L('اختياري','Optional')+'">'+esc(h.description||'')+'</textarea></label>'+
+        '<div class="exam-builder-meta">'+
+          '<label>'+L('آخر موعد','Deadline')+'<input id="een" type="datetime-local" value="'+esc(h.endsAt||'')+'"></label>'+
+          (examMode==='PER_QUESTION'?'':'<label>'+L('المدة (دقائق)','Time limit (minutes)')+'<input id="dur" type="number" min="1" value="'+esc(h.duration||'')+'" placeholder="'+L('اختياري','Optional')+'"></label>')+
+        '</div>'+
+      '</article>'+
+      '<div class="head exam-builder-qhead"><h3>'+L('الأسئلة','Questions')+'</h3><span class="muted">'+L('أضف من تحت، أو اقراها من PDF','Add them below, or read them from a PDF')+'</span></div>'+
+      examImportPanelHTML()+
+      '<div id="examQuestions"></div>'+
+      '<div class="exam-builder-actions">'+
+        '<button class="btn primary" type="submit">'+L('حفظ الامتحان','Save exam')+'</button>'+
+        '<button class="btn ghost" type="button" onclick="examBuilderCancel()">'+L('رجوع','Back')+'</button>'+
+      '</div>'+
+    '</form>';
+}
+function bindExamBuilderHeader(){
+  const fields={et:'title',ed:'description',een:'endsAt',dur:'duration'};
+  Object.entries(fields).forEach(([id,key])=>{
+    const el=$('#'+id);if(!el)return;
+    el.addEventListener('input',()=>{examBuilderHeader[key]=el.value});
+  });
+}
+function examBuilderCancel(){
+  collectExamQuestions();
+  if(examDraft.some(question=>String(question.questionText||'').trim()))queueExamBuilderDraftSave();
+  go('exams');
+}
 async function examEdit(id,mode){
   if(!id&&!mode){examModePicker();return}
   examMode=mode==='PER_QUESTION'?'PER_QUESTION':'NORMAL';
@@ -4457,9 +4499,10 @@ async function examEdit(id,mode){
   const savedDraft=!id?await restoreExamBuilderDraft():null;
   if(savedDraft){x={...x,title:savedDraft.title,description:savedDraft.description,ends_at:savedDraft.endsAt,duration_minutes:savedDraft.duration};questions=savedDraft.questions}
   examDraft=questions.length?questions:[{questionText:'',questionType:'MCQ',options:['','','',''],correctAnswer:'',points:1,timeLimitMinutes:1}];
-  modal('<div class="modalhead"><h2>'+(id?'Edit exam':'Create exam')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="saveExam(event,'+(id||'null')+')"><label>Title<input id="et" value="'+esc(x.title||'')+'" required></label><label>Description<textarea id="ed" rows="3">'+esc(x.description||'')+'</textarea></label><label>Deadline<input id="een" type="datetime-local" value="'+examInputDate(x.ends_at)+'"></label>'+(examMode==='PER_QUESTION'?'':'<label>Time limit (minutes)<input id="dur" type="number" min="1" value="'+esc(x.duration_minutes||'')+'" placeholder="Optional"></label>')+'<div class="head"><h3>Questions</h3><span class="muted">Add them below, or read them from a PDF</span></div>'+examImportPanelHTML()+'<div id="examQuestions"></div><button class="btn primary">Save exam</button></form>');
-  renderExamQuestions();
-  if(!id)bindExamBuilderDraftAutosave();
+  examBuilderId=id?Number(id):null;
+  examBuilderHeader={title:x.title||'',description:x.description||'',endsAt:examInputDate(x.ends_at)||'',duration:x.duration_minutes?String(x.duration_minutes):''};
+  go('exam-builder');
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 async function saveExam(e,id){
   e.preventDefault();collectExamQuestions();
@@ -4487,10 +4530,12 @@ async function saveExam(e,id){
       await clearExamBuilderDraft();
       const key=activeModalDraftKey;
       if(key)modalDrafts.delete(key);
-      const form=$('#modal form');if(form)form.dataset.b4SubmitSucceeded='1';
       examDraft=[];
     }
-    close();await loadData();render();toast('Exam saved ✓')
+    examBuilderId=null;
+    examBuilderHeader={title:'',description:'',endsAt:'',duration:''};
+    S.view='exams';
+    await loadData();render();toast(S.lang==='ar'?'تم حفظ الامتحان ✓':'Exam saved ✓')
   }catch(x){toast(x.message)}
 }
 async function startExam(id,name){
