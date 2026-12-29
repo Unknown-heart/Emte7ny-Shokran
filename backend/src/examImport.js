@@ -25,6 +25,8 @@ Rules:
 - Copy every question exactly as it is written, in the language it is written in. Never translate, shorten or paraphrase.
 - type: "MCQ" when the question has choices, "TRUE_FALSE" when it is a true/false statement, "SHORT" for a one-line written answer, "LONG" for an essay or a long written answer.
 - A fill-in-the-blank ("Complete:") question is "SHORT", and its blank stays exactly where it is in the question text: "The capital of Egypt is ......" is the question, never "The capital of Egypt is".
+- "LONG" means the paper expects a paragraph or more: an essay, an explanation, a description, a discussion, a comparison, "give reasons", "in your own words", or a question worth three marks or more, or one with lines or space left for writing. A question that asks the reader to explain or describe is LONG even if it also has a blank in it.
+- "SHORT" means one word or one line answers it: a name, a date, a number, a definition, a single fact, or a fill-in-the-blank.
 - options: the choices exactly as printed, without their "A)", "1." or "•" markers. Leave it empty for anything that is not MCQ.
 - answer: for MCQ the exact text of the correct choice; for TRUE_FALSE "TRUE" or "FALSE".
 - Work in two steps. First read the whole paper and find its answer key: many papers print one at the end, numbered to match the questions, and sometimes as a letter (A, B, C) for a choice. Then answer each question from that key.
@@ -105,6 +107,9 @@ function pickOption(options, raw) {
   return contained || '';
 }
 
+const ESSAY_VERB = /^(explain|describe|discuss|compare|contrast|analyse|analyze|evaluate|justify|criticise|criticize|illustrate|outline\s+in\s+detail|write\s+(?:a|an)\s+(?:short\s+)?(?:paragraph|essay|note)|give\s+(?:a\s+)?(?:detailed|full)\s+(?:account|explanation)|in\s+your\s+own\s+words)\b/i;
+const ESSAY_VERB_AR = /^(اشرح|اشرحي|وضّح|وضح|ناقش|قارن|علل|حلل|قيّم|قيم|فسر|برر|اذكر\s+السبب|اذكر\s+الأسباب|اكتب\s+(?:فقرة|مقال|موضوع)|بيّن|بين\s+السبب)/;
+
 export function normalizeQuestions(raw) {
   const list = Array.isArray(raw?.questions) ? raw.questions : [];
   const out = [];
@@ -122,13 +127,21 @@ export function normalizeQuestions(raw) {
       .filter(Boolean)
       .filter((value, index, all) => all.findIndex(other => other.toLowerCase() === value.toLowerCase()) === index)
       .slice(0, 8);
-    let type = String(item?.type ?? '').toUpperCase().replace(/[^A-Z_]/g, '');
-    if (!['MCQ', 'TRUE_FALSE', 'SHORT', 'LONG'].includes(type)) type = options.length >= 2 ? 'MCQ' : 'SHORT';
+    const declared = String(item?.type ?? '').toUpperCase().replace(/[^A-Z_]/g, '');
+    const declaredType = ['MCQ', 'TRUE_FALSE', 'SHORT', 'LONG'].includes(declared);
+    let type = declaredType ? declared : (options.length >= 2 ? 'MCQ' : 'SHORT');
     if (type === 'MCQ' && options.length < 2) { type = 'SHORT'; options = []; }
     // "Complete: ......" with no choices is a one-line answer, and the blank stays
-    // in the question text exactly where the paper put it.
+    // in the question text exactly where the paper put it. This only decides the
+    // type when the reader did not give one: a blank inside an essay question must
+    // never turn that essay into a one-line answer.
     const hasBlank = /_{2,}|\.{3,}|…|—{3,}|-{3,}/.test(text);
-    if (hasBlank && options.length < 2 && type !== 'TRUE_FALSE') type = 'SHORT';
+    if (!declaredType && hasBlank && options.length < 2 && type !== 'TRUE_FALSE') type = 'SHORT';
+    // A question that asks for an explanation, or is worth three marks or more, is
+    // a written answer however the reader labelled it.
+    const essayAsked = ESSAY_VERB.test(text.trim()) || ESSAY_VERB_AR.test(text.trim());
+    const asksForDefinition = /(the\s+term|the\s+definition\s+of|what\s+is\s+meant\s+by|\bdefine\b)/i.test(text) || /(عرّف|عرف|ما\s+معنى|ما\s+المقصود)/.test(text);
+    if (type === 'SHORT' && (Number(item?.points) >= 3 || (essayAsked && !asksForDefinition))) type = 'LONG';
     const rawAnswer = String(item?.answer ?? '').replace(/\s+/g, ' ').trim();
     let answer = '';
     if (type === 'MCQ') answer = pickOption(options, rawAnswer);
