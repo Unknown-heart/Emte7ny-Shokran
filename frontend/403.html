@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090b16" id="themeColor">
+  <meta name="color-scheme" content="dark light">
+  <meta name="robots" content="noindex,follow">
+  <title>مفيش صلاحية · 403 · امتحني شكرا</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=2">
+  <link rel="apple-touch-icon" sizes="1024x1024" href="/assets/icon-1024.png?v=2">
+  <style>
+    *{box-sizing:border-box}
+    :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-synthesis:none;text-rendering:optimizeLegibility}
+    html[data-theme="dark"]{--bg:#080a13;--text:#f8f7ff;--muted:#aaa8bd;--card:rgba(24,25,43,.62);--stroke:rgba(255,255,255,.13);--accent:#c084fc;--accent2:#8b5cf6;--shadow:rgba(0,0,0,.38);--orb1:rgba(124,58,237,.35);--orb2:rgba(244,63,94,.14);--stone:#343a56;--stone2:#282d42;--panel:#3b3f5e;--lock:#8b5cf6;--lock2:#6d28d9;--deny:#fb7185;--deny2:#fbbf24;--keycol:#fbbf24;--glow:rgba(251,113,133,.5)}
+    html[data-theme="light"]{--bg:#f3f1fb;--text:#211b32;--muted:#5f5972;--card:rgba(255,255,255,.72);--stroke:rgba(87,65,125,.16);--accent:#7c3aed;--accent2:#6d28d9;--shadow:rgba(75,50,110,.13);--orb1:rgba(167,139,250,.35);--orb2:rgba(244,63,94,.16);--stone:#e6e2f2;--stone2:#d5d0e8;--panel:#ded8f0;--lock:#7c3aed;--lock2:#5b21b6;--deny:#e11d48;--deny2:#d97706;--keycol:#d97706;--glow:rgba(225,29,72,.35)}
+    html,body{min-height:100%;margin:0}
+    body{min-height:100svh;display:grid;place-items:center;padding:clamp(18px,4vw,44px) clamp(14px,4vw,32px);color:var(--text);background:var(--bg);transition:background .35s,color .35s;isolation:isolate}
+    body:before,body:after{content:"";position:fixed;z-index:-1;width:min(70vw,560px);aspect-ratio:1;border-radius:50%;filter:blur(80px);pointer-events:none;opacity:.85}
+    body:before{top:-26%;inset-inline-start:-16%;background:var(--orb1)}
+    body:after{bottom:-30%;inset-inline-end:-20%;background:var(--orb2)}
+    .wrap{width:min(560px,100%)}
+    .top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+    .top img{width:44px;height:44px;border-radius:14px}
+    .top b{font-size:15px;display:block}
+    .top small{color:var(--muted);font-size:11px}
+    .card{border:1px solid var(--stroke);border-radius:28px;background:var(--card);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);box-shadow:0 24px 70px var(--shadow);padding:clamp(20px,5vw,34px) clamp(16px,4vw,30px) clamp(22px,5vw,32px);text-align:center;overflow:hidden}
+    .scene{position:relative;margin:0 auto;max-width:430px}
+    .four{position:relative;z-index:3;font-size:clamp(58px,17vw,86px);line-height:1;font-weight:800;letter-spacing:.02em;background:linear-gradient(120deg,var(--accent2),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .scene svg{display:block;width:100%;height:auto;margin-top:-4px;position:relative;z-index:1}
+    .line{margin:14px 0 0;font-size:clamp(15px,4vw,17px);font-weight:700}
+    .sub{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.85}
+    .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
+    .go{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:14px;padding:13px 20px;font:inherit;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(120deg,var(--accent2),var(--accent));cursor:pointer;text-decoration:none;box-shadow:0 14px 30px color-mix(in srgb,var(--accent2) 40%,transparent);transition:transform .2s}
+    .go:hover{transform:translateY(-2px)}
+    .go.ghost{background:transparent;color:var(--text);border:1px solid var(--stroke);box-shadow:none}
+    .fine{margin:16px 0 0;color:var(--muted);font-size:11px}
+
+    /* ---- the animation: eight seconds, a key that will not go in ----
+       0.0-1.4  the key flies in from the right, turning as it comes
+       1.4-1.7  it reaches the lock: the plate jolts, a ring leaves the keyhole
+       1.7-2.6  the key bounces back off the lock and drops out of frame
+       2.6-4.2  the lock shakes its head, the shackle rattles
+       4.2-5.4  the refusal ring widens and fades, the glow behind the lock pulses
+       5.4-8.0  quiet, the lock settles, then it starts again                  */
+    .key,.plate,.shackle,.body,.ring,.ring2,.glow,.badge,.eye{transform-box:fill-box}
+    .key{transform-origin:50% 50%;animation:key 8s cubic-bezier(.4,.1,.6,.9) infinite}
+    .plate{transform-origin:50% 100%;animation:plate 8s infinite}
+    .body{transform-origin:50% 50%;animation:body 8s infinite}
+    .shackle{transform-origin:50% 100%;animation:shackle 8s infinite}
+    .ring{transform-origin:50% 50%;animation:ring 8s infinite}
+    .ring2{transform-origin:50% 50%;animation:ring2 8s infinite}
+    .glow{transform-origin:50% 50%;animation:glow 8s infinite}
+    .badge{transform-origin:50% 50%;animation:badge 8s infinite}
+    .eye{animation:eye 8s infinite}
+
+    @keyframes key{
+      0%,2%{transform:translate(210px,-58px) rotate(-38deg);opacity:0}
+      6%{opacity:1}
+      15%{transform:translate(0,0) rotate(0deg);opacity:1}
+      17%{transform:translate(-7px,5px) rotate(-7deg);opacity:1}
+      22%{transform:translate(70px,-56px) rotate(-26deg);opacity:1}
+      28%{transform:translate(190px,26px) rotate(-64deg);opacity:0}
+      100%{transform:translate(210px,-58px) rotate(-38deg);opacity:0}
+    }
+    @keyframes plate{
+      0%,14%{transform:none}
+      16%{transform:translate(5px,0) rotate(1.4deg)}
+      18%{transform:translate(-4px,0) rotate(-1deg)}
+      21%{transform:none}
+      100%{transform:none}
+    }
+    @keyframes body{
+      0%,16%{transform:none}
+      18%{transform:translateX(3px)}
+      20%{transform:translateX(-3px)}
+      23%{transform:none}
+      32%,42%{transform:rotate(2.2deg)}
+      37%,47%{transform:rotate(-2.2deg)}
+      52%,100%{transform:none}
+    }
+    @keyframes shackle{
+      0%,16%{transform:none}
+      18%{transform:translateY(-3px)}
+      20%{transform:translateY(1px)}
+      22%{transform:none}
+      33%{transform:translateY(-2px) rotate(-2deg)}
+      38%{transform:translateY(0) rotate(2deg)}
+      44%{transform:none}
+      100%{transform:none}
+    }
+    @keyframes ring{
+      0%,14%{opacity:0;transform:scale(.2)}
+      16%{opacity:.9;transform:scale(.35)}
+      26%{opacity:0;transform:scale(1.5)}
+      100%{opacity:0;transform:scale(.2)}
+    }
+    @keyframes ring2{
+      0%,30%{opacity:0;transform:scale(.4)}
+      42%{opacity:.55;transform:scale(1.15)}
+      58%{opacity:0;transform:scale(1.9)}
+      100%{opacity:0;transform:scale(.4)}
+    }
+    @keyframes glow{
+      0%,30%{opacity:0}
+      44%{opacity:.85}
+      62%{opacity:0}
+      100%{opacity:0}
+    }
+    @keyframes badge{
+      0%,40%{opacity:0;transform:scale(.6) rotate(-12deg)}
+      50%{opacity:1;transform:scale(1) rotate(0deg)}
+      72%{opacity:1;transform:scale(1) rotate(0deg)}
+      84%,100%{opacity:0;transform:scale(.9) rotate(6deg)}
+    }
+    @keyframes eye{
+      0%,46%{opacity:1}
+      50%,96%{opacity:0}
+      100%{opacity:1}
+    }
+    html[lang="ar"] .en,html[lang="en"] .ar{display:none}
+    @media(prefers-reduced-motion:reduce){
+      .key,.plate,.body,.shackle,.ring,.ring2,.glow,.badge,.eye{animation:none!important}
+      .key{opacity:0}
+      .ring,.ring2,.glow{opacity:0}
+      .badge{opacity:1}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <img src="/assets/icon.svg?v=2" alt="امتحني شكرا">
+      <div>
+        <b>امتحني شكرا</b>
+        <small class="ar">منصة امتحانات · Exam platform</small>
+        <small class="en">Exam platform · امتحني شكرا</small>
+      </div>
+    </div>
+
+    <main class="card">
+      <div class="scene">
+        <div class="four">403</div>
+        <svg viewBox="0 0 420 236" role="img" aria-labelledby="sceneTitle">
+          <title id="sceneTitle">403 - no permission</title>
+          <defs>
+            <radialGradient id="dg">
+              <stop offset="0%" stop-color="var(--deny)" stop-opacity=".6"/>
+              <stop offset="60%" stop-color="var(--deny)" stop-opacity=".18"/>
+              <stop offset="100%" stop-color="var(--deny)" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--lock)"/>
+              <stop offset="100%" stop-color="var(--lock2)"/>
+            </linearGradient>
+          </defs>
+
+          <rect x="0" y="202" width="420" height="5" rx="2.5" fill="var(--stone2)"/>
+
+          <!-- the door this page is behind -->
+          <g class="plate">
+            <rect x="146" y="34" width="128" height="168" rx="16" fill="var(--stone)"/>
+            <rect x="158" y="46" width="104" height="144" rx="10" fill="var(--panel)" opacity=".85"/>
+            <circle cx="252" cy="122" r="5" fill="var(--stone2)"/>
+          </g>
+
+          <!-- the refusal glow behind the lock -->
+          <g class="glow"><circle cx="210" cy="140" r="86" fill="url(#dg)"/></g>
+
+          <!-- the padlock, in front of the keyhole -->
+          <g class="body">
+            <g class="shackle">
+              <path d="M192 128v-14a18 18 0 0 1 36 0v14" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round"/>
+            </g>
+            <rect x="180" y="126" width="60" height="52" rx="14" fill="url(#lg)"/>
+            <rect x="188" y="134" width="44" height="36" rx="9" fill="var(--lock2)" opacity=".35"/>
+            <circle cx="210" cy="148" r="7" fill="var(--text)" opacity=".92"/>
+            <path d="M207 151h6l-2 12h-2z" fill="var(--text)" opacity=".92"/>
+          </g>
+
+          <!-- the impact ring at the keyhole -->
+          <g class="ring"><circle cx="210" cy="148" r="46" fill="none" stroke="var(--deny)" stroke-width="4"/></g>
+          <g class="ring2"><circle cx="210" cy="148" r="52" fill="none" stroke="var(--deny2)" stroke-width="3" stroke-dasharray="7 9"/></g>
+
+          <!-- the key that never gets in -->
+          <g class="key">
+            <circle cx="96" cy="104" r="15" fill="none" stroke="var(--keycol)" stroke-width="7"/>
+            <circle cx="96" cy="104" r="4" fill="var(--keycol)"/>
+            <path d="M111 104h46v9h-9v9h-9v-9h-8v8h-9v-8h-11z" fill="var(--keycol)"/>
+          </g>
+
+          <!-- the little "no" badge that shows up when it is refused -->
+          <g class="badge">
+            <circle cx="300" cy="78" r="24" fill="var(--bg)" opacity=".55"/>
+            <circle cx="300" cy="78" r="19" fill="none" stroke="var(--deny)" stroke-width="5"/>
+            <path d="M287 65l26 26" stroke="var(--deny)" stroke-width="5" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+
+      <p class="line ar">مفيش صلاحية</p>
+      <p class="line en">You don't have permission</p>
+      <p class="sub ar">الجزء ده من الموقع للأدمن بس، والحساب اللي إنت داخل بيه مش من حقه يفتحه. لو إنت اللي بتشغّل الموقع، سجّل دخول بحساب الأدمن. ولو اللينك وصلك من حد، اطلب منه هو.</p>
+      <p class="sub en">This part of the site belongs to the admin, and the account you are signed in with is not allowed in. If you run this site, sign in with your admin account. If someone sent you the link, ask them for access.</p>
+      <div class="row">
+        <a class="go ar" href="/">العودة للرئيسية</a>
+        <a class="go en" href="/">Back to the site</a>
+        <a class="go ghost ar" href="/settings">الحساب والإعدادات</a>
+        <a class="go ghost en" href="/settings">Account and settings</a>
+      </div>
+      <p class="fine ar">كود الخطأ 403 · مفيش صلاحية</p>
+      <p class="fine en">Error 403 · Permission denied</p>
+    </main>
+  </div>
+
+  <script>
+    (function(){
+      var root=document.documentElement,meta=document.getElementById('themeColor');
+      var lang=null,theme=null;
+      try{lang=localStorage.getItem('b4Lang');theme=localStorage.getItem('b4Theme')}catch(e){}
+      lang=lang==='ar'?'ar':'en';
+      root.lang=lang;root.dir=lang==='ar'?'rtl':'ltr';
+      if(lang==='en')document.title="No permission · 403 · امتحني شكرا";
+      // The same rule the app uses: what he picked in Settings, or dark, and
+      // "system" means whatever the phone is set to. No switch of its own here.
+      theme=theme==='light'?'light':theme==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):'dark';
+      root.dataset.theme=theme;
+      meta.content=theme==='light'?'#f3f1fb':'#090b16';
+    })();
+  </script>
+</body>
+</html>

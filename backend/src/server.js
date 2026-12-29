@@ -3301,7 +3301,21 @@ app.use(express.static(frontendPath, { extensions: ['html'] }));
 // every probe, look like a live page to a crawler.
 const APP_ROUTES=new Set(['/','/join','/reset-password','/exam','/results','/report-bug','/suggestions','/developers','/admin','/settings','/admin/accounts','/admin/exams','/admin/submissions','/admin/activity','/admin/reports','/admin/suggestions','/admin/developers','/admin/whatsapp','/admin/visitors','/exam-logs']);
 
-app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
+// /admin belongs to an account, not to the public. A page there is answered only
+// for the super admin; everyone else gets the site's own permission page with the
+// status that matches, 401 when nobody is signed in and 403 when the account is
+// signed in but is not the admin. The app behind those addresses is never handed
+// to someone who cannot use it, and the API behind it answers 401/403 on its own.
+async function adminPageStatus(req){
+  if(!req.session||!req.session.userId)return 401;
+  try{
+    const [rows]=await q('SELECT is_super_admin,status FROM users WHERE id=? LIMIT 1',[req.session.userId]);
+    if(!rows[0]||rows[0].status!=='ACTIVE')return 401;
+    return Number(rows[0].is_super_admin)===1?0:403;
+  }catch(e){console.error('Admin page check failed:',e.message);return 403;}
+}
+
+app.get(/^(?!\/api(?:\/|$)).*/, async (req, res) => {
   if(req.path==='/index.html')return res.sendFile(path.join(frontendPath, 'index.html'));
   // A path that names a file (it ends in an extension) and matched nothing above
   // is not a page of this app. Answering it with the home page made every probe,
@@ -3313,6 +3327,13 @@ app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
   // status to match, so a visitor who mistyped a link lands somewhere that looks
   // like the site and offers a way back.
   if(!APP_ROUTES.has(route))return res.status(404).sendFile(path.join(frontendPath,'404.html'));
+  if(route==='/admin'||route.startsWith('/admin/')){
+    const denied=await adminPageStatus(req);
+    if(denied){
+      res.set('Cache-Control','private, no-store');
+      return res.status(denied).sendFile(path.join(frontendPath,'403.html'));
+    }
+  }
   return sendSiteCard(req,res);
 });
 
