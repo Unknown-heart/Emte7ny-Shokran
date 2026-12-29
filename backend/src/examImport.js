@@ -29,7 +29,8 @@ Rules:
 - answer: for MCQ the exact text of the correct choice; for TRUE_FALSE "TRUE" or "FALSE".
 - Work in two steps. First read the whole paper and find its answer key: many papers print one at the end, numbered to match the questions, and sometimes as a letter (A, B, C) for a choice. Then answer each question from that key.
 - If the paper states no answer for an MCQ or a TRUE_FALSE question, work out the correct answer yourself and give it.
-- For SHORT and LONG questions only give the answer the paper states. If it states none, leave it empty. Never make up an essay answer.
+- For SHORT and LONG questions only give the answer the paper states. If it states none, leave it empty. Never make up a written answer, not even for a fill-in-the-blank.
+- from: "paper" when the paper prints the answer, "knowledge" when you worked it out yourself, "none" when there is no answer.
 - points: the marks the paper prints for the question. If it prints none, use 1.
 - Do not invent questions, do not merge two questions into one, do not drop any, and keep the paper's order.
 Return only JSON in this shape:
@@ -47,6 +48,7 @@ const RESPONSE_SCHEMA = {
           type: { type: 'STRING', enum: ['MCQ', 'TRUE_FALSE', 'SHORT', 'LONG'] },
           options: { type: 'ARRAY', items: { type: 'STRING' } },
           answer: { type: 'STRING' },
+          from: { type: 'STRING', enum: ['paper', 'knowledge', 'none'] },
           points: { type: 'NUMBER' }
         },
         required: ['question', 'type']
@@ -135,12 +137,17 @@ export function normalizeQuestions(raw) {
       if (/^(TRUE|T|YES|صح|صحيح|صحیح)$/.test(upper)) answer = 'TRUE';
       else if (/^(FALSE|F|NO|خطأ|خطا|خطأ\\.)$/.test(upper)) answer = 'FALSE';
     } else answer = rawAnswer.slice(0, 500);
+    const answerFrom = String(item?.from || '').toLowerCase();
+    // His rule: the AI may answer a choice or a true/false question itself, but a
+    // written answer is only kept when the paper prints it. Otherwise it stays blank.
+    if ((type === 'SHORT' || type === 'LONG') && answerFrom !== 'paper') answer = '';
     const points = Math.min(100, Math.max(0.5, Number(item?.points) || 1));
     out.push({
       questionText: text,
       questionType: type,
       options: type === 'MCQ' ? options : [],
       correctAnswer: answer,
+      workedOut: !!answer && answerFrom === 'knowledge' && (type === 'MCQ' || type === 'TRUE_FALSE'),
       points
     });
     if (out.length >= 60) break;
@@ -286,7 +293,8 @@ function applyAnswers(questions, parsed) {
       const upper = raw.toUpperCase();
       if (/^(TRUE|T|YES|صح|صحيح)$/.test(upper)) question.correctAnswer = 'TRUE';
       else if (/^(FALSE|F|NO|خطأ|خطا)$/.test(upper)) question.correctAnswer = 'FALSE';
-    } else question.correctAnswer = raw.slice(0, 500);
+    } else if (source === 'paper') question.correctAnswer = raw.slice(0, 500);
+    else return; // a written answer the model made up is not kept
   });
   return workedOut;
 }
@@ -338,14 +346,14 @@ export async function extractExamFromSource({ buffer = null, text: typedText = '
   }
 
   const questions = normalizeQuestions(parsed);
-  let workedOut = 0;
+  let workedOut = questions.filter(question => question.workedOut).length;
   if (questions.some(question => !question.correctAnswer) && trimmed) {
     for (const name of (provider === 'groq' ? GROQ_MODELS : GEMINI_MODELS)) {
       try {
         const filled = provider === 'groq'
           ? await askAnswersGroq({ text: trimmed, questions, model: name })
           : await askAnswersGemini({ text: trimmed, questions, model: name });
-        workedOut = applyAnswers(questions, filled);
+        workedOut += applyAnswers(questions, filled);
         break;
       } catch (error) {
         console.warn('Answer pass failed:', error.message);
