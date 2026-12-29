@@ -36,38 +36,55 @@
     .go.ghost{background:transparent;color:var(--text);border:1px solid var(--stroke);box-shadow:none}
     .fine{margin:16px 0 0;color:var(--muted);font-size:11px}
 
-    /* ---- the animation: eight seconds, a key that will not go in ----
-       0.0-1.4  the key flies in from the right, turning as it comes
-       1.4-1.7  it reaches the lock: the plate jolts, a ring leaves the keyhole
-       1.7-2.6  the key bounces back off the lock and drops out of frame
-       2.6-4.2  the lock shakes its head, the shackle rattles
-       4.2-5.4  the refusal ring widens and fades, the glow behind the lock pulses
-       5.4-8.0  quiet, the lock settles, then it starts again                  */
-    .key,.plate,.shackle,.body,.ring,.ring2,.glow,.badge,.eye{transform-box:fill-box}
-    .key{transform-origin:50% 50%;animation:key 8s cubic-bezier(.4,.1,.6,.9) infinite}
-    .plate{transform-origin:50% 100%;animation:plate 8s infinite}
-    .body{transform-origin:50% 50%;animation:body 8s infinite}
-    .shackle{transform-origin:50% 100%;animation:shackle 8s infinite}
-    .ring{transform-origin:50% 50%;animation:ring 8s infinite}
-    .ring2{transform-origin:50% 50%;animation:ring2 8s infinite}
-    .glow{transform-origin:50% 50%;animation:glow 8s infinite}
-    .badge{transform-origin:50% 50%;animation:badge 8s infinite}
-    .eye{animation:eye 8s infinite}
+    /* ---- the animation: ten seconds, a key that breaks ----
+       0.0-1.6  the key flies in from the right and slides into the keyhole
+       1.6-2.0  it seats: the plate jolts, a ring leaves the keyhole
+       2.0-4.4  it turns, and the lock strains: the shackle lifts and will not let go
+       4.4-5.0  the key gives: a crack flashes at the shaft, the bow snaps off
+       5.0-6.6  the broken bow tumbles down and lands on the floor
+       6.6-9.0  the blade stays stuck in the lock, the refusal badge shows
+       9.0-10.0 reset                                                          */
+    .keyIn,.blade,.bow,.crack,.plate,.shackle,.body,.ring,.ring2,.glow,.badge{transform-box:fill-box}
+    .keyIn{transform-origin:0% 50%;animation:keyIn 10s cubic-bezier(.35,.05,.6,.95) infinite}
+    .bow{transform-origin:0% 50%;animation:bow 10s ease-in infinite}
+    .crack{transform-origin:50% 50%;animation:crack 10s infinite}
+    .plate{transform-origin:50% 100%;animation:plate 10s infinite}
+    .body{transform-origin:50% 50%;animation:body 10s infinite}
+    .shackle{transform-origin:50% 100%;animation:shackle 10s infinite}
+    .ring{transform-origin:50% 50%;animation:ring 10s infinite}
+    .ring2{transform-origin:50% 50%;animation:ring2 10s infinite}
+    .glow{transform-origin:50% 50%;animation:glow 10s infinite}
+    .badge{transform-origin:50% 50%;animation:badge 10s infinite}
 
-    @keyframes key{
-      0%,2%{transform:translate(210px,-58px) rotate(-38deg);opacity:0}
-      6%{opacity:1}
-      15%{transform:translate(0,0) rotate(0deg);opacity:1}
-      17%{transform:translate(-7px,5px) rotate(-7deg);opacity:1}
-      22%{transform:translate(70px,-56px) rotate(-26deg);opacity:1}
-      28%{transform:translate(190px,26px) rotate(-64deg);opacity:0}
-      100%{transform:translate(210px,-58px) rotate(-38deg);opacity:0}
+    @keyframes keyIn{
+      0%{transform:translate(210px,-56px) rotate(-32deg);opacity:0}
+      4%{opacity:1}
+      16%{transform:translate(0,0) rotate(0deg);opacity:1}
+      18%{transform:translate(-3px,2px) rotate(0deg)}
+      22%{transform:translate(0,0) rotate(0deg)}
+      34%{transform:translate(0,0) rotate(-34deg)}
+      42%{transform:translate(0,0) rotate(-42deg)}
+      46%{transform:translate(0,0) rotate(-38deg)}
+      52%,100%{transform:translate(0,0) rotate(-40deg)}
+    }
+    @keyframes bow{
+      0%,45%{transform:none;opacity:1}
+      48%{transform:translate(6px,3px) rotate(5deg);opacity:1}
+      56%{transform:translate(30px,44px) rotate(34deg);opacity:1}
+      64%{transform:translate(48px,86px) rotate(58deg);opacity:1}
+      70%,100%{transform:translate(48px,86px) rotate(58deg);opacity:1}
+    }
+    @keyframes crack{
+      0%,44%{opacity:0;transform:scale(.4)}
+      46%{opacity:1;transform:scale(1)}
+      54%{opacity:.5;transform:scale(1.3)}
+      64%,100%{opacity:0;transform:scale(1.5)}
     }
     @keyframes plate{
-      0%,14%{transform:none}
-      16%{transform:translate(5px,0) rotate(1.4deg)}
-      18%{transform:translate(-4px,0) rotate(-1deg)}
-      21%{transform:none}
+      0%,15%{transform:none}
+      17%{transform:translate(5px,0) rotate(1.4deg)}
+      20%{transform:translate(-4px,0) rotate(-1deg)}
+      23%{transform:none}
       100%{transform:none}
     }
     @keyframes body{
@@ -75,54 +92,50 @@
       18%{transform:translateX(3px)}
       20%{transform:translateX(-3px)}
       23%{transform:none}
-      32%,42%{transform:rotate(2.2deg)}
-      37%,47%{transform:rotate(-2.2deg)}
-      52%,100%{transform:none}
+      34%,40%{transform:rotate(1.8deg)}
+      44%,48%{transform:rotate(-1.8deg)}
+      54%,100%{transform:none}
     }
     @keyframes shackle{
       0%,16%{transform:none}
       18%{transform:translateY(-3px)}
       20%{transform:translateY(1px)}
       22%{transform:none}
-      33%{transform:translateY(-2px) rotate(-2deg)}
-      38%{transform:translateY(0) rotate(2deg)}
-      44%{transform:none}
-      100%{transform:none}
+      34%{transform:translateY(-4px)}
+      42%{transform:translateY(-5px)}
+      46%{transform:translateY(-2px)}
+      50%,100%{transform:none}
     }
     @keyframes ring{
-      0%,14%{opacity:0;transform:scale(.2)}
-      16%{opacity:.9;transform:scale(.35)}
-      26%{opacity:0;transform:scale(1.5)}
+      0%,15%{opacity:0;transform:scale(.2)}
+      17%{opacity:.9;transform:scale(.35)}
+      27%{opacity:0;transform:scale(1.5)}
       100%{opacity:0;transform:scale(.2)}
     }
     @keyframes ring2{
-      0%,30%{opacity:0;transform:scale(.4)}
-      42%{opacity:.55;transform:scale(1.15)}
-      58%{opacity:0;transform:scale(1.9)}
+      0%,44%{opacity:0;transform:scale(.4)}
+      50%{opacity:.55;transform:scale(1.15)}
+      64%{opacity:0;transform:scale(1.9)}
       100%{opacity:0;transform:scale(.4)}
     }
     @keyframes glow{
-      0%,30%{opacity:0}
-      44%{opacity:.85}
-      62%{opacity:0}
+      0%,40%{opacity:0}
+      50%{opacity:.85}
+      68%{opacity:0}
       100%{opacity:0}
     }
     @keyframes badge{
-      0%,40%{opacity:0;transform:scale(.6) rotate(-12deg)}
-      50%{opacity:1;transform:scale(1) rotate(0deg)}
-      72%{opacity:1;transform:scale(1) rotate(0deg)}
-      84%,100%{opacity:0;transform:scale(.9) rotate(6deg)}
-    }
-    @keyframes eye{
-      0%,46%{opacity:1}
-      50%,96%{opacity:0}
-      100%{opacity:1}
+      0%,60%{opacity:0;transform:scale(.6) rotate(-12deg)}
+      68%{opacity:1;transform:scale(1) rotate(0deg)}
+      88%{opacity:1;transform:scale(1) rotate(0deg)}
+      96%,100%{opacity:0;transform:scale(.9) rotate(6deg)}
     }
     html[lang="ar"] .en,html[lang="en"] .ar{display:none}
     @media(prefers-reduced-motion:reduce){
-      .key,.plate,.body,.shackle,.ring,.ring2,.glow,.badge,.eye{animation:none!important}
-      .key{opacity:0}
-      .ring,.ring2,.glow{opacity:0}
+      .keyIn,.bow,.crack,.plate,.body,.shackle,.ring,.ring2,.glow,.badge{animation:none!important}
+      .keyIn{transform:rotate(-40deg)}
+      .bow{transform:translate(48px,86px) rotate(58deg)}
+      .ring,.ring2,.glow,.crack{opacity:0}
       .badge{opacity:1}
     }
   </style>
@@ -167,6 +180,23 @@
           <!-- the refusal glow behind the lock -->
           <g class="glow"><circle cx="210" cy="140" r="86" fill="url(#dg)"/></g>
 
+          <!-- the key, drawn behind the lock so it looks like it goes in.
+               The tip sits at the keyhole: 210,148 -->
+          <g transform="translate(210 148)">
+            <g class="keyIn">
+              <g class="blade">
+                <path d="M0 0h48v9h-10v9h-9v-9h-8v8h-9v-8h-12z" fill="var(--keycol)"/>
+              </g>
+              <g class="bow">
+                <circle cx="62" cy="0" r="15" fill="none" stroke="var(--keycol)" stroke-width="7"/>
+                <circle cx="62" cy="0" r="4" fill="var(--keycol)"/>
+              </g>
+              <g class="crack">
+                <path d="M44 -12l-5 10 7 3-6 11" fill="none" stroke="var(--deny)" stroke-width="2.6" stroke-linecap="round"/>
+              </g>
+            </g>
+          </g>
+
           <!-- the padlock, in front of the keyhole -->
           <g class="body">
             <g class="shackle">
@@ -182,12 +212,6 @@
           <g class="ring"><circle cx="210" cy="148" r="46" fill="none" stroke="var(--deny)" stroke-width="4"/></g>
           <g class="ring2"><circle cx="210" cy="148" r="52" fill="none" stroke="var(--deny2)" stroke-width="3" stroke-dasharray="7 9"/></g>
 
-          <!-- the key that never gets in -->
-          <g class="key">
-            <circle cx="96" cy="104" r="15" fill="none" stroke="var(--keycol)" stroke-width="7"/>
-            <circle cx="96" cy="104" r="4" fill="var(--keycol)"/>
-            <path d="M111 104h46v9h-9v9h-9v-9h-8v8h-9v-8h-11z" fill="var(--keycol)"/>
-          </g>
 
           <!-- the little "no" badge that shows up when it is refused -->
           <g class="badge">
