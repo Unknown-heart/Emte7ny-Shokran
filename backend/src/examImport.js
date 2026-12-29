@@ -5,8 +5,18 @@
 // the question comes back without an answer for the teacher to fill in.
 import { extractText, getDocumentProxy } from 'unpdf';
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-const GROQ_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+// Model names move: a model that answered last month can be closed to new keys.
+// The list is tried in order, so one closed name does not break the feature.
+const GEMINI_MODELS = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite,gemini-2.5-flash')
+  .split(',')
+  .map(name => name.trim())
+  .filter(Boolean);
+const GROQ_MODELS = (process.env.GROQ_MODEL || 'openai/gpt-oss-120b,openai/gpt-oss-20b')
+  .split(',')
+  .map(name => name.trim())
+  .filter(Boolean);
+const GEMINI_MODEL = GEMINI_MODELS[0];
+const GROQ_MODEL = GROQ_MODELS[0];
 const MAX_TEXT_CHARS = 60000;
 const SCANNED_IF_SHORTER_THAN = 120;
 
@@ -125,14 +135,14 @@ export function normalizeQuestions(raw) {
   return out;
 }
 
-async function callGemini({ text, fileBuffer, mimeType }) {
+async function callGemini({ text, fileBuffer, mimeType, model = GEMINI_MODEL }) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY is not set');
   const parts = [];
   if (text) parts.push({ text: RULES + '\n\nExam paper:\n' + text });
   else parts.push({ text: RULES + '\n\nThe exam paper is attached as a PDF. Read every page of it.' });
   if (fileBuffer) parts.push({ inline_data: { mime_type: mimeType || 'application/pdf', data: fileBuffer.toString('base64') } });
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
@@ -148,7 +158,7 @@ async function callGemini({ text, fileBuffer, mimeType }) {
   return JSON.parse(answer);
 }
 
-async function callGroq(text) {
+async function callGroq(text, model = GROQ_MODEL) {
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new Error('GROQ_API_KEY is not set');
   if (!text) throw new Error('there is no text to send to Groq');
@@ -156,7 +166,7 @@ async function callGroq(text) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     body: JSON.stringify({
-      model: GROQ_MODEL,
+      model,
       temperature: 0.2,
       response_format: { type: 'json_object' },
       messages: [
@@ -181,26 +191,37 @@ export async function extractExamFromPdf(buffer) {
 
   let parsed = null;
   let provider = '';
-  try {
-    // A scan has no text to send, so Gemini gets the PDF itself and reads the pages.
-    parsed = await callGemini(scanned ? { text: '', fileBuffer: buffer } : { text: trimmed });
-    provider = 'gemini';
-  } catch (error) {
-    attempts.push(error.message);
+  let model = '';
+  for (const name of GEMINI_MODELS) {
     try {
-      parsed = await callGroq(trimmed);
-      provider = 'groq';
-    } catch (second) {
-      attempts.push(second.message);
+      // A scan has no text to send, so Gemini gets the PDF itself and reads the pages.
+      parsed = await callGemini(scanned ? { text: '', fileBuffer: buffer, model: name } : { text: trimmed, model: name });
+      provider = 'gemini';
+      model = name;
+      break;
+    } catch (error) {
+      attempts.push(error.message);
+    }
+  }
+  if (!parsed) {
+    for (const name of GROQ_MODELS) {
+      try {
+        parsed = await callGroq(trimmed, name);
+        provider = 'groq';
+        model = name;
+        break;
+      } catch (second) {
+        attempts.push(second.message);
+      }
     }
   }
 
   if (!parsed) {
-    const reason = attempts.join(' | ');
+    console.error('PDF import: every reader failed —', attempts.join(' | '));
     const error = new Error(
       scanned
-        ? 'The AI could not read this PDF. It looks like a scan (no text inside), and the backup reader needs a text PDF. Try a PDF exported from Word or Google Docs, or take a clearer scan and try again.'
-        : 'The AI could not read this PDF right now. ' + reason
+        ? 'The AI could not read this PDF. It looks like a scan with no text inside, and the backup reader needs a text PDF. Try a PDF exported from Word or Google Docs, or take a clearer scan and try again.'
+        : 'The AI could not read this PDF right now. Try again in a minute.'
     );
     error.statusCode = 502;
     error.attempts = attempts;
@@ -217,6 +238,7 @@ export async function extractExamFromPdf(buffer) {
   return {
     questions,
     provider,
+    model,
     pages,
     chars: text.length,
     scanned,

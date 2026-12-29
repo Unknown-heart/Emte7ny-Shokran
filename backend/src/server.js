@@ -3035,7 +3035,7 @@ app.post('/api/admin/exam-import',requireCreator,examImportUpload.single('file')
     const [recent]=await q("SELECT COUNT(*) n FROM activity_logs WHERE actor_user_id=? AND action='EXAM_IMPORT' AND created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)",[req.session.userId]);
     if(Number(recent[0]?.n||0)>=EXAM_IMPORT_DAILY_LIMIT)return res.status(429).json({error:'You have used all '+EXAM_IMPORT_DAILY_LIMIT+' PDF imports for today. Try again tomorrow.'});
     const result=await extractExamFromPdf(req.file.buffer);
-    await audit(req,'EXAM_IMPORT','exam',null,{provider:result.provider,questions:result.questions.length,pages:result.pages,scanned:result.scanned,missingAnswers:result.missingAnswers,file:String(req.file.originalname||'').slice(0,120)});
+    await audit(req,'EXAM_IMPORT','exam',null,{provider:result.provider,model:result.model,questions:result.questions.length,pages:result.pages,scanned:result.scanned,missingAnswers:result.missingAnswers,file:String(req.file.originalname||'').slice(0,120)});
     res.json({questions:result.questions,provider:result.provider,pages:result.pages,scanned:result.scanned,missingAnswers:result.missingAnswers,remainingToday:EXAM_IMPORT_DAILY_LIMIT-Number(recent[0]?.n||0)-1});
   }catch(e){
     console.error('PDF import failed:',e.message);
