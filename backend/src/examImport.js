@@ -149,8 +149,6 @@ export function normalizeQuestions(raw) {
       .replace(/\s*Answer\s*:\s*_*\s*$/i, '')
       .replace(/\s*\(\s*true\s*\/\s*false\s*\)\s*correction\s*:?\s*_*\s*$/i, '')
       .replace(/\s*\(\s*صح\s*\/\s*خطأ\s*\)\s*_*\s*$/i, '')
-      .replace(/[\s_]*_{8,}\s*$/, '')
-      .replace(/[\s_]*\.{8,}\s*$/, '')
       .trim()
       .slice(0, 2000);
     if (!text) continue;
@@ -167,6 +165,11 @@ export function normalizeQuestions(raw) {
     // in the question text exactly where the paper put it. This only decides the
     // type when the reader did not give one: a blank inside an essay question must
     // never turn that essay into a one-line answer.
+    // The long ruled line a paper prints for writing on is answer space, not part of
+    // the question. A choice question keeps its dots: there they are the gap itself.
+    if (type !== 'MCQ') {
+      text = text.replace(/[\s_]*_{8,}\s*$/, '').replace(/[\s_]*\.{8,}\s*$/, '').trim();
+    }
     const hasBlank = /_{2,}|\.{3,}|…|—{3,}|-{3,}|\.{3,}/.test(text);
     if (!declaredType && hasBlank && options.length < 2 && type !== 'TRUE_FALSE') type = 'SHORT';
     // A question that asks for an explanation, or is worth three marks or more, is
