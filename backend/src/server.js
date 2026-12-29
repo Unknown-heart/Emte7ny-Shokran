@@ -442,6 +442,11 @@ async function ensurePermissionSchema() {
     if(!exists.length)await q('ALTER TABLE developers ADD COLUMN '+column+' '+definition);
   }
   await q("CREATE TABLE IF NOT EXISTS b4_visitors (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,session_key CHAR(64) NOT NULL UNIQUE,user_id BIGINT UNSIGNED NULL,ip_address VARCHAR(64) NULL,user_agent TEXT NULL,browser VARCHAR(120) NULL,operating_system VARCHAR(120) NULL,device_type VARCHAR(80) NULL,device_info VARCHAR(255) NULL,screen_resolution VARCHAR(40) NULL,language VARCHAR(80) NULL,timezone VARCHAR(100) NULL,referrer TEXT NULL,cookies_enabled TINYINT(1) NOT NULL DEFAULT 0,platform VARCHAR(120) NULL,hardware_concurrency SMALLINT UNSIGNED NULL,device_memory DECIMAL(5,2) NULL,touch_points SMALLINT UNSIGNED NULL,first_seen DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,last_seen DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_visitors_last_seen(last_seen),INDEX idx_visitors_user(user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  for(const [column,definition] of [['device_model','VARCHAR(120) NULL'],['platform_version','VARCHAR(40) NULL'],['architecture','VARCHAR(40) NULL']]){
+    const [exists]=await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='b4_visitors' AND COLUMN_NAME=? LIMIT 1",[column]);
+    if(!exists.length)await q('ALTER TABLE b4_visitors ADD COLUMN '+column+' '+definition);
+  }
+  await relabelVisitorRows();
   await q("CREATE TABLE IF NOT EXISTS profile_images(entity_type VARCHAR(20) NOT NULL,entity_id BIGINT UNSIGNED NOT NULL,mime_type VARCHAR(120) NOT NULL,data MEDIUMBLOB NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(entity_type,entity_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await q("CREATE TABLE IF NOT EXISTS push_subscriptions(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,endpoint TEXT NOT NULL,endpoint_hash CHAR(64) NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,expiration_time BIGINT NULL,device_name VARCHAR(180) NULL,browser_name VARCHAR(80) NULL,os_name VARCHAR(80) NULL,device_type VARCHAR(40) NULL,platform VARCHAR(120) NULL,language VARCHAR(40) NULL,timezone VARCHAR(100) NULL,screen_resolution VARCHAR(40) NULL,user_agent VARCHAR(500) NULL,permission_status VARCHAR(20) NOT NULL DEFAULT 'granted',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,INDEX idx_push_user(user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   const pushMetaColumns=[['device_name','VARCHAR(180) NULL'],['browser_name','VARCHAR(80) NULL'],['os_name','VARCHAR(80) NULL'],['device_type','VARCHAR(40) NULL'],['platform','VARCHAR(120) NULL'],['language','VARCHAR(40) NULL'],['timezone','VARCHAR(100) NULL'],['screen_resolution','VARCHAR(40) NULL'],['user_agent','VARCHAR(500) NULL'],['permission_status',"VARCHAR(20) NOT NULL DEFAULT 'granted'"]];
@@ -2795,6 +2800,38 @@ app.post('/api/admin/accounts/:id/reset-password',requireSuperAdmin,async(req,re
 // ---- Admin center (ADMIN / super admin only) ----
 // One row per browser session, updated on each visit: who came, from where, on
 // what. The panel in the Admin center reads it back.
+// The user agent is not a reliable version number any more: Chrome 110 froze every
+// Android phone at "Android 10" on model "K", Windows 11 reports the same
+// "Windows NT 10.0" as Windows 10, and Safari freezes macOS at 10.15.7. Rows
+// recorded before the panel stopped trusting that text are relabelled once from
+// the device details already stored on them, so an old row does not keep saying a
+// version the browser never had.
+async function relabelVisitorRows(){
+  try{
+    const [rows]=await q("SELECT id,operating_system,device_info,device_model,platform_version,architecture FROM b4_visitors WHERE operating_system IS NOT NULL AND (operating_system LIKE 'Android%' OR operating_system LIKE 'Windows%' OR operating_system LIKE 'Linux%' OR operating_system LIKE 'Mac OS X%')");
+    let changed=0;
+    for(const r of rows){
+      const os=String(r.operating_system||'');
+      let model=r.device_model||null,version=r.platform_version||null,arch=r.architecture||null;
+      const parts=String(r.device_info||'').split('·').map(x=>x.trim()).filter(Boolean);
+      if(!version)version=parts.find(x=>/^\d+(\.\d+)*$/.test(x))||null;
+      if(!model)model=parts.find(x=>!/^\d+(\.\d+)*$/.test(x)&&!/^(arm|arm64|x86|x86_64|Desktop|Mobile|Tablet)$/i.test(x))||null;
+      if(!arch)arch=parts.find(x=>/^(arm|arm64|x86|x86_64)$/i.test(x))||null;
+      const major=Number(String(version||'').split('.')[0])||0;
+      let next=os;
+      if(/^Android/i.test(os))next=major?'Android '+major:'Android';
+      else if(/^Windows NT/i.test(os))next=major>=13?'Windows 11':(major===10?'Windows 10':'Windows');
+      else if(/^Linux/i.test(os))next='Linux';
+      else if(/^Mac OS X/i.test(os))next='macOS';
+      if(next!==os||model!==r.device_model||version!==r.platform_version||arch!==r.architecture){
+        await q('UPDATE b4_visitors SET operating_system=?,device_model=?,platform_version=?,architecture=? WHERE id=?',[next,model,version,arch,r.id]);
+        changed++;
+      }
+    }
+    if(changed)console.log('Visitor rows relabelled from stored device details:',changed);
+  }catch(e){console.error('Visitor relabel failed:',e.message);}
+}
+
 app.post('/api/visitors/track',async(req,res)=>{
   try{
     req.session.visitorSession=true;
@@ -2804,21 +2841,25 @@ app.post('/api/visitors/track',async(req,res)=>{
     const ua=clip(req.get('user-agent'),2000);
     const browser=clip(body.browser,120),os=clip(body.operatingSystem,120);
     const deviceType=clip(body.deviceType,80),deviceInfo=clip(body.deviceInfo,255);
+    const deviceModel=clip(body.deviceModel,120),platformVersion=clip(body.platformVersion,40),architecture=clip(body.architecture,40);
     const screen=clip(body.screenResolution,40),language=clip(body.language,80),timezone=clip(body.timezone,100);
     const referrer=clip(body.referrer,1000),platform=clip(body.platform,120);
     const cores=Number(body.hardwareConcurrency),memory=Number(body.deviceMemory),touch=Number(body.touchPoints);
     const ip=clip(req.ip||req.socket?.remoteAddress,64);
-    await q(`INSERT INTO b4_visitors(session_key,user_id,ip_address,user_agent,browser,operating_system,device_type,device_info,screen_resolution,language,timezone,referrer,cookies_enabled,platform,hardware_concurrency,device_memory,touch_points,first_seen,last_seen)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())
-      ON DUPLICATE KEY UPDATE user_id=COALESCE(VALUES(user_id),user_id),ip_address=VALUES(ip_address),user_agent=VALUES(user_agent),browser=VALUES(browser),operating_system=VALUES(operating_system),device_type=VALUES(device_type),device_info=VALUES(device_info),screen_resolution=VALUES(screen_resolution),language=VALUES(language),timezone=VALUES(timezone),referrer=VALUES(referrer),cookies_enabled=VALUES(cookies_enabled),platform=VALUES(platform),hardware_concurrency=VALUES(hardware_concurrency),device_memory=VALUES(device_memory),touch_points=VALUES(touch_points),last_seen=NOW()`,
-      [sessionKey,req.session.userId||null,ip,ua,browser,os,deviceType,deviceInfo,screen,language,timezone,referrer,body.cookiesEnabled?1:0,platform,Number.isFinite(cores)&&cores>0?Math.min(cores,1024):null,Number.isFinite(memory)&&memory>0?Math.min(memory,1024):null,Number.isFinite(touch)&&touch>=0?Math.min(touch,1024):null]);
+    // A session keeps the browser and device it was first seen with. Only the
+    // address, the account and the last-seen time move on a repeat visit, so one
+    // row cannot read as an iPhone at one hour and Windows at the next.
+    await q(`INSERT INTO b4_visitors(session_key,user_id,ip_address,user_agent,browser,operating_system,device_type,device_info,device_model,platform_version,architecture,screen_resolution,language,timezone,referrer,cookies_enabled,platform,hardware_concurrency,device_memory,touch_points,first_seen,last_seen)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())
+      ON DUPLICATE KEY UPDATE user_id=COALESCE(VALUES(user_id),user_id),ip_address=VALUES(ip_address),last_seen=NOW()`,
+      [sessionKey,req.session.userId||null,ip,ua,browser,os,deviceType,deviceInfo,deviceModel,platformVersion,architecture,screen,language,timezone,referrer,body.cookiesEnabled?1:0,platform,Number.isFinite(cores)&&cores>0?Math.min(cores,1024):null,Number.isFinite(memory)&&memory>0?Math.min(memory,1024):null,Number.isFinite(touch)&&touch>=0?Math.min(touch,1024):null]);
     res.json({ok:true});
   }catch(e){console.error('Visitor tracking failed:',e.message);res.status(500).json({error:'Could not record visit'});}
 });
 
 app.get('/api/admin/visitors',requireSuperAdmin,async(req,res)=>{
   try{
-    const [visitors]=await q(`SELECT v.id,v.ip_address,v.user_agent,v.browser,v.operating_system,v.device_type,v.device_info,v.screen_resolution,v.language,v.timezone,v.referrer,v.cookies_enabled,v.platform,v.hardware_concurrency,v.device_memory,v.touch_points,v.first_seen,v.last_seen,u.display_name account_name,u.google_email
+    const [visitors]=await q(`SELECT v.id,v.ip_address,v.user_agent,v.browser,v.operating_system,v.device_type,v.device_info,v.device_model,v.platform_version,v.architecture,v.screen_resolution,v.language,v.timezone,v.referrer,v.cookies_enabled,v.platform,v.hardware_concurrency,v.device_memory,v.touch_points,v.first_seen,v.last_seen,u.display_name account_name,u.phone account_phone,u.google_email
       FROM b4_visitors v LEFT JOIN users u ON u.id=v.user_id
       ORDER BY v.last_seen DESC LIMIT 1000`);
     const [summary]=await q(`SELECT COUNT(*) sessions,

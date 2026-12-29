@@ -3746,17 +3746,40 @@ async function trackVisitor(){
     const ua=String(navigator.userAgent||'');
     const pick=(re)=>{const m=ua.match(re);return m?m[1]+' '+(m[2]||''):''};
     const browser=(pick(/(EdgA?|EdgiOS)\/([\d.]+)/)||pick(/(OPR)\/([\d.]+)/)||pick(/(Chrome)\/([\d.]+)/)||pick(/(Firefox)\/([\d.]+)/)||pick(/(Version)\/([\d.]+).*Safari/)||pick(/(Safari)\/([\d.]+)/)||'Unknown').replace(/^Version /,'Safari ');
-    const operatingSystem=(pick(/(Android)[ \/]?([\d.]*)/i)||pick(/(iPhone OS|iOS) ([\d_]+)/i)||pick(/(Windows NT) ([\d.]+)/i)||pick(/(Mac OS X) ([\d_]+)/i)||pick(/(CrOS) ([\d.]+)/i)||navigator.platform||'Unknown').replace(/_/g,'.');
+    // The user agent no longer carries a real Android or Windows version: since
+    // Chrome 110 every Android phone reports "Android 10" on model "K", Windows 11
+    // reports the same "Windows NT 10.0" as Windows 10, and Safari freezes macOS at
+    // 10.15.7. The browser's own client hints still have the truth, so the version
+    // is read from there and never invented from the user agent text.
+    const uaData=navigator.userAgentData||null;
+    let hints={};
+    try{if(uaData&&uaData.getHighEntropyValues)hints=await uaData.getHighEntropyValues(['model','platformVersion','architecture']);}catch(e){}
+    const hintPlatform=String((uaData&&uaData.platform)||'').toLowerCase();
+    const platformVersion=String(hints.platformVersion||'');
+    const hintMajor=Number(platformVersion.split('.')[0])||0;
+    const deviceModel=String(hints.model||'');
+    const architecture=String(hints.architecture||'');
+    const isAndroid=/android/i.test(ua)||hintPlatform==='android';
+    const isWindows=/windows nt/i.test(ua)||hintPlatform==='windows';
+    const isAppleMobile=/iphone|ipod|ipad/i.test(ua);
+    const isMac=/mac os x/i.test(ua)&&!isAppleMobile;
+    let operatingSystem;
+    if(isAndroid)operatingSystem=hintMajor?'Android '+hintMajor:'Android';
+    else if(isWindows)operatingSystem=hintMajor>=13?'Windows 11':(hintMajor===10?'Windows 10':'Windows');
+    else if(isAppleMobile)operatingSystem=(pick(/(iPhone OS|iOS) ([\d_]+)/i)||'iOS').replace(/_/g,'.');
+    else if(/cros/i.test(ua))operatingSystem='ChromeOS';
+    else if(isMac)operatingSystem='macOS';
+    else if(/linux/i.test(ua)||hintPlatform==='linux')operatingSystem='Linux';
+    else operatingSystem='Unknown';
     const deviceType=/tablet|ipad/i.test(ua)?'Tablet':/mobile|iphone|ipod|android/i.test(ua)?'Mobile':'Desktop';
-    let deviceInfo=deviceType;
-    try{const data=navigator.userAgentData;if(data){deviceInfo=[data.platform,data.mobile?'Mobile':'Desktop'].filter(Boolean).join(' · ');if(data.getHighEntropyValues){const high=await data.getHighEntropyValues(['model','platformVersion','architecture']);deviceInfo=[high.model,high.platformVersion,high.architecture].filter(Boolean).join(' · ')||deviceInfo;}}}catch(e){}
-    const payload={browser,operatingSystem,deviceType,deviceInfo,
+    const deviceInfo=[deviceModel,platformVersion,architecture].filter(Boolean).join(' · ')||deviceType;
+    const payload={browser,operatingSystem,deviceType,deviceInfo,deviceModel,platformVersion,architecture,
       screenResolution:window.screen?window.screen.width+' × '+window.screen.height+' ('+(window.devicePixelRatio||1)+'x)':'',
       language:(navigator.languages&&navigator.languages.join(', '))||navigator.language||'',
       timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone)||'',
       referrer:document.referrer||'',
       cookiesEnabled:!!navigator.cookieEnabled,
-      platform:(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'',
+      platform:(uaData&&uaData.platform)||navigator.platform||'',
       hardwareConcurrency:navigator.hardwareConcurrency||0,
       deviceMemory:navigator.deviceMemory||0,
       touchPoints:navigator.maxTouchPoints||0};
@@ -3782,11 +3805,14 @@ async function loadVisitors(){
         return '<article class="card visitor-card"><div class="visitor-head"><div><span class="eyebrow">'+L('زائر','VISITOR')+' #'+esc(v.id)+'</span><h3>'+esc(name)+'</h3><p class="muted">'+esc(v.device_type||L('جهاز غير معروف','Unknown device'))+' · '+esc(v.browser||L('متصفح غير معروف','Unknown browser'))+'</p></div><span class="badge">'+esc(when(v.last_seen))+'</span></div><div class="visitor-fields">'+
           field(L('عنوان IP','IP address'),v.ip_address)+
           field(L('الحساب','Account'),name)+
+          field(L('رقم الموبايل','Phone number'),v.account_phone||L('مفيش، زائر من غير حساب','None, this visitor has no account'))+
           field(L('إيميل جوجل','Google email'),v.google_email)+
           field(L('المتصفح','Browser'),v.browser)+
           field(L('نظام التشغيل','Operating system'),v.operating_system)+
           field(L('نوع الجهاز','Device type'),v.device_type)+
-          field(L('بيانات الجهاز','Device information'),v.device_info)+
+          field(L('موديل الجهاز','Device model'),v.device_model)+
+          field(L('إصدار النظام من المتصفح','Platform version'),v.platform_version)+
+          field(L('معمارية المعالج','Architecture'),v.architecture)+
           field(L('دقة الشاشة','Screen resolution'),v.screen_resolution)+
           field(L('اللغة','Language'),v.language)+
           field(L('المنطقة الزمنية','Timezone'),v.timezone)+
@@ -3798,6 +3824,7 @@ async function loadVisitors(){
           field(L('نقاط اللمس','Touch points'),v.touch_points)+
           field(L('أول زيارة','First visit'),when(v.first_seen))+
           field(L('آخر زيارة','Last seen'),when(v.last_seen))+
+          '<div class="visitor-field"><small>'+esc(L('نص المتصفح الخام','Raw user agent'))+'</small><b style="font-weight:600;word-break:break-word;line-height:1.5">'+esc(v.user_agent||'—')+'</b></div>'+
         '</div></article>';
       }).join('')||'<div class="card empty">'+L('لسه مفيش زيارات متسجلة.','No visitor sessions recorded yet.')+'</div>')+'</div>';
   }catch(err){root.innerHTML='<div class="card notice">'+esc(err.message||'Could not load visitors')+'</div>'}
