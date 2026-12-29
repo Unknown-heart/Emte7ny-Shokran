@@ -7,7 +7,7 @@ import bcrypt from 'bcryptjs';
 import { sendVerificationCode, providerName, isConfigured, echoCodes, whatsappStatus, startWhatsApp, configureWhatsApp, whatsappQrImage, onCodeNotRequested } from './whatsapp/provider.js';
 import * as whatsappBaileys from './whatsapp/baileys.js';
 import { sendMail, mailConfigured, codeEmail, verifyAccountEmail } from './mail.js';
-import { extractExamFromPdf } from './examImport.js';
+import { extractExamFromSource } from './examImport.js';
 import { ensureSchema } from './schema.js';
 import crypto from 'crypto';
 import mysql from 'mysql2/promise';
@@ -3028,15 +3028,19 @@ app.use((err,req,res,next)=>{
 const examImportUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:15*1024*1024,files:1}});
 const EXAM_IMPORT_DAILY_LIMIT=10;
 app.post('/api/admin/exam-import',requireCreator,examImportUpload.single('file'),async(req,res)=>{
-  if(!req.file)return res.status(400).json({error:'Choose a PDF first'});
-  const isPdf=req.file.mimetype==='application/pdf'||/\.pdf$/i.test(req.file.originalname||'');
-  if(!isPdf)return res.status(400).json({error:'That is not a PDF. Export the paper as a PDF and try again.'});
+  const typedText=String(req.body?.text||'').trim();
+  if(!req.file&&!typedText)return res.status(400).json({error:'Choose a PDF or write the exam out first'});
+  if(typedText&&typedText.length<40)return res.status(400).json({error:'That is too short to be an exam. Paste the questions, or choose a PDF.'});
+  if(req.file){
+    const isPdf=req.file.mimetype==='application/pdf'||/\.pdf$/i.test(req.file.originalname||'');
+    if(!isPdf)return res.status(400).json({error:'That is not a PDF. Export the paper as a PDF and try again.'});
+  }
   try{
     const [recent]=await q("SELECT COUNT(*) n FROM activity_logs WHERE actor_user_id=? AND action='EXAM_IMPORT' AND created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)",[req.session.userId]);
     if(Number(recent[0]?.n||0)>=EXAM_IMPORT_DAILY_LIMIT)return res.status(429).json({error:'You have used all '+EXAM_IMPORT_DAILY_LIMIT+' PDF imports for today. Try again tomorrow.'});
-    const result=await extractExamFromPdf(req.file.buffer);
-    await audit(req,'EXAM_IMPORT','exam',null,{provider:result.provider,model:result.model,questions:result.questions.length,pages:result.pages,scanned:result.scanned,missingAnswers:result.missingAnswers,file:String(req.file.originalname||'').slice(0,120)});
-    res.json({questions:result.questions,provider:result.provider,pages:result.pages,scanned:result.scanned,missingAnswers:result.missingAnswers,remainingToday:EXAM_IMPORT_DAILY_LIMIT-Number(recent[0]?.n||0)-1});
+    const result=await extractExamFromSource({buffer:req.file?req.file.buffer:null,text:typedText});
+    await audit(req,'EXAM_IMPORT','exam',null,{provider:result.provider,model:result.model,questions:result.questions.length,pages:result.pages,scanned:result.scanned,missingAnswers:result.missingAnswers,workedOut:result.workedOutAnswers,source:req.file?'pdf':'text',file:String(req.file?.originalname||'').slice(0,120)});
+    res.json({questions:result.questions,provider:result.provider,pages:result.pages,scanned:result.scanned,missingAnswers:result.missingAnswers,workedOutAnswers:result.workedOutAnswers,remainingToday:EXAM_IMPORT_DAILY_LIMIT-Number(recent[0]?.n||0)-1});
   }catch(e){
     console.error('PDF import failed:',e.message);
     const status=Number(e.statusCode)||502;

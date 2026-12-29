@@ -24,9 +24,12 @@ const RULES = `You read exam papers and turn them into structured questions.
 Rules:
 - Copy every question exactly as it is written, in the language it is written in. Never translate, shorten or paraphrase.
 - type: "MCQ" when the question has choices, "TRUE_FALSE" when it is a true/false statement, "SHORT" for a one-line written answer, "LONG" for an essay or a long written answer.
+- A fill-in-the-blank ("Complete:") question is "SHORT", and its blank stays exactly where it is in the question text: "The capital of Egypt is ......" is the question, never "The capital of Egypt is".
 - options: the choices exactly as printed, without their "A)", "1." or "•" markers. Leave it empty for anything that is not MCQ.
-- answer: for MCQ the exact text of the correct choice; for TRUE_FALSE "TRUE" or "FALSE"; for SHORT or LONG the answer the paper gives, if it gives one.
-- Work in two steps. First read the whole paper and find its answer key: many papers print one at the end, numbered to match the questions, and sometimes as a letter (A, B, C) for a choice. Then answer each question from that key. Only leave answer empty when the paper really does not state the answer anywhere. Never guess.
+- answer: for MCQ the exact text of the correct choice; for TRUE_FALSE "TRUE" or "FALSE".
+- Work in two steps. First read the whole paper and find its answer key: many papers print one at the end, numbered to match the questions, and sometimes as a letter (A, B, C) for a choice. Then answer each question from that key.
+- If the paper states no answer for an MCQ or a TRUE_FALSE question, work out the correct answer yourself and give it.
+- For SHORT and LONG questions only give the answer the paper states. If it states none, leave it empty. Never make up an essay answer.
 - points: the marks the paper prints for the question. If it prints none, use 1.
 - Do not invent questions, do not merge two questions into one, do not drop any, and keep the paper's order.
 Return only JSON in this shape:
@@ -120,6 +123,10 @@ export function normalizeQuestions(raw) {
     let type = String(item?.type ?? '').toUpperCase().replace(/[^A-Z_]/g, '');
     if (!['MCQ', 'TRUE_FALSE', 'SHORT', 'LONG'].includes(type)) type = options.length >= 2 ? 'MCQ' : 'SHORT';
     if (type === 'MCQ' && options.length < 2) { type = 'SHORT'; options = []; }
+    // "Complete: ......" with no choices is a one-line answer, and the blank stays
+    // in the question text exactly where the paper put it.
+    const hasBlank = /_{2,}|\.{3,}|…|—{3,}|-{3,}/.test(text);
+    if (hasBlank && options.length < 2 && type !== 'TRUE_FALSE') type = 'SHORT';
     const rawAnswer = String(item?.answer ?? '').replace(/\s+/g, ' ').trim();
     let answer = '';
     if (type === 'MCQ') answer = pickOption(options, rawAnswer);
@@ -195,7 +202,16 @@ async function callGroq(text, model = GROQ_MODEL) {
 // answer per question, or "" when the paper does not state it.
 const ANSWER_SCHEMA = {
   type: 'OBJECT',
-  properties: { answers: { type: 'ARRAY', items: { type: 'STRING' } } },
+  properties: {
+    answers: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: { answer: { type: 'STRING' }, from: { type: 'STRING', enum: ['paper', 'knowledge', 'none'] } },
+        required: ['answer']
+      }
+    }
+  },
   required: ['answers']
 };
 
@@ -206,12 +222,12 @@ function answerPrompt(text, questions) {
   }).join('\n');
   return `Below is the text of an exam paper, then a numbered list of its questions.
 The paper may print an answer key, sometimes at the end and sometimes as a letter (A, B, C) for a choice.
-For each question give the answer the paper states:
-- a choice question: the exact text of the right choice, not the letter
-- a true/false question: TRUE or FALSE
-- anything else: the answer as the paper writes it
-If the paper does not state the answer, give an empty string. Never guess.
-Return only JSON: {"answers":["...","..."]} with exactly one entry per question, in the same order.
+For each question:
+- If the paper states the answer (an answer key, a worked answer, a marked choice), give it and set "from":"paper".
+- If the paper states nothing and the question is a choice or a true/false question, work out the correct answer yourself and set "from":"knowledge".
+- If the paper states nothing and the question needs a written answer, give "" and set "from":"none". Never make up a written answer.
+A choice question's answer must be the exact text of the right choice, not the letter. A true/false answer is TRUE or FALSE.
+Return only JSON: {"answers":[{"answer":"...","from":"paper|knowledge|none"}]} with exactly one entry per question, in the same order.
 
 Exam paper:
 ${text}
@@ -257,10 +273,14 @@ async function askAnswersGroq({ text, questions, model }) {
 
 function applyAnswers(questions, parsed) {
   const list = Array.isArray(parsed?.answers) ? parsed.answers : [];
+  let workedOut = 0;
   questions.forEach((question, index) => {
     if (question.correctAnswer) return;
-    const raw = String(list[index] ?? '').replace(/\s+/g, ' ').trim();
+    const entry = list[index];
+    const source = typeof entry === 'object' && entry ? String(entry.from || '') : '';
+    const raw = String(typeof entry === 'object' && entry ? entry.answer ?? '' : entry ?? '').replace(/\s+/g, ' ').trim();
     if (!raw) return;
+    if (source === 'knowledge') workedOut += 1;
     if (question.questionType === 'MCQ') question.correctAnswer = pickOption(question.options, raw);
     else if (question.questionType === 'TRUE_FALSE') {
       const upper = raw.toUpperCase();
@@ -268,11 +288,13 @@ function applyAnswers(questions, parsed) {
       else if (/^(FALSE|F|NO|خطأ|خطا)$/.test(upper)) question.correctAnswer = 'FALSE';
     } else question.correctAnswer = raw.slice(0, 500);
   });
+  return workedOut;
 }
 
-export async function extractExamFromPdf(buffer) {
-  const { pages, text } = await readPdfText(buffer);
-  const scanned = text.length < SCANNED_IF_SHORTER_THAN;
+export async function extractExamFromSource({ buffer = null, text: typedText = '' } = {}) {
+  const typed = String(typedText || '').trim();
+  const { pages, text } = typed ? { pages: 0, text: typed } : await readPdfText(buffer);
+  const scanned = !typed && text.length < SCANNED_IF_SHORTER_THAN;
   const trimmed = text.slice(0, MAX_TEXT_CHARS);
   const attempts = [];
 
@@ -316,13 +338,14 @@ export async function extractExamFromPdf(buffer) {
   }
 
   const questions = normalizeQuestions(parsed);
+  let workedOut = 0;
   if (questions.some(question => !question.correctAnswer) && trimmed) {
     for (const name of (provider === 'groq' ? GROQ_MODELS : GEMINI_MODELS)) {
       try {
         const filled = provider === 'groq'
           ? await askAnswersGroq({ text: trimmed, questions, model: name })
           : await askAnswersGemini({ text: trimmed, questions, model: name });
-        applyAnswers(questions, filled);
+        workedOut = applyAnswers(questions, filled);
         break;
       } catch (error) {
         console.warn('Answer pass failed:', error.message);
@@ -343,6 +366,7 @@ export async function extractExamFromPdf(buffer) {
     chars: text.length,
     scanned,
     missingAnswers: questions.filter(question => !question.correctAnswer).length,
+    workedOutAnswers: workedOut,
     attempts
   };
 }

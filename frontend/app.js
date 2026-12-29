@@ -1584,7 +1584,7 @@ function examCard(e){
 }
 function examsV(){
   if(String(S.me?.role||'')==='TAKER')return resultsV();
-  return title('My exams','','<button class="btn primary" onclick="examEdit()">＋ New exam</button>')+
+  return title('My exams','','<button class="btn primary" onclick="examEdit()">＋ New exam</button><button class="btn ghost" onclick="examImportExamOpen()">⤒ Import exam</button>')+
   '<div class="grid c2 exam-cards">'+((S.exams||[]).length?(S.exams||[]).map(examCard).join(''):'<div class="card empty">No exams yet. Create your first one.</div>')+'</div>';
 }
 
@@ -1659,8 +1659,6 @@ function settingsV(){
   '<article class="card settings-card"><div class="settings-head"><span class="settings-ico">'+icon('contrast')+'</span><div><h3>'+(ar?'المظهر':'Appearance')+'</h3><p class="muted">'+(ar?'اختر شكل الموقع':'Pick how the site looks')+'</p></div></div>'+
     row(ar?'الوضع':'Theme',ar?'فاتح أو غامق أو حسب جهازك':'Light, dark, or follow your device',
       seg([['dark',ar?'غامق':'Dark'],['light',ar?'فاتح':'Light'],['system',ar?'النظام':'System']],S.theme,'setTheme'))+
-    row(ar?'أجواء الكريسماس':'Winter',ar?'تلج وأجواء العيد على الموقع':'Snow and a bit of festive cheer',
-      seg([['on',ar?'مفتوح':'On'],['off',ar?'مقفول':'Off']],winterOn()?'on':'off','setWinter'))+
   '</article>'+
 
   '<article class="card settings-card"><div class="settings-head"><span class="settings-ico">'+icon('globe')+'</span><div><h3>'+(ar?'اللغة':'Language')+'</h3><p class="muted">'+(ar?'لغة الواجهة':'Interface language')+'</p></div></div>'+
@@ -4355,12 +4353,14 @@ function addExamQuestion(){collectExamQuestions();examDraft.push({questionText:'
 function examImportPanelHTML(){
   const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
   return '<div class="exam-import-panel" id="examImportPanel" hidden>'+
-    '<div class="exam-import-head"><b>'+L('اقرا الامتحان من PDF','Read the exam from a PDF')+'</b><span class="muted">'+L('الأسئلة هتتحط تحت تراجعها وتظبطها قبل الحفظ.','Its questions land below, for you to check and fix before saving.')+'</span></div>'+
+    '<div class="exam-import-head"><b>'+L('اقرا الامتحان من PDF أو اكتبه','Read the exam from a PDF, or type it')+'</b><span class="muted">'+L('الأسئلة هتتحط تحت تراجعها وتظبطها قبل الحفظ.','Its questions land below, for you to check and fix before saving.')+'</span></div>'+
     '<div class="exam-import-row">'+
       '<input id="examPdf" type="file" accept="application/pdf,.pdf">'+
       '<button type="button" class="btn primary" id="examImportBtn" onclick="examImportRun()">'+L('اقرا الأسئلة','Read the questions')+'</button>'+
       '<button type="button" class="btn ghost" onclick="examImportToggle()">'+L('إلغاء','Cancel')+'</button>'+
     '</div>'+
+    '<div class="exam-import-or"><span>'+L('أو اكتب الامتحان هنا','or type the exam here')+'</span></div>'+
+    '<textarea id="examText" class="exam-import-text" rows="6" placeholder="'+L('1) السؤال الأول\nA) اختيار\nB) اختيار\n2) صح أم خطأ: ...','1) First question\nA) choice\nB) choice\n2) True or false: ...')+'"></textarea>'+
     '<div class="exam-import-note muted" id="examImportNote">'+L('ورقة نصية بتتقرأ من القارئين. لو الملف صورة أو سكان، القارئ الأساسي بس هو اللي بيقدر يقراه.','A text PDF is read by both readers. A scan or a photo can only be read by the main reader.')+'</div>'+
   '</div>';
 }
@@ -4369,37 +4369,120 @@ function examImportToggle(){
   panel.hidden=!panel.hidden;
   if(!panel.hidden){const input=$('#examPdf');if(input)input.focus()}
 }
+// What the reader sends back, turned into builder rows. The blank in a "Complete"
+// question is already inside its text, so nothing else has to happen here.
+function examImportRows(questions){
+  const rows=(questions||[]).map(q=>({
+    questionText:q.questionText,
+    questionType:q.questionType,
+    options:q.options&&q.options.length?q.options:['','','',''],
+    correctAnswer:q.correctAnswer||'',
+    points:q.points||1,
+    timeLimitMinutes:1
+  }));
+  return rows.length?rows:[{questionText:'',questionType:'MCQ',options:['','','',''],correctAnswer:'',points:1,timeLimitMinutes:1}];
+}
+function examImportSummary(count,data,ar){
+  const L=(a,b)=>ar?a:b;
+  const worked=Number(data?.workedOutAnswers||0);
+  const missing=Number(data?.missingAnswers||0);
+  let line=L(count+' سؤال اتقرأ ✓',count+' questions read ✓');
+  if(worked)line+=L(' — '+worked+' إجابة محلولة بواسطة الـ AI لأن الورقة مفيهاش إجابة.',' — '+worked+' answers were worked out by the AI because the paper had none.');
+  if(missing)line+=L(' — فيه '+missing+' سؤال محتاج إجابة منك.',' — '+missing+' questions still need an answer from you.');
+  return line;
+}
+async function examImportPost(file,text){
+  const fd=new FormData();
+  if(file)fd.append('file',file);
+  if(text)fd.append('text',text);
+  const response=await fetch(API+'/api/admin/exam-import',{method:'POST',credentials:'include',body:fd});
+  let data={};try{data=await response.json()}catch{}
+  if(!response.ok)throw Error(data.error||'Could not read the exam');
+  const questions=Array.isArray(data.questions)?data.questions:[];
+  if(!questions.length)throw Error('No questions were found');
+  return {questions,data};
+}
 async function examImportRun(){
   const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
   const file=$('#examPdf')?.files?.[0];
-  if(!file)return toast(L('اختار ملف PDF الأول','Choose a PDF first'));
+  const text=String($('#examText')?.value||'').trim();
+  if(!file&&!text)return toast(L('اختار ملف PDF أو اكتب الامتحان','Choose a PDF or type the exam'));
   const btn=$('#examImportBtn'),note=$('#examImportNote');
   // The builder can be re-rendered by a live sync while the AI is reading, so the
   // header is captured now and the draft is written from these values afterwards.
   const header={title:$('#et')?.value||'',description:$('#ed')?.value||'',endsAt:$('#een')?.value||'',duration:$('#dur')?.value||''};
-  if(btn){btn.disabled=true;btn.textContent=L('بيقرا الملف…','Reading the PDF…')}
+  if(btn){btn.disabled=true;btn.textContent=L('بيقرا…','Reading…')}
   if(note)note.textContent=L('ده بياخد من ١٠ لـ ٣٠ ثانية حسب حجم الورقة.','This takes 10 to 30 seconds depending on the paper.');
   try{
-    const fd=new FormData();
-    fd.append('file',file);
-    const response=await fetch(API+'/api/admin/exam-import',{method:'POST',credentials:'include',body:fd});
-    let data={};try{data=await response.json()}catch{}
-    if(!response.ok)throw Error(data.error||L('مقدرتش أقرا الملف','Could not read the PDF'));
-    const questions=Array.isArray(data.questions)?data.questions:[];
-    if(!questions.length)throw Error(L('مفيش أسئلة في الملف ده','No questions were found in this PDF'));
+    const {questions,data}=await examImportPost(file,text);
     collectExamQuestions();
     const onlyStarterRow=examDraft.length===1&&!String(examDraft[0].questionText||'').trim()&&!String(examDraft[0].correctAnswer||'').trim();
     if(onlyStarterRow)examDraft=[];
-    questions.forEach(q=>examDraft.push({questionText:q.questionText,questionType:q.questionType,options:q.options&&q.options.length?q.options:['','','',''],correctAnswer:q.correctAnswer||'',points:q.points||1,timeLimitMinutes:1}));
+    questions.forEach(q=>examDraft.push(...examImportRows([q])));
     try{await api('/api/admin/exam-draft',{method:'PUT',body:JSON.stringify({draft:{...header,questions:examDraft,updatedAt:Date.now()}})})}catch{}
     const builderGone=!$('#examQuestions');
     if(builderGone){await examEdit(null,examMode)}else{renderExamQuestions();const panel=$('#examImportPanel');if(panel)panel.hidden=true}
-    const missing=Number(data.missingAnswers||0);
-    toast(L(questions.length+' سؤال اتقرأ من الملف ✓',questions.length+' questions read from the PDF ✓')+(missing?L(' — فيه '+missing+' من غير إجابة في الورقة، ظبطهم قبل الحفظ.',' — '+missing+' have no answer in the paper, set them before saving.'):''));
+    toast(examImportSummary(questions.length,data,ar));
   }catch(err){
     if(note)note.textContent=err.message||L('حصلت مشكلة، جرّب تاني','Something went wrong, try again');
     if(btn){btn.disabled=false;btn.textContent=L('جرّب تاني','Try again')}
   }
+}
+// Import Exam: the same reader, but it starts from My exams, asks how the exam
+// should run, and then opens the builder with the questions already in it.
+function examImportExamOpen(){
+  const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
+  modal('<div class="modalhead"><div><span class="eyebrow">'+L('استيراد امتحان','IMPORT EXAM')+'</span><h2>'+L('امتحان من ورقة جاهزة','An exam from a paper you already have')+'</h2><p class="muted">'+L('ارفع PDF أو الصق نص الامتحان، وبعدها تختار نوع الامتحان وتلاقي الأسئلة جوه الباني.','Upload a PDF or paste the exam text, then pick how the exam should run and the questions are waiting in the builder.')+'</p></div><button class="close" onclick="b4Close()">×</button></div>'+
+    '<form class="form" onsubmit="examImportExamRun(event)">'+
+      '<label>'+L('ملف PDF (حتى 15 ميجا)','PDF (up to 15 MB)')+'<input id="examImportFile" type="file" accept="application/pdf,.pdf"></label>'+
+      '<div class="exam-import-or"><span>'+L('أو الصق الامتحان هنا','or paste the exam here')+'</span></div>'+
+      '<label>'+L('نص الامتحان','Exam text')+'<textarea id="examImportText" rows="7" placeholder="'+L('1) السؤال الأول\nA) اختيار\nB) اختيار\n2) صح أم خطأ: ...','1) First question\nA) choice\nB) choice\n2) True or false: ...')+'"></textarea></label>'+
+      '<div class="notice" id="examImportExamNote">'+L('الورقة النصية بتتقرأ عادي. لو الملف صورة أو سكان، القارئ الأساسي بس هو اللي بيقدر يقراه.','A text PDF is read normally. A scan or a photo can only be read by the main reader.')+'</div>'+
+      '<button class="btn primary" id="examImportExamBtn">'+L('اقرا الأسئلة','Read the questions')+'</button>'+
+    '</form>');
+}
+async function examImportExamRun(event){
+  event.preventDefault();
+  const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
+  const file=$('#examImportFile')?.files?.[0];
+  const text=String($('#examImportText')?.value||'').trim();
+  const note=$('#examImportExamNote'),btn=$('#examImportExamBtn');
+  if(!file&&!text){if(note)note.textContent=L('ارفع PDF أو الصق نص الامتحان الأول.','Upload a PDF or paste the exam first.');return}
+  if(btn){btn.disabled=true;btn.textContent=L('بيقرا…','Reading…')}
+  if(note)note.textContent=L('ده بياخد من ١٠ لـ ٣٠ ثانية.','This takes 10 to 30 seconds.');
+  try{
+    const {questions,data}=await examImportPost(file,text);
+    window.__examImportPending={questions,data};
+    examImportChooseMode(questions.length,data,ar);
+  }catch(err){
+    if(note)note.textContent=err.message||L('حصلت مشكلة، جرّب تاني','Something went wrong, try again');
+    if(btn){btn.disabled=false;btn.textContent=L('جرّب تاني','Try again')}
+  }
+}
+function examImportChooseMode(count,data,ar){
+  const L=(a,b)=>ar?a:b;
+  const worked=Number(data?.workedOutAnswers||0);
+  modal('<div class="modalhead"><div><span class="eyebrow">'+L('استيراد امتحان','IMPORT EXAM')+'</span><h2>'+L('الامتحان هيشتغل إزاي؟','How should the exam run?')+'</h2><p class="muted">'+L(count+' سؤال اتقرأ. اختار النوع وهنفتحلك الباني بيهم.',''+count+' questions read. Pick the type and the builder opens with them.')+(worked?L(' و'+worked+' إجابة محلولة بواسطة الـ AI.',' '+worked+' answers were worked out by the AI.'):'')+'</p></div><button class="close" onclick="b4Close()">×</button></div>'+
+    '<div class="exam-mode-grid">'+
+    '<button type="button" class="exam-mode-card" onclick="examImportStart(\'NORMAL\')"><span class="exam-mode-ico">'+icon('exam')+'</span><b>'+L('امتحان عادي','Normal exam')+'</b><span class="muted">'+L('كل الأسئلة في صفحة واحدة ووقت واحد للامتحان كله.','Every question on one page, with one timer for the whole exam.')+'</span><em>'+L('كلاسيك','Classic')+'</em></button>'+
+    '<button type="button" class="exam-mode-card" onclick="examImportStart(\'PER_QUESTION\')"><span class="exam-mode-ico">'+icon('check')+'</span><b>'+L('وقت لكل سؤال','Per-question timer')+'</b><span class="muted">'+L('سؤال واحد في المرة، ووقت لكل سؤال، ومفيش رجوع لسؤال فات.','One question at a time, a timer for each, and no going back.')+'</span><em>'+L('موقوت','Timed')+'</em></button>'+
+    '</div>');
+}
+async function examImportStart(mode){
+  const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
+  const pending=window.__examImportPending;
+  if(!pending)return;
+  examMode=mode==='PER_QUESTION'?'PER_QUESTION':'NORMAL';
+  examBuilderId=null;
+  examBuilderHeader={title:'',description:'',endsAt:'',duration:''};
+  examDraft=examImportRows(pending.questions);
+  window.__examImportPending=null;
+  try{await api('/api/admin/exam-draft',{method:'PUT',body:JSON.stringify({draft:{...examBuilderHeader,questions:examDraft,updatedAt:Date.now()}})})}catch{}
+  try{close(true)}catch(e){}
+  $('#back')?.classList.remove('show');
+  const box=$('#modal');if(box)box.innerHTML='';
+  go('exam-builder');
+  toast(examImportSummary(pending.questions.length,pending.data,ar));
 }
 function removeExamQuestion(i){collectExamQuestions();if(examDraft.length<=1)return toast('An exam needs at least one question');examDraft.splice(i,1);renderExamQuestions();queueExamBuilderDraftSave()}
 function setExamTrueFalse(i,value){
@@ -5733,12 +5816,9 @@ function snowSpritesBuild(){
   }
 }
 function winterOn(){
-  try{
-    const v=localStorage.getItem(WINTER_KEY);
-    if(v==='0')return false;
-    if(v==='1')return true;
-  }catch(e){}
-  return !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  // The Christmas atmosphere is gone from the site: no snow, no festive trimmings,
+  // and no switch to bring it back. The code stays here for another season.
+  return false;
 }
 function setWinter(value){
   try{localStorage.setItem(WINTER_KEY,value==='on'?'1':'0')}catch(e){}
