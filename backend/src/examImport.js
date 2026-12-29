@@ -189,6 +189,87 @@ async function callGroq(text, model = GROQ_MODEL) {
   return JSON.parse(answer);
 }
 
+// Reading questions and reading the answer key are two different jobs, and a
+// small model does the second one badly when it is doing both at once. So the
+// questions are read first, then the answers are asked for on their own: one
+// answer per question, or "" when the paper does not state it.
+const ANSWER_SCHEMA = {
+  type: 'OBJECT',
+  properties: { answers: { type: 'ARRAY', items: { type: 'STRING' } } },
+  required: ['answers']
+};
+
+function answerPrompt(text, questions) {
+  const list = questions.map((question, index) => {
+    const choices = question.options.length ? ' | choices: ' + question.options.join(' / ') : '';
+    return (index + 1) + '. ' + question.questionText + choices;
+  }).join('\n');
+  return `Below is the text of an exam paper, then a numbered list of its questions.
+The paper may print an answer key, sometimes at the end and sometimes as a letter (A, B, C) for a choice.
+For each question give the answer the paper states:
+- a choice question: the exact text of the right choice, not the letter
+- a true/false question: TRUE or FALSE
+- anything else: the answer as the paper writes it
+If the paper does not state the answer, give an empty string. Never guess.
+Return only JSON: {"answers":["...","..."]} with exactly one entry per question, in the same order.
+
+Exam paper:
+${text}
+
+Questions:
+${list}`;
+}
+
+async function askAnswersGemini({ text, questions, model }) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error('GEMINI_API_KEY is not set');
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: answerPrompt(text, questions) }] }],
+      generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: ANSWER_SCHEMA }
+    })
+  });
+  const body = await response.text();
+  if (!response.ok) throw new Error(`Gemini answers ${response.status}: ${body.slice(0, 200)}`);
+  const answer = (JSON.parse(body)?.candidates?.[0]?.content?.parts || []).map(part => part?.text || '').join('');
+  return JSON.parse(answer);
+}
+
+async function askAnswersGroq({ text, questions, model }) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new Error('GROQ_API_KEY is not set');
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model,
+      temperature: 0,
+      response_format: { type: 'json_object' },
+      messages: [{ role: 'user', content: answerPrompt(text, questions) }]
+    })
+  });
+  const body = await response.text();
+  if (!response.ok) throw new Error(`Groq answers ${response.status}: ${body.slice(0, 200)}`);
+  return JSON.parse(JSON.parse(body)?.choices?.[0]?.message?.content || '{}');
+}
+
+function applyAnswers(questions, parsed) {
+  const list = Array.isArray(parsed?.answers) ? parsed.answers : [];
+  questions.forEach((question, index) => {
+    if (question.correctAnswer) return;
+    const raw = String(list[index] ?? '').replace(/\s+/g, ' ').trim();
+    if (!raw) return;
+    if (question.questionType === 'MCQ') question.correctAnswer = pickOption(question.options, raw);
+    else if (question.questionType === 'TRUE_FALSE') {
+      const upper = raw.toUpperCase();
+      if (/^(TRUE|T|YES|صح|صحيح)$/.test(upper)) question.correctAnswer = 'TRUE';
+      else if (/^(FALSE|F|NO|خطأ|خطا)$/.test(upper)) question.correctAnswer = 'FALSE';
+    } else question.correctAnswer = raw.slice(0, 500);
+  });
+}
+
 export async function extractExamFromPdf(buffer) {
   const { pages, text } = await readPdfText(buffer);
   const scanned = text.length < SCANNED_IF_SHORTER_THAN;
@@ -235,6 +316,19 @@ export async function extractExamFromPdf(buffer) {
   }
 
   const questions = normalizeQuestions(parsed);
+  if (questions.some(question => !question.correctAnswer) && trimmed) {
+    for (const name of (provider === 'groq' ? GROQ_MODELS : GEMINI_MODELS)) {
+      try {
+        const filled = provider === 'groq'
+          ? await askAnswersGroq({ text: trimmed, questions, model: name })
+          : await askAnswersGemini({ text: trimmed, questions, model: name });
+        applyAnswers(questions, filled);
+        break;
+      } catch (error) {
+        console.warn('Answer pass failed:', error.message);
+      }
+    }
+  }
   if (!questions.length) {
     const error = new Error('No questions were found in this PDF. If it is a photo or a scan, export it as a text PDF and try again.');
     error.statusCode = 422;
