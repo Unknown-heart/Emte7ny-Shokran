@@ -4327,9 +4327,53 @@ function renderExamQuestions(){
   if(!root)return;
   const questions=examDraft.map(examQuestionHTML).join('');
   root.innerHTML=questions||'<div class="empty">No questions yet. Add one.</div>';
-  root.insertAdjacentHTML('beforeend','<div class="exam-add-question-bottom"><button type="button" class="btn ghost exam-add-question-btn" onclick="addExamQuestion()">＋ Add question</button></div>');
+  root.insertAdjacentHTML('beforeend','<div class="exam-add-question-bottom"><button type="button" class="btn ghost exam-add-question-btn" onclick="addExamQuestion()">＋ Add question</button><button type="button" class="btn ghost exam-import-btn" onclick="examImportOpen()">⤓ Import from PDF</button></div>');
 }
 function addExamQuestion(){collectExamQuestions();examDraft.push({questionText:'',questionType:'MCQ',options:['','','',''],correctAnswer:'',points:1,timeLimitMinutes:1});renderExamQuestions();queueExamBuilderDraftSave()}
+// A teacher who already has the paper as a PDF should not retype it. The PDF goes
+// to the server, an AI reads the questions out of it, and they land in the builder
+// as ordinary rows: checked, corrected and removed like any other question, and
+// nothing is saved to the exam until Save exam is pressed.
+function examImportOpen(){
+  const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
+  modal('<div class="modalhead"><div><span class="eyebrow">'+L('استيراد من PDF','IMPORT FROM PDF')+'</span><h2>'+L('اقرا الامتحان من ملف','Read the exam from a PDF')+'</h2><p class="muted">'+L('ارفع ورقة الامتحان، والأسئلة هتتحط في المُنشئ تحت عشان تراجعها وتظبطها قبل ما تحفظ.','Upload the paper and its questions land in the builder below, for you to check and fix before saving.')+'</p></div><button class="close" onclick="b4Close()">×</button></div>'+
+  '<form class="form" onsubmit="examImportRun(event)">'+
+  '<label>'+L('ملف الامتحان (PDF، حتى 15 ميجا)','Exam paper (PDF, up to 15 MB)')+'<input id="examPdf" type="file" accept="application/pdf,.pdf" required></label>'+
+  '<div class="notice" id="examImportNote">'+L('الورقة العادية بتتقرأ عادي. لو الملف صورة أو سكان، القارئ الأساسي بس هو اللي بيقدر يقراه.','A normal text PDF works with both readers. A scan or a photo can only be read by the main reader.')+'</div>'+
+  '<button class="btn primary" id="examImportBtn">'+L('اقرا الأسئلة','Read the questions')+'</button>'+
+  '</form>');
+}
+async function examImportRun(event){
+  event.preventDefault();
+  const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
+  const file=$('#examPdf')?.files?.[0];
+  if(!file)return;
+  const btn=$('#examImportBtn'),note=$('#examImportNote');
+  if(btn){btn.disabled=true;btn.textContent=L('بيقرا الملف…','Reading the PDF…')}
+  if(note)note.textContent=L('ده بياخد من ١٠ لـ ٣٠ ثانية حسب حجم الورقة.','This takes 10 to 30 seconds depending on the paper.');
+  try{
+    const fd=new FormData();
+    fd.append('file',file);
+    const response=await fetch(API+'/api/admin/exam-import',{method:'POST',credentials:'include',body:fd});
+    let data={};try{data=await response.json()}catch{}
+    if(!response.ok)throw Error(data.error||L('مقدرتش أقرا الملف','Could not read the PDF'));
+    const questions=Array.isArray(data.questions)?data.questions:[];
+    if(!questions.length)throw Error(L('مفيش أسئلة في الملف ده','No questions were found in this PDF'));
+    collectExamQuestions();
+    const onlyStarterRow=examDraft.length===1&&!String(examDraft[0].questionText||'').trim()&&!String(examDraft[0].correctAnswer||'').trim();
+    if(onlyStarterRow)examDraft=[];
+    questions.forEach(q=>examDraft.push({questionText:q.questionText,questionType:q.questionType,options:q.options&&q.options.length?q.options:['','','',''],correctAnswer:q.correctAnswer||'',points:q.points||1,timeLimitMinutes:1}));
+    renderExamQuestions();
+    queueExamBuilderDraftSave();
+    b4Close();
+    const missing=Number(data.missingAnswers||0);
+    const count=questions.length;
+    toast(L(count+' سؤال اتقرأ من الملف ✓',count+' questions read from the PDF ✓')+(missing?L(' — فيه '+missing+' من غير إجابة في الورقة، ظبطهم قبل الحفظ.',' — '+missing+' have no answer in the paper, set them before saving.'):''));
+  }catch(err){
+    if(note)note.textContent=err.message||L('حصلت مشكلة، جرّب تاني','Something went wrong, try again');
+    if(btn){btn.disabled=false;btn.textContent=L('جرّب تاني','Try again')}
+  }
+}
 function removeExamQuestion(i){collectExamQuestions();if(examDraft.length<=1)return toast('An exam needs at least one question');examDraft.splice(i,1);renderExamQuestions();queueExamBuilderDraftSave()}
 function setExamTrueFalse(i,value){
   const answer=String(value||'').trim().toUpperCase();
@@ -4404,7 +4448,7 @@ async function examEdit(id,mode){
   const savedDraft=!id?await restoreExamBuilderDraft():null;
   if(savedDraft){x={...x,title:savedDraft.title,description:savedDraft.description,ends_at:savedDraft.endsAt,duration_minutes:savedDraft.duration};questions=savedDraft.questions}
   examDraft=questions.length?questions:[{questionText:'',questionType:'MCQ',options:['','','',''],correctAnswer:'',points:1,timeLimitMinutes:1}];
-  modal('<div class="modalhead"><h2>'+(id?'Edit exam':'Create exam')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="saveExam(event,'+(id||'null')+')"><label>Title<input id="et" value="'+esc(x.title||'')+'" required></label><label>Description<textarea id="ed" rows="3">'+esc(x.description||'')+'</textarea></label><label>Deadline<input id="een" type="datetime-local" value="'+examInputDate(x.ends_at)+'"></label>'+(examMode==='PER_QUESTION'?'':'<label>Time limit (minutes)<input id="dur" type="number" min="1" value="'+esc(x.duration_minutes||'')+'" placeholder="Optional"></label>')+'<div class="head"><h3>Questions</h3><span class="muted">Add questions from the bottom</span></div><div id="examQuestions"></div><button class="btn primary">Save exam</button></form>');
+  modal('<div class="modalhead"><h2>'+(id?'Edit exam':'Create exam')+'</h2><button class="close" onclick="b4Close()">×</button></div><form class="form" onsubmit="saveExam(event,'+(id||'null')+')"><label>Title<input id="et" value="'+esc(x.title||'')+'" required></label><label>Description<textarea id="ed" rows="3">'+esc(x.description||'')+'</textarea></label><label>Deadline<input id="een" type="datetime-local" value="'+examInputDate(x.ends_at)+'"></label>'+(examMode==='PER_QUESTION'?'':'<label>Time limit (minutes)<input id="dur" type="number" min="1" value="'+esc(x.duration_minutes||'')+'" placeholder="Optional"></label>')+'<div class="head"><h3>Questions</h3><span class="muted">Add them below, or read them from a PDF</span></div><div id="examQuestions"></div><button class="btn primary">Save exam</button></form>');
   renderExamQuestions();
   if(!id)bindExamBuilderDraftAutosave();
 }

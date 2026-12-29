@@ -1,0 +1,211 @@
+// Reads an exam paper out of a PDF and returns it as questions the exam builder
+// can take. Gemini is the first reader; if its quota is gone (or it fails for any
+// other reason) the same text goes to Groq and the answer comes back in the same
+// shape. Nothing here invents a correct answer: if the paper does not state one,
+// the question comes back without an answer for the teacher to fill in.
+import { extractText, getDocumentProxy } from 'unpdf';
+
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const GROQ_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const MAX_TEXT_CHARS = 60000;
+const SCANNED_IF_SHORTER_THAN = 120;
+
+const RULES = `You read exam papers and turn them into structured questions.
+Rules:
+- Copy every question exactly as it is written, in the language it is written in. Never translate, shorten or paraphrase.
+- type: "MCQ" when the question has choices, "TRUE_FALSE" when it is a true/false statement, "SHORT" for a one-line written answer, "LONG" for an essay or a long written answer.
+- options: the choices exactly as printed, without their "A)", "1." or "•" markers. Leave it empty for anything that is not MCQ.
+- answer: for MCQ the exact text of the correct choice; for TRUE_FALSE "TRUE" or "FALSE"; for SHORT or LONG the answer the paper gives, if it gives one.
+- If the paper does not state the correct answer anywhere, set answer to "". Never guess an answer.
+- points: the marks the paper prints for the question. If it prints none, use 1.
+- Do not invent questions, do not merge two questions into one, do not drop any, and keep the paper's order.
+Return only JSON in this shape:
+{"questions":[{"question":"...","type":"MCQ","options":["...","..."],"answer":"...","points":1}]}`;
+
+const RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    questions: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          question: { type: 'STRING' },
+          type: { type: 'STRING', enum: ['MCQ', 'TRUE_FALSE', 'SHORT', 'LONG'] },
+          options: { type: 'ARRAY', items: { type: 'STRING' } },
+          answer: { type: 'STRING' },
+          points: { type: 'NUMBER' }
+        },
+        required: ['question', 'type']
+      }
+    }
+  },
+  required: ['questions']
+};
+
+export async function readPdfText(buffer) {
+  const pdf = await getDocumentProxy(new Uint8Array(buffer));
+  const { totalPages, text } = await extractText(pdf, { mergePages: true });
+  const clean = String(text || '').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').trim();
+  return { pages: Number(totalPages) || 0, text: clean };
+}
+
+function stripOptionMarker(value) {
+  return String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[A-Ha-h][).:\-]\s+/, '')
+    .replace(/^\d+[).:\-]\s+/, '')
+    .trim();
+}
+
+function pickOption(options, raw) {
+  const answer = String(raw ?? '').replace(/\s+/g, ' ').trim();
+  if (!answer) return '';
+  const lower = answer.toLowerCase();
+  const direct = options.find(o => o.toLowerCase() === lower);
+  if (direct) return direct;
+  const withoutMarker = options.find(o => o.toLowerCase() === stripOptionMarker(answer).toLowerCase());
+  if (withoutMarker) return withoutMarker;
+  const letter = /^[A-H]$/i.test(answer) ? options[answer.toUpperCase().charCodeAt(0) - 65] : '';
+  if (letter) return letter;
+  const contained = options.find(o => lower.includes(o.toLowerCase()) || o.toLowerCase().includes(lower));
+  return contained || '';
+}
+
+export function normalizeQuestions(raw) {
+  const list = Array.isArray(raw?.questions) ? raw.questions : [];
+  const out = [];
+  for (const item of list) {
+    const text = String(item?.question ?? item?.questionText ?? '').replace(/\s+/g, ' ').trim().slice(0, 2000);
+    if (!text) continue;
+    let options = (Array.isArray(item?.options) ? item.options : [])
+      .map(stripOptionMarker)
+      .filter(Boolean)
+      .filter((value, index, all) => all.findIndex(other => other.toLowerCase() === value.toLowerCase()) === index)
+      .slice(0, 8);
+    let type = String(item?.type ?? '').toUpperCase().replace(/[^A-Z_]/g, '');
+    if (!['MCQ', 'TRUE_FALSE', 'SHORT', 'LONG'].includes(type)) type = options.length >= 2 ? 'MCQ' : 'SHORT';
+    if (type === 'MCQ' && options.length < 2) { type = 'SHORT'; options = []; }
+    const rawAnswer = String(item?.answer ?? '').replace(/\s+/g, ' ').trim();
+    let answer = '';
+    if (type === 'MCQ') answer = pickOption(options, rawAnswer);
+    else if (type === 'TRUE_FALSE') {
+      const upper = rawAnswer.toUpperCase();
+      if (/^(TRUE|T|YES|صح|صحيح|صحیح)$/.test(upper)) answer = 'TRUE';
+      else if (/^(FALSE|F|NO|خطأ|خطا|خطأ\\.)$/.test(upper)) answer = 'FALSE';
+    } else answer = rawAnswer.slice(0, 500);
+    const points = Math.min(100, Math.max(0.5, Number(item?.points) || 1));
+    out.push({
+      questionText: text,
+      questionType: type,
+      options: type === 'MCQ' ? options : [],
+      correctAnswer: answer,
+      points
+    });
+    if (out.length >= 60) break;
+  }
+  return out;
+}
+
+async function callGemini({ text, fileBuffer, mimeType }) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error('GEMINI_API_KEY is not set');
+  const parts = [];
+  if (text) parts.push({ text: RULES + '\n\nExam paper:\n' + text });
+  else parts.push({ text: RULES + '\n\nThe exam paper is attached as a PDF. Read every page of it.' });
+  if (fileBuffer) parts.push({ inline_data: { mime_type: mimeType || 'application/pdf', data: fileBuffer.toString('base64') } });
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts }],
+      generationConfig: { temperature: 0.2, responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA }
+    })
+  });
+  const body = await response.text();
+  if (!response.ok) throw new Error(`Gemini ${response.status}: ${body.slice(0, 300)}`);
+  const data = JSON.parse(body);
+  const answer = data?.candidates?.[0]?.content?.parts?.map(part => part?.text || '').join('') || '';
+  if (!answer.trim()) throw new Error('Gemini returned nothing');
+  return JSON.parse(answer);
+}
+
+async function callGroq(text) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new Error('GROQ_API_KEY is not set');
+  if (!text) throw new Error('there is no text to send to Groq');
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model: GROQ_MODEL,
+      temperature: 0.2,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: RULES },
+        { role: 'user', content: 'Exam paper:\n' + text }
+      ]
+    })
+  });
+  const body = await response.text();
+  if (!response.ok) throw new Error(`Groq ${response.status}: ${body.slice(0, 300)}`);
+  const data = JSON.parse(body);
+  const answer = data?.choices?.[0]?.message?.content || '';
+  if (!answer.trim()) throw new Error('Groq returned nothing');
+  return JSON.parse(answer);
+}
+
+export async function extractExamFromPdf(buffer) {
+  const { pages, text } = await readPdfText(buffer);
+  const scanned = text.length < SCANNED_IF_SHORTER_THAN;
+  const trimmed = text.slice(0, MAX_TEXT_CHARS);
+  const attempts = [];
+
+  let parsed = null;
+  let provider = '';
+  try {
+    // A scan has no text to send, so Gemini gets the PDF itself and reads the pages.
+    parsed = await callGemini(scanned ? { text: '', fileBuffer: buffer } : { text: trimmed });
+    provider = 'gemini';
+  } catch (error) {
+    attempts.push(error.message);
+    try {
+      parsed = await callGroq(trimmed);
+      provider = 'groq';
+    } catch (second) {
+      attempts.push(second.message);
+    }
+  }
+
+  if (!parsed) {
+    const reason = attempts.join(' | ');
+    const error = new Error(
+      scanned
+        ? 'The AI could not read this PDF. It looks like a scan (no text inside), and the backup reader needs a text PDF. Try a PDF exported from Word or Google Docs, or take a clearer scan and try again.'
+        : 'The AI could not read this PDF right now. ' + reason
+    );
+    error.statusCode = 502;
+    error.attempts = attempts;
+    throw error;
+  }
+
+  const questions = normalizeQuestions(parsed);
+  if (!questions.length) {
+    const error = new Error('No questions were found in this PDF. If it is a photo or a scan, export it as a text PDF and try again.');
+    error.statusCode = 422;
+    throw error;
+  }
+
+  return {
+    questions,
+    provider,
+    pages,
+    chars: text.length,
+    scanned,
+    missingAnswers: questions.filter(question => !question.correctAnswer).length,
+    attempts
+  };
+}
+
+export const importModels = { GEMINI_MODEL, GROQ_MODEL };

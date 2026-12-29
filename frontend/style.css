@@ -5129,3 +5129,9 @@ body.b4-modal-open{overflow:hidden}
 .log-row small .log-actor,.log-row small .log-time{unicode-bidi:isolate}
 .log-row small .log-time{white-space:nowrap}
 [dir="rtl"] .log-row small{text-align:right}
+
+/* Import from PDF: sits beside Add question in the builder */
+.exam-add-question-bottom{gap:10px;flex-wrap:wrap}
+.exam-import-btn{min-width:190px;justify-content:center;border-color:#7c3aed55;transition:transform .2s ease,border-color .2s ease,background .2s ease}
+.exam-import-btn:hover{transform:translateY(-2px);border-color:#7c3aed99;background:#7c3aed0d}
+@media(max-width:600px){.exam-import-btn{width:100%;min-height:46px}}
