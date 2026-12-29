@@ -4356,6 +4356,9 @@ async function examImportRun(){
   const file=$('#examPdf')?.files?.[0];
   if(!file)return toast(L('اختار ملف PDF الأول','Choose a PDF first'));
   const btn=$('#examImportBtn'),note=$('#examImportNote');
+  // The builder can be re-rendered by a live sync while the AI is reading, so the
+  // header is captured now and the draft is written from these values afterwards.
+  const header={title:$('#et')?.value||'',description:$('#ed')?.value||'',endsAt:$('#een')?.value||'',duration:$('#dur')?.value||''};
   if(btn){btn.disabled=true;btn.textContent=L('بيقرا الملف…','Reading the PDF…')}
   if(note)note.textContent=L('ده بياخد من ١٠ لـ ٣٠ ثانية حسب حجم الورقة.','This takes 10 to 30 seconds depending on the paper.');
   try{
@@ -4370,9 +4373,9 @@ async function examImportRun(){
     const onlyStarterRow=examDraft.length===1&&!String(examDraft[0].questionText||'').trim()&&!String(examDraft[0].correctAnswer||'').trim();
     if(onlyStarterRow)examDraft=[];
     questions.forEach(q=>examDraft.push({questionText:q.questionText,questionType:q.questionType,options:q.options&&q.options.length?q.options:['','','',''],correctAnswer:q.correctAnswer||'',points:q.points||1,timeLimitMinutes:1}));
-    renderExamQuestions();
-    const panel=$('#examImportPanel');if(panel)panel.hidden=true;
-    await saveExamBuilderDraft();
+    try{await api('/api/admin/exam-draft',{method:'PUT',body:JSON.stringify({draft:{...header,questions:examDraft,updatedAt:Date.now()}})})}catch{}
+    const builderGone=!$('#examQuestions');
+    if(builderGone){await examEdit(null,examMode)}else{renderExamQuestions();const panel=$('#examImportPanel');if(panel)panel.hidden=true}
     const missing=Number(data.missingAnswers||0);
     toast(L(questions.length+' سؤال اتقرأ من الملف ✓',questions.length+' questions read from the PDF ✓')+(missing?L(' — فيه '+missing+' من غير إجابة في الورقة، ظبطهم قبل الحفظ.',' — '+missing+' have no answer in the paper, set them before saving.'):''));
   }catch(err){
