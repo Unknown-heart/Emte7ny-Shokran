@@ -12,8 +12,8 @@
   <style>
     *{box-sizing:border-box}
     :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-synthesis:none;text-rendering:optimizeLegibility}
-    html[data-theme="dark"]{--bg:#080a13;--text:#f8f7ff;--muted:#aaa8bd;--card:rgba(24,25,43,.62);--stroke:rgba(255,255,255,.13);--accent:#c084fc;--accent2:#8b5cf6;--shadow:rgba(0,0,0,.38);--orb1:rgba(124,58,237,.35);--orb2:rgba(244,63,94,.14);--stone:#343a56;--stone2:#282d42;--panel:#3b3f5e;--lock:#8b5cf6;--lock2:#6d28d9;--deny:#fb7185;--deny2:#fbbf24;--keycol:#fbbf24;--glow:rgba(251,113,133,.5)}
-    html[data-theme="light"]{--bg:#f3f1fb;--text:#211b32;--muted:#5f5972;--card:rgba(255,255,255,.72);--stroke:rgba(87,65,125,.16);--accent:#7c3aed;--accent2:#6d28d9;--shadow:rgba(75,50,110,.13);--orb1:rgba(167,139,250,.35);--orb2:rgba(244,63,94,.16);--stone:#e6e2f2;--stone2:#d5d0e8;--panel:#ded8f0;--lock:#7c3aed;--lock2:#5b21b6;--deny:#e11d48;--deny2:#d97706;--keycol:#d97706;--glow:rgba(225,29,72,.35)}
+    html[data-theme="dark"]{--bg:#080a13;--text:#f8f7ff;--muted:#aaa8bd;--card:rgba(24,25,43,.62);--stroke:rgba(255,255,255,.13);--accent:#c084fc;--accent2:#8b5cf6;--shadow:rgba(0,0,0,.38);--orb1:rgba(124,58,237,.35);--orb2:rgba(244,63,94,.14);--stone:#343a56;--stone2:#282d42;--panel:#3b3f5e;--lock:#8b5cf6;--lock2:#6d28d9;--deny:#fb7185;--deny2:#fbbf24;--keycol:#fbbf24;--hole:#0a0a14;--glow:rgba(251,113,133,.5)}
+    html[data-theme="light"]{--bg:#f3f1fb;--text:#211b32;--muted:#5f5972;--card:rgba(255,255,255,.72);--stroke:rgba(87,65,125,.16);--accent:#7c3aed;--accent2:#6d28d9;--shadow:rgba(75,50,110,.13);--orb1:rgba(167,139,250,.35);--orb2:rgba(244,63,94,.16);--stone:#e6e2f2;--stone2:#d5d0e8;--panel:#ded8f0;--lock:#7c3aed;--lock2:#5b21b6;--deny:#e11d48;--deny2:#d97706;--keycol:#d97706;--hole:#2b2440;--glow:rgba(225,29,72,.35)}
     html,body{min-height:100%;margin:0}
     body{min-height:100svh;display:grid;place-items:center;padding:clamp(18px,4vw,44px) clamp(14px,4vw,32px);color:var(--text);background:var(--bg);transition:background .35s,color .35s;isolation:isolate}
     body:before,body:after{content:"";position:fixed;z-index:-1;width:min(70vw,560px);aspect-ratio:1;border-radius:50%;filter:blur(80px);pointer-events:none;opacity:.85}
@@ -38,16 +38,15 @@
 
     /* ---- the animation: ten seconds, a key that breaks ----
        0.0-1.6  the key flies in and slides into the keyhole in the middle of the face
-       1.6-2.0  it seats: the plate jolts, a ring leaves the keyhole
-       2.0-4.6  it turns, and the lock strains: the shackle lifts and will not let go
-       4.6-5.2  it gives: a crack flashes at the shaft
-       5.2-7.2  the bow and the outer piece break off and drop to the floor
-       7.2-9.0  the rest stays inside the lock, the refusal badge shows
+       1.6-2.2  it seats: the plate jolts, a ring leaves the keyhole
+       2.2-5.2  it turns in the hole while the lock strains and will not give
+       5.2-5.6  it snaps: a crack flashes on the shaft
+       5.6-7.2  the broken key tumbles to the floor, its broken end left in the hole
+       7.2-9.0  the lock holds the broken end, the refusal badge shows
        9.0-10.0 reset                                                          */
-    .bladeInner,.bladeOuter,.bow,.crack,.plate,.shackle,.body,.ring,.ring2,.glow,.badge{transform-box:fill-box}
-    .bladeInner{transform-origin:0% 0%;animation:bladeInnerIn 10s cubic-bezier(.35,.05,.6,.95) infinite}
-    .bladeOuter{animation:bladeOuterIn 10s cubic-bezier(.35,.05,.6,.95) infinite}
-    .bow{animation:bow 10s ease-in infinite}
+    .key,.keyhole,.stub,.crack,.plate,.shackle,.body,.ring,.ring2,.glow,.badge{transform-box:fill-box}
+    .key{transform-origin:50% 50%;animation:key 10s cubic-bezier(.35,.05,.6,.95) infinite}
+    .stub{opacity:0;animation:stub 10s infinite}
     .crack{transform-origin:50% 50%;animation:crack 10s infinite}
     .plate{transform-origin:50% 100%;animation:plate 10s infinite}
     .body{transform-origin:50% 50%;animation:body 10s infinite}
@@ -57,45 +56,26 @@
     .glow{transform-origin:50% 50%;animation:glow 10s infinite}
     .badge{transform-origin:50% 50%;animation:badge 10s infinite}
 
-    /* The key slides in at the middle of the face and turns in the hole: the inner
-       piece turns about the keyhole itself, so it stays put, while the outer piece
-       and the bow follow that angle with a translate worked out from the same
-       degrees (at 30 and 62 units from the hole, -9 degrees is a few units up). */
-    @keyframes bladeInnerIn{
-      0%{transform:translate(210px,-56px) rotate(0deg);opacity:0}
-      4%{opacity:1}
-      16%{transform:translate(0,0) rotate(0deg)}
-      18%{transform:translate(-3px,2px) rotate(0deg)}
-      22%{transform:translate(0,0) rotate(0deg)}
-      34%{transform:translate(0,0) rotate(-9deg)}
-      40%{transform:translate(0,0) rotate(6deg)}
-      46%,100%{transform:translate(0,0) rotate(-9deg)}
-    }
-    @keyframes bladeOuterIn{
+    @keyframes key{
       0%{transform:translate(210px,-56px);opacity:0}
       4%{opacity:1}
       16%{transform:translate(0,0)}
       18%{transform:translate(-3px,2px)}
       22%{transform:translate(0,0)}
-      34%{transform:translate(-.4px,-4.7px)}
-      40%{transform:translate(-.2px,3.1px)}
-      46%{transform:translate(-.4px,-4.7px)}
-      52%{transform:translate(-.4px,-4.7px)}
-      56%{transform:translate(4px,16px) rotate(20deg)}
-      62%{transform:translate(8px,36px) rotate(36deg)}
-      66%{transform:translate(8px,32px) rotate(30deg)}
-      72%,100%{transform:translate(8px,36px) rotate(36deg)}
+      30%{transform:translate(0,0) rotate(-8deg)}
+      36%{transform:translate(0,0) rotate(5deg)}
+      42%{transform:translate(0,0) rotate(-9deg)}
+      48%{transform:translate(0,0) rotate(4deg)}
+      52%{transform:translate(0,0) rotate(0deg)}
+      56%{transform:translate(4px,10px) rotate(14deg)}
+      62%{transform:translate(10px,42px) rotate(40deg)}
+      66%{transform:translate(10px,36px) rotate(34deg)}
+      72%,100%{transform:translate(10px,42px) rotate(40deg)}
     }
-    @keyframes bow{
-      0%,28%{transform:translate(0,0)}
-      34%{transform:translate(-.8px,-9.7px)}
-      40%{transform:translate(-.3px,6.5px)}
-      46%{transform:translate(-.8px,-9.7px)}
-      52%{transform:translate(-.8px,-9.7px)}
-      56%{transform:translate(4px,18px) rotate(22deg)}
-      62%{transform:translate(8px,40px) rotate(38deg)}
-      66%{transform:translate(8px,35px) rotate(32deg)}
-      72%,100%{transform:translate(8px,40px) rotate(38deg)}
+    @keyframes stub{
+      0%,50%{opacity:0}
+      54%,96%{opacity:1}
+      100%{opacity:0}
     }
     @keyframes crack{
       0%,50%{opacity:0;transform:scale(.4)}
@@ -126,8 +106,8 @@
       22%{transform:none}
       34%{transform:translateY(-4px)}
       42%{transform:translateY(-5px)}
-      46%{transform:translateY(-2px)}
-      50%,100%{transform:none}
+      48%{transform:translateY(-2px)}
+      52%,100%{transform:none}
     }
     @keyframes ring{
       0%,15%{opacity:0;transform:scale(.2)}
@@ -142,23 +122,22 @@
       100%{opacity:0;transform:scale(.4)}
     }
     @keyframes glow{
-      0%,40%{opacity:0}
-      50%{opacity:.85}
-      68%{opacity:0}
+      0%,44%{opacity:0}
+      54%{opacity:.85}
+      70%{opacity:0}
       100%{opacity:0}
     }
     @keyframes badge{
-      0%,60%{opacity:0;transform:scale(.6) rotate(-12deg)}
-      68%{opacity:1;transform:scale(1) rotate(0deg)}
+      0%,62%{opacity:0;transform:scale(.6) rotate(-12deg)}
+      70%{opacity:1;transform:scale(1) rotate(0deg)}
       88%{opacity:1;transform:scale(1) rotate(0deg)}
       96%,100%{opacity:0;transform:scale(.9) rotate(6deg)}
     }
     html[lang="ar"] .en,html[lang="en"] .ar{display:none}
     @media(prefers-reduced-motion:reduce){
-      .keyIn,.bow,.crack,.plate,.body,.shackle,.ring,.ring2,.glow,.badge{animation:none!important}
-      .bladeInner{transform:rotate(-9deg)}
-      .bladeOuter{transform:translate(8px,36px) rotate(36deg)}
-      .bow{transform:translate(8px,40px) rotate(38deg)}
+      .key,.stub,.crack,.plate,.body,.shackle,.ring,.ring2,.glow,.badge{animation:none!important}
+      .key{transform:translate(10px,42px) rotate(40deg)}
+      .stub{opacity:1}
       .ring,.ring2,.glow,.crack{opacity:0}
       .badge{opacity:1}
     }
@@ -204,45 +183,39 @@
           <!-- the refusal glow behind the lock -->
           <g class="glow"><circle cx="210" cy="140" r="86" fill="url(#dg)"/></g>
 
-          <!-- The key goes in at the keyhole in the middle of the face and slides
-               out of sight inside the lock. The tip is the keyhole: 210,148. The
-               inner piece stays in the lock for good; the outer piece and the bow
-               are what snap off. -->
-          <g transform="translate(210 148)">
-            <g class="bladeInner">
-              <path d="M0 0h30v9h-30z" fill="var(--keycol)"/>
-            </g>
-            <g class="bladeOuter">
-              <path d="M30 0h18v9h-9v9h-9z" fill="var(--keycol)"/>
-            </g>
-          </g>
-
-          <!-- the padlock, in front of the keyhole -->
+          <!-- the padlock -->
           <g class="body">
             <g class="shackle">
               <path d="M192 128v-14a18 18 0 0 1 36 0v14" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round"/>
             </g>
             <rect x="180" y="126" width="60" height="52" rx="14" fill="url(#lg)"/>
             <rect x="188" y="134" width="44" height="36" rx="9" fill="var(--lock2)" opacity=".35"/>
-            <circle cx="210" cy="148" r="7" fill="var(--text)" opacity=".92"/>
-            <path d="M207 151h6l-2 12h-2z" fill="var(--text)" opacity=".92"/>
           </g>
 
-          <!-- the impact ring at the keyhole -->
-          <g class="ring"><circle cx="210" cy="148" r="46" fill="none" stroke="var(--deny)" stroke-width="4"/></g>
-          <g class="ring2"><circle cx="210" cy="148" r="52" fill="none" stroke="var(--deny2)" stroke-width="3" stroke-dasharray="7 9"/></g>
-
-
-          <!-- the bow, in front of the lock, and the crack where it gives -->
+          <!-- the key: one solid piece, drawn in front of the face so it can be seen
+               going into the keyhole. The hole is drawn on top of it, so the tip
+               disappears inside the lock instead of passing behind the lock. -->
           <g transform="translate(210 148)">
-            <g class="bow">
-              <circle cx="62" cy="0" r="15" fill="none" stroke="var(--keycol)" stroke-width="7"/>
-              <circle cx="62" cy="0" r="4" fill="var(--keycol)"/>
+            <g class="key">
+              <path fill-rule="nonzero" fill="var(--keycol)" d="M6 -4.5H52V4.5H28V10H22V4.5H18V12H12V4.5H6Z M66 -15A15 15 0 1 1 66 15A15 15 0 1 1 66 -15Z M66 -6A6 6 0 1 0 66 6A6 6 0 1 0 66 -6Z"/>
+            </g>
+            <g class="keyhole">
+              <circle cx="0" cy="0" r="9" fill="var(--hole)"/>
+              <path d="M-3 2h6l-2 13h-2z" fill="var(--hole)"/>
+              <circle cx="0" cy="0" r="9" fill="none" stroke="var(--text)" stroke-opacity=".3" stroke-width="1.6"/>
+            </g>
+            <!-- what the lock keeps after the key breaks -->
+            <g class="stub">
+              <path d="M9 -3.5l5 1.5-3 2 2 3-5-1.5z" fill="var(--keycol)"/>
             </g>
             <g class="crack">
-              <path d="M27 -11l-4 9 6 2-5 10" fill="none" stroke="var(--deny)" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M30 -12l-4 9 6 2-5 10" fill="none" stroke="var(--deny)" stroke-width="2.6" stroke-linecap="round"/>
             </g>
           </g>
+
+          <!-- the ring that leaves the keyhole, and the one that follows the break -->
+          <g class="ring"><circle cx="210" cy="148" r="46" fill="none" stroke="var(--deny)" stroke-width="4"/></g>
+          <g class="ring2"><circle cx="210" cy="148" r="52" fill="none" stroke="var(--deny2)" stroke-width="3" stroke-dasharray="7 9"/></g>
 
           <!-- the little "no" badge that shows up when it is refused -->
           <g class="badge">
