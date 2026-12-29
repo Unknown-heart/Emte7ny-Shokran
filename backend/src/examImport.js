@@ -26,7 +26,7 @@ Rules:
 - type: "MCQ" when the question has choices, "TRUE_FALSE" when it is a true/false statement, "SHORT" for a one-line written answer, "LONG" for an essay or a long written answer.
 - options: the choices exactly as printed, without their "A)", "1." or "•" markers. Leave it empty for anything that is not MCQ.
 - answer: for MCQ the exact text of the correct choice; for TRUE_FALSE "TRUE" or "FALSE"; for SHORT or LONG the answer the paper gives, if it gives one.
-- Many papers print an answer key at the end, numbered to match the questions. Look for it on every page and use it. Only leave answer empty when the paper really does not state the answer anywhere. Never guess.
+- Work in two steps. First read the whole paper and find its answer key: many papers print one at the end, numbered to match the questions, and sometimes as a letter (A, B, C) for a choice. Then answer each question from that key. Only leave answer empty when the paper really does not state the answer anywhere. Never guess.
 - points: the marks the paper prints for the question. If it prints none, use 1.
 - Do not invent questions, do not merge two questions into one, do not drop any, and keep the paper's order.
 Return only JSON in this shape:
