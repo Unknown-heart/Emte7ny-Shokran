@@ -2175,11 +2175,12 @@ function openExamPublic(code){ joinLookup(code); }
 
 /* ===== Opening a link for an exam you already sat: show the grade ===== */
 // mm:ss for a frozen or running clock, or '' when there is no clock to show.
-// The label shown next to an account. A creator account reads "Active"; the
-// site never puts the raw role name on screen.
+// The label shown next to an account. A creator account reads "User", the same
+// word the accounts table uses for that role; the site never puts the raw role
+// name on screen.
 function roleLabel(role){
   const r=String(role||'').toUpperCase();
-  if(r==='CREATOR')return 'Active';
+  if(r==='CREATOR')return S.lang==='ar'?'مستخدم':'User';
   return role?String(role):'';
 }
 function joinClockLeft(ms){
