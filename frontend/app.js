@@ -4362,7 +4362,7 @@ function examImportPanelHTML(){
     '<div class="exam-import-or"><span>'+L('أو اكتب الامتحان هنا','or type the exam here')+'</span></div>'+
     '<textarea id="examText" class="exam-import-text" rows="6" placeholder="'+L('1) السؤال الأول\nA) اختيار\nB) اختيار\n2) صح أم خطأ: ...','1) First question\nA) choice\nB) choice\n2) True or false: ...')+'"></textarea>'+
     '<div class="exam-import-note muted" id="examImportNote">'+L('ورقة نصية بتتقرأ من القارئين. لو الملف صورة أو سكان، القارئ الأساسي بس هو اللي بيقدر يقراه.','A text PDF is read by both readers. A scan or a photo can only be read by the main reader.')+'</div>'+
-    '<div class="exam-import-note muted" id="examImportPrivacy">'+L('بلاش بيانات طلاب في الورقة: الاسم والفصل ورقم الجلوس بيتشالوا قبل ما النص يتبعت للقارئ، بس الأحسن متكونش موجودة من الأصل.','Keep student details out of the paper: names, classes and seat numbers are removed before the text reaches the reader, but it is better if they were never there.')+'</div>'+
+    '<div class="exam-import-note muted" id="examImportPrivacy">'+L('بلاش أسماء طلبة أو فصل أو رقم جلوس: بيتشالوا قبل ما النص يتبعت للقارئ.','No student names, classes or seat numbers: they are removed before the text reaches the reader.')+'</div>'+
   '</div>';
 }
 function examImportToggle(){
@@ -4436,10 +4436,10 @@ function examImportExamOpen(){
   modal('<div class="modalhead"><div><span class="eyebrow">'+L('استيراد امتحان','IMPORT EXAM')+'</span><h2>'+L('امتحان من ورقة جاهزة','An exam from a paper you already have')+'</h2><p class="muted">'+L('ارفع PDF أو الصق نص الامتحان، وبعدها تختار نوع الامتحان وتلاقي الأسئلة جوه الباني.','Upload a PDF or paste the exam text, then pick how the exam should run and the questions are waiting in the builder.')+'</p></div><button class="close" onclick="b4Close()">×</button></div>'+
     '<form class="form" onsubmit="examImportExamRun(event)">'+
       '<label>'+L('ملف PDF (حتى 15 ميجا)','PDF (up to 15 MB)')+'<input id="examImportFile" type="file" accept="application/pdf,.pdf"></label>'+
+      '<div class="notice" id="examImportExamPrivacy">'+L('بلاش أسماء طلبة أو فصل أو رقم جلوس: بيتشالوا قبل ما النص يتبعت للقارئ.','No student names, classes or seat numbers: they are removed before the text reaches the reader.')+'</div>'+
       '<div class="exam-import-or"><span>'+L('أو الصق الامتحان هنا','or paste the exam here')+'</span></div>'+
       '<label>'+L('نص الامتحان','Exam text')+'<textarea id="examImportText" rows="7" placeholder="'+L('1) السؤال الأول\nA) اختيار\nB) اختيار\n2) صح أم خطأ: ...','1) First question\nA) choice\nB) choice\n2) True or false: ...')+'"></textarea></label>'+
       '<div class="notice" id="examImportExamNote">'+L('الورقة النصية بتتقرأ عادي. لو الملف صورة أو سكان، القارئ الأساسي بس هو اللي بيقدر يقراه.','A text PDF is read normally. A scan or a photo can only be read by the main reader.')+'</div>'+
-      '<div class="notice" id="examImportExamPrivacy">'+L('بلاش بيانات طلاب في الورقة: الاسم والفصل ورقم الجلوس بيتشالوا قبل ما النص يتبعت للقارئ، بس الأحسن متكونش موجودة من الأصل.','Keep student details out of the paper: names, classes and seat numbers are removed before the text reaches the reader, but it is better if they were never there.')+'</div>'+
       '<button class="btn primary" id="examImportExamBtn">'+L('اقرا الأسئلة','Read the questions')+'</button>'+
     '</form>');
 }
