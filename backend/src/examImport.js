@@ -376,21 +376,24 @@ For each question:
 A choice question's answer must be the exact text of the right choice, not the letter. A true/false answer is TRUE or FALSE.
 Return only JSON: {"answers":[{"answer":"...","from":"paper|knowledge|none"}]} with exactly one entry per question, in the same order.
 
-Exam paper:
-${text}
+${text ? 'Exam paper:\n' + text : 'The exam paper is attached. Read it before answering.'}
 
 Questions:
 ${list}`;
 }
 
-async function askAnswersGemini({ text, questions, model }) {
+async function askAnswersGemini({ text, questions, model, fileBuffer = null, mimeType = 'application/pdf' }) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY is not set');
+  const parts = [{ text: answerPrompt(text, questions) }];
+  // A photo or a scanned PDF has no text to send, so the answer pass reads the
+  // same file the questions were read from.
+  if (fileBuffer) parts.push({ inline_data: { mime_type: mimeType || 'application/pdf', data: fileBuffer.toString('base64') } });
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: answerPrompt(text, questions) }] }],
+      contents: [{ role: 'user', parts }],
       generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: ANSWER_SCHEMA }
     })
   });
@@ -506,12 +509,19 @@ export async function extractExamFromSource({ buffer = null, text: typedText = '
 
   const questions = normalizeQuestions(parsed);
   let workedOut = questions.filter(question => question.workedOut).length;
-  if (questions.some(question => !question.correctAnswer) && trimmed) {
+  const needsAnswers = questions.some(question => !question.correctAnswer);
+  if (needsAnswers && (trimmed || scanned)) {
     for (const name of (provider === 'groq' ? GROQ_MODELS : GEMINI_MODELS)) {
       try {
         const filled = provider === 'groq'
           ? await askAnswersGroq({ text: trimmed, questions, model: name })
-          : await askAnswersGemini({ text: trimmed, questions, model: name });
+          : await askAnswersGemini({
+              text: trimmed,
+              questions,
+              model: name,
+              fileBuffer: trimmed ? null : buffer,
+              mimeType: isImage ? (mimeType || 'image/jpeg') : 'application/pdf'
+            });
         workedOut += applyAnswers(questions, filled);
         break;
       } catch (error) {
