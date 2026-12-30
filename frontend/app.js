@@ -4356,7 +4356,8 @@ function examImportPanelHTML(){
   return '<div class="exam-import-panel" id="examImportPanel" hidden>'+
     '<div class="exam-import-head"><b>'+L('اقرا الامتحان من PDF أو اكتبه','Read the exam from a PDF, or type it')+'</b><span class="muted">'+L('الأسئلة هتتحط تحت تراجعها وتظبطها قبل الحفظ.','Its questions land below, for you to check and fix before saving.')+'</span></div>'+
     '<div class="exam-import-row">'+
-      '<input id="examPdf" type="file" accept="application/pdf,.pdf">'+
+      '<input id="examPdf" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">'+
+      '<input id="examPhoto" type="file" accept="image/*" capture="environment">'+
       '<button type="button" class="btn primary" id="examImportBtn" onclick="examImportRun()">'+L('اقرا الأسئلة','Read the questions')+'</button>'+
       '<button type="button" class="btn ghost" onclick="examImportToggle()">'+L('إلغاء','Cancel')+'</button>'+
     '</div>'+
@@ -4406,9 +4407,9 @@ async function examImportPost(file,text){
 }
 async function examImportRun(){
   const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
-  const file=$('#examPdf')?.files?.[0];
+  const file=$('#examPdf')?.files?.[0]||$('#examPhoto')?.files?.[0];
   const text=String($('#examText')?.value||'').trim();
-  if(!file&&!text)return toast(L('اختار ملف PDF أو اكتب الامتحان','Choose a PDF or type the exam'));
+  if(!file&&!text)return toast(L('اختار ملف أو صوّر الورقة أو اكتب الامتحان','Choose a file, take a photo, or type the exam'));
   const btn=$('#examImportBtn'),note=$('#examImportNote');
   if(note)note.hidden=false;
   // The builder can be re-rendered by a live sync while the AI is reading, so the
@@ -4435,9 +4436,10 @@ async function examImportRun(){
 // should run, and then opens the builder with the questions already in it.
 function examImportExamOpen(){
   const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
-  modal('<div class="modalhead"><div><span class="eyebrow">'+L('استيراد امتحان','IMPORT EXAM')+'</span><h2>'+L('امتحان من ورقة جاهزة','An exam from a paper you already have')+'</h2><p class="muted">'+L('ارفع PDF أو الصق نص الامتحان، وبعدها تختار نوع الامتحان وتلاقي الأسئلة جوه الباني.','Upload a PDF or paste the exam text, then pick how the exam should run and the questions are waiting in the builder.')+'</p></div><button class="close" onclick="b4Close()">×</button></div>'+
+  modal('<div class="modalhead"><div><span class="eyebrow">'+L('استيراد امتحان','IMPORT EXAM')+'</span><h2>'+L('امتحان من ورقة جاهزة','An exam from a paper you already have')+'</h2><p class="muted">'+L('ارفع PDF أو ملف Word، أو صوّر الورقة بالموبايل، وبعدها تختار نوع الامتحان وتلاقي الأسئلة جوه الباني.','Upload a PDF or a Word file, or take a photo of the paper, then pick how the exam should run and the questions are waiting in the builder.')+'</p></div><button class="close" onclick="b4Close()">×</button></div>'+
     '<form class="form" onsubmit="examImportExamRun(event)">'+
-      '<label>'+L('ملف PDF (حتى 15 ميجا)','PDF (up to 15 MB)')+'<input id="examImportFile" type="file" accept="application/pdf,.pdf"></label>'+
+      '<label>'+L('ملف PDF أو Word (حتى 15 ميجا)','PDF or Word (up to 15 MB)')+'<input id="examImportFile" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>'+
+      '<label>'+L('أو صوّر الورقة بالموبايل','Or take a photo of the paper')+'<input id="examImportPhoto" type="file" accept="image/*" capture="environment"></label>'+
       '<div class="notice" id="examImportExamPrivacy">'+L('بلاش أسماء طلبة أو فصل أو رقم جلوس: بيتشالوا قبل ما النص يتبعت للقارئ.','No student names, classes or seat numbers: they are removed before the text reaches the reader.')+'</div>'+
       '<div class="exam-import-or"><span>'+L('أو الصق الامتحان هنا','or paste the exam here')+'</span></div>'+
       '<label>'+L('نص الامتحان','Exam text')+'<textarea id="examImportText" rows="7" placeholder="'+L('1) السؤال الأول\nA) اختيار\nB) اختيار\n2) صح أم خطأ: ...','1) First question\nA) choice\nB) choice\n2) True or false: ...')+'"></textarea></label>'+
@@ -4448,11 +4450,11 @@ function examImportExamOpen(){
 async function examImportExamRun(event){
   event.preventDefault();
   const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
-  const file=$('#examImportFile')?.files?.[0];
+  const file=$('#examImportFile')?.files?.[0]||$('#examImportPhoto')?.files?.[0];
   const text=String($('#examImportText')?.value||'').trim();
   const note=$('#examImportExamNote'),btn=$('#examImportExamBtn');
   if(note)note.hidden=false;
-  if(!file&&!text){if(note)note.textContent=L('ارفع PDF أو الصق نص الامتحان الأول.','Upload a PDF or paste the exam first.');return}
+  if(!file&&!text){if(note)note.textContent=L('ارفع PDF أو Word أو صوّر الورقة، أو الصق نص الامتحان.','Upload a PDF or Word file, take a photo, or paste the exam.');return}
   if(btn){btn.disabled=true;btn.textContent=L('بيقرا…','Reading…')}
   if(note)note.textContent=L('ده بياخد من ١٠ لـ ٣٠ ثانية.','This takes 10 to 30 seconds.');
   try{

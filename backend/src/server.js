@@ -3029,20 +3029,29 @@ const examImportUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:1
 const EXAM_IMPORT_DAILY_LIMIT=Number(process.env.EXAM_IMPORT_DAILY_LIMIT||20);
 app.post('/api/admin/exam-import',requireCreator,examImportUpload.single('file'),async(req,res)=>{
   const typedText=String(req.body?.text||'').trim();
-  if(!req.file&&!typedText)return res.status(400).json({error:'Choose a PDF or write the exam out first'});
-  if(typedText&&typedText.length<40)return res.status(400).json({error:'That is too short to be an exam. Paste the questions, or choose a PDF.'});
+  if(!req.file&&!typedText)return res.status(400).json({error:'Choose a PDF or a Word file, take a photo, or write the exam out first'});
+  if(typedText&&typedText.length<40)return res.status(400).json({error:'That is too short to be an exam. Paste the questions, or upload the paper.'});
+  // Three kinds of paper come in: a PDF, a Word file, and a photo taken with the
+  // phone. The name decides when the browser sends a vague type.
+  const fileName=String(req.file?.originalname||'');
+  const fileMime=String(req.file?.mimetype||'');
+  let fileKind='';
   if(req.file){
-    const isPdf=req.file.mimetype==='application/pdf'||/\.pdf$/i.test(req.file.originalname||'');
-    if(!isPdf)return res.status(400).json({error:'That is not a PDF. Export the paper as a PDF and try again.'});
+    if(/^image\//i.test(fileMime)) fileKind='image';
+    else if(/\.docx$/i.test(fileName)||/wordprocessingml/i.test(fileMime)) fileKind='docx';
+    else if(fileMime==='application/pdf'||/\.pdf$/i.test(fileName)) fileKind='pdf';
+    else if(/\.doc$/i.test(fileName)) return res.status(400).json({error:'Old .doc files cannot be read. Save the paper as .docx or PDF and try again.'});
+    if(!fileKind)return res.status(400).json({error:'That file cannot be read. Upload a PDF, a Word file, or a photo of the paper.'});
+    if(fileKind==='image'&&!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(fileMime))return res.status(400).json({error:'That photo cannot be read. Use a JPG, PNG or HEIC photo.'});
   }
   try{
     const [recent]=await q("SELECT COUNT(*) n FROM activity_logs WHERE actor_user_id=? AND action='EXAM_IMPORT' AND created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)",[req.session.userId]);
     if(Number(recent[0]?.n||0)>=EXAM_IMPORT_DAILY_LIMIT)return res.status(429).json({error:'You have used all '+EXAM_IMPORT_DAILY_LIMIT+' PDF imports for today. Try again tomorrow.'});
-    const result=await extractExamFromSource({buffer:req.file?req.file.buffer:null,text:typedText});
-    await audit(req,'EXAM_IMPORT','exam',null,{provider:result.provider,model:result.model,questions:result.questions.length,pages:result.pages,scanned:result.scanned,missingAnswers:result.missingAnswers,workedOut:result.workedOutAnswers,source:req.file?'pdf':'text',file:String(req.file?.originalname||'').slice(0,120)});
-    res.json({questions:result.questions,provider:result.provider,pages:result.pages,scanned:result.scanned,missingAnswers:result.missingAnswers,workedOutAnswers:result.workedOutAnswers,remainingToday:EXAM_IMPORT_DAILY_LIMIT-Number(recent[0]?.n||0)-1});
+    const result=await extractExamFromSource({buffer:req.file?req.file.buffer:null,text:typedText,mimeType:fileMime,kind:fileKind});
+    await audit(req,'EXAM_IMPORT','exam',null,{provider:result.provider,model:result.model,questions:result.questions.length,pages:result.pages,scanned:result.scanned,missingAnswers:result.missingAnswers,workedOut:result.workedOutAnswers,source:fileKind||'text',file:String(req.file?.originalname||'').slice(0,120)});
+    res.json({questions:result.questions,provider:result.provider,pages:result.pages,scanned:result.scanned,missingAnswers:result.missingAnswers,workedOutAnswers:result.workedOutAnswers,source:fileKind||'text',remainingToday:EXAM_IMPORT_DAILY_LIMIT-Number(recent[0]?.n||0)-1});
   }catch(e){
-    console.error('PDF import failed:',e.message);
+    console.error('Exam import failed:',e.message);
     const status=Number(e.statusCode)||502;
     res.status(status).json({error:e.message||'The PDF could not be read'});
   }

@@ -4,6 +4,7 @@
 // shape. Nothing here invents a correct answer: if the paper does not state one,
 // the question comes back without an answer for the teacher to fill in.
 import { extractText, getDocumentProxy } from 'unpdf';
+import mammoth from 'mammoth';
 
 // Model names move: a model that answered last month can be closed to new keys.
 // The list is tried in order, so one closed name does not break the feature.
@@ -120,6 +121,27 @@ export function stripPersonalInfo(input) {
       (match.replace(/\D/g, '').length >= 10 ? '[removed]' : match))
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+// A Word paper is a zip of XML, and mammoth reads the text out of it without
+// caring about the layout. Teachers hand over .docx far more often than PDFs.
+export async function readDocxText(buffer) {
+  let raw = '';
+  try {
+    const result = await mammoth.extractRawText({ buffer });
+    raw = String(result?.value || '');
+  } catch (error) {
+    const wrapped = new Error('This Word file could not be opened. Save it again as .docx, or export it as a PDF.');
+    wrapped.statusCode = 422;
+    throw wrapped;
+  }
+  const clean = raw.replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (!clean) {
+    const wrapped = new Error('That Word file has no text in it. If the paper is a picture inside the file, export it as a PDF or take a photo of it instead.');
+    wrapped.statusCode = 422;
+    throw wrapped;
+  }
+  return clean;
 }
 
 export async function readPdfText(buffer) {
@@ -419,13 +441,23 @@ function applyAnswers(questions, parsed) {
   return workedOut;
 }
 
-export async function extractExamFromSource({ buffer = null, text: typedText = '' } = {}) {
+export async function extractExamFromSource({ buffer = null, text: typedText = '', mimeType = 'application/pdf', kind = '' } = {}) {
   const typed = String(typedText || '').trim();
-  const read = typed ? { pages: 0, text: typed } : await readPdfText(buffer);
+  const isImage = !typed && (kind === 'image' || /^image\//i.test(String(mimeType || '')));
+  const isWord = !typed && (kind === 'docx' || /wordprocessingml/i.test(String(mimeType || '')) || /\.docx$/i.test(String(mimeType || '')));
+  const read = typed
+    ? { pages: 0, text: typed }
+    : isImage
+      ? { pages: 1, text: '' }
+      : isWord
+        ? { pages: 0, text: await readDocxText(buffer) }
+        : await readPdfText(buffer);
   const pages = read.pages;
   // Whatever the paper says about the student is gone before any reader sees it.
   const text = stripPersonalInfo(read.text);
-  const scanned = !typed && text.length < SCANNED_IF_SHORTER_THAN;
+  // A photo carries no text to read, so the file itself goes to the reader that
+  // can see it. The same is true of a PDF whose pages are pictures.
+  const scanned = isImage || (!typed && text.length < SCANNED_IF_SHORTER_THAN);
   const trimmed = text.slice(0, MAX_TEXT_CHARS);
   const attempts = [];
 
@@ -435,7 +467,9 @@ export async function extractExamFromSource({ buffer = null, text: typedText = '
   for (const name of GEMINI_MODELS) {
     try {
       // A scan has no text to send, so Gemini gets the PDF itself and reads the pages.
-      parsed = await callGemini(scanned ? { text: '', fileBuffer: buffer, model: name } : { text: trimmed, model: name });
+      parsed = await callGemini(scanned
+        ? { text: '', fileBuffer: buffer, mimeType: isImage ? (mimeType || 'image/jpeg') : 'application/pdf', model: name }
+        : { text: trimmed, model: name });
       provider = 'gemini';
       model = name;
       break;
@@ -443,7 +477,7 @@ export async function extractExamFromSource({ buffer = null, text: typedText = '
       attempts.push(error.message);
     }
   }
-  if (!parsed) {
+  if (!parsed && !isImage) {
     for (const name of GROQ_MODELS) {
       try {
         parsed = await callGroq(trimmed, name);
@@ -459,9 +493,11 @@ export async function extractExamFromSource({ buffer = null, text: typedText = '
   if (!parsed) {
     console.error('PDF import: every reader failed —', attempts.join(' | '));
     const error = new Error(
-      scanned
-        ? 'The AI could not read this PDF. It looks like a scan with no text inside, and the backup reader needs a text PDF. Try a PDF exported from Word or Google Docs, or take a clearer scan and try again.'
-        : 'The AI could not read this PDF right now. Try again in a minute.'
+      isImage
+        ? 'The AI could not read this photo. Take it again with the whole page in frame, in good light, and hold the phone steady.'
+        : scanned
+          ? 'The AI could not read this PDF. It looks like a scan with no text inside, and the backup reader needs a text PDF. Try a PDF exported from Word or Google Docs, or take a clearer scan and try again.'
+          : 'The AI could not read this paper right now. Try again in a minute.'
     );
     error.statusCode = 502;
     error.attempts = attempts;
