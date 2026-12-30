@@ -80,7 +80,7 @@ Object.assign(UI_AR,{
 "exams": "امتحانات",
 "attempts": "محاولات",
 "recent actions": "آخر الإجراءات",
-"Every creator and admin account.": "كل حسابات المنشئين والمشرفين.",
+"Every user and admin account.": "كل حسابات المستخدمين والمشرفين.",
 "Every exam on the site, whoever made it.": "كل امتحان على الموقع، مهما كان صاحبه.",
 "Every attempt, newest first.": "كل المحاولات، الأحدث الأول.",
 "What happened on the site, newest first.": "اللي حصل على الموقع، الأحدث الأول.",
@@ -106,7 +106,7 @@ Object.assign(UI_AR,{
 "RESOLVED": "تم الحل",
 "ACTIVE": "نشط",
 "ADMIN": "مشرف",
-"CREATOR": "منشئ",
+"CREATOR": "مستخدم",
 "TAKER": "طالب",
 "DEVELOPER": "مطور",
 "NEW EXAM": "امتحان جديد",
@@ -481,7 +481,7 @@ const UI_AR_PATTERNS=[
   [/^Question (\d+)$/,m=>'سؤال '+m[1]],
   [/^(\d+) recorded actions\. The Logs tab has the full list\.$/,m=>m[1]+' إجراء متسجل. تاب السجلات فيه القائمة الكاملة.'],
   [/^(.+) • Super Admin$/,m=>m[1]+' • المشرف الأعلى'],
-  [/^(.+) · (ADMIN|CREATOR|TAKER|DEVELOPER|ACTIVE)$/i,m=>m[1]+' · '+({ADMIN:'مشرف',CREATOR:'منشئ',TAKER:'طالب',DEVELOPER:'مطور',ACTIVE:'نشط'}[String(m[2]).toUpperCase()])],
+  [/^(.+) · (ADMIN|CREATOR|TAKER|DEVELOPER|ACTIVE)$/i,m=>m[1]+' · '+({ADMIN:'مشرف',CREATOR:'مستخدم',TAKER:'طالب',DEVELOPER:'مطور',ACTIVE:'نشط'}[String(m[2]).toUpperCase()])],
   [/^(user|exam|bug_report|bug report|developer|attempt) #(\d+)$/,m=>({user:'مستخدم',exam:'امتحان','bug_report':'بلاغ','bug report':'بلاغ',developer:'مطور',attempt:'محاولة'}[m[1]])+' #'+m[2]],
   [/^(\d+) KB$/,m=>m[1]+' ك.ب'],
   [/^(\d+(?:\.\d+)?) MB$/,m=>m[1]+' م.ب'],
@@ -3344,7 +3344,7 @@ function render(){
 
 function adminPage(p){
   if(!isAdminAccount())return title('Admin center','This page is for admins only.')+adminEmpty('Ask the owner of the site to make your account an admin.');
-  const pages={accounts:['Accounts','Every creator and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],suggestions:['Suggestions','Ideas people sent from the Suggestions page.'],developers:['Developers','The people behind the site, shown on the Developers page.'],activity:['Logs','Every action recorded on the site, newest first.'],visitors:['Visitors','Everyone who opened the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
+  const pages={accounts:['Accounts','Every user and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],suggestions:['Suggestions','Ideas people sent from the Suggestions page.'],developers:['Developers','The people behind the site, shown on the Developers page.'],activity:['Logs','Every action recorded on the site, newest first.'],visitors:['Visitors','Everyone who opened the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
   const ar=S.lang==='ar';
   const meta=p==='visitors'?[ar?'الزوار':'Visitors',ar?'كل اللي فتحوا الموقع، الأحدث الأول.':'Everyone who opened the site, newest first.']:(pages[p]||['Admin center','']);
   return title(meta[0],meta[1])+adminTabs('admin:'+p)+'<div id="adminRoot"><div class="card empty">Loading…</div></div>';
@@ -4116,12 +4116,12 @@ async function loadAccounts(options={}){
     return value||'—';
   };
   // Role and status are two different columns now, so the role says what the
-  // account is (Creator / Admin), not whether it is active.
+  // account is (User / Admin), not whether it is active.
   const roleText=value=>{
     const v=String(value||'').toUpperCase();
     if(v==='ADMIN')return ar?'مشرف':'Admin';
     if(v==='TAKER')return ar?'طالب':'Student';
-    return ar?'منشئ':'Creator';
+    return ar?'مستخدم':'User';
   };
   try{
     const d=await api('/api/admin/accounts');
