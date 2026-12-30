@@ -4362,7 +4362,7 @@ function examImportPanelHTML(){
     '</div>'+
     '<div class="exam-import-or"><span>'+L('أو اكتب الامتحان هنا','or type the exam here')+'</span></div>'+
     '<textarea id="examText" class="exam-import-text" rows="6" placeholder="'+L('1) السؤال الأول\nA) اختيار\nB) اختيار\n2) صح أم خطأ: ...','1) First question\nA) choice\nB) choice\n2) True or false: ...')+'"></textarea>'+
-    '<div class="exam-import-note muted" id="examImportNote">'+L('ورقة نصية بتتقرأ من القارئين. لو الملف صورة أو سكان، القارئ الأساسي بس هو اللي بيقدر يقراه.','A text PDF is read by both readers. A scan or a photo can only be read by the main reader.')+'</div>'+
+    '<div class="exam-import-note muted" id="examImportNote">'+L('ملف PDF العادي بيقراه أي قارئ. الصورة أو السكانر بيتقرا بالقارئ الأساسي بس.','A normal PDF is read by either reader. A photo or scan only by the main one.')+'</div>'+
     '<div class="exam-import-note muted" id="examImportPrivacy">'+L('بلاش أسماء طلبة أو فصل أو رقم جلوس: بيتشالوا قبل ما النص يتبعت للقارئ.','No student names, classes or seat numbers: they are removed before the text reaches the reader.')+'</div>'+
   '</div>';
 }
@@ -4440,7 +4440,7 @@ function examImportExamOpen(){
       '<div class="notice" id="examImportExamPrivacy">'+L('بلاش أسماء طلبة أو فصل أو رقم جلوس: بيتشالوا قبل ما النص يتبعت للقارئ.','No student names, classes or seat numbers: they are removed before the text reaches the reader.')+'</div>'+
       '<div class="exam-import-or"><span>'+L('أو الصق الامتحان هنا','or paste the exam here')+'</span></div>'+
       '<label>'+L('نص الامتحان','Exam text')+'<textarea id="examImportText" rows="7" placeholder="'+L('1) السؤال الأول\nA) اختيار\nB) اختيار\n2) صح أم خطأ: ...','1) First question\nA) choice\nB) choice\n2) True or false: ...')+'"></textarea></label>'+
-      '<div class="notice" id="examImportExamNote">'+L('الورقة النصية بتتقرأ عادي. لو الملف صورة أو سكان، القارئ الأساسي بس هو اللي بيقدر يقراه.','A text PDF is read normally. A scan or a photo can only be read by the main reader.')+'</div>'+
+      '<div class="notice" id="examImportExamNote">'+L('ملف PDF العادي بيقراه أي قارئ. الصورة أو السكانر بيتقرا بالقارئ الأساسي بس.','A normal PDF is read by either reader. A photo or scan only by the main one.')+'</div>'+
       '<button class="btn primary" id="examImportExamBtn">'+L('اقرا الأسئلة','Read the questions')+'</button>'+
     '</form>');
 }
