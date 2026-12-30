@@ -4439,6 +4439,7 @@ function examImportExamOpen(){
       '<div class="exam-import-or"><span>'+L('أو الصق الامتحان هنا','or paste the exam here')+'</span></div>'+
       '<label>'+L('نص الامتحان','Exam text')+'<textarea id="examImportText" rows="7" placeholder="'+L('1) السؤال الأول\nA) اختيار\nB) اختيار\n2) صح أم خطأ: ...','1) First question\nA) choice\nB) choice\n2) True or false: ...')+'"></textarea></label>'+
       '<div class="notice" id="examImportExamNote">'+L('الورقة النصية بتتقرأ عادي. لو الملف صورة أو سكان، القارئ الأساسي بس هو اللي بيقدر يقراه.','A text PDF is read normally. A scan or a photo can only be read by the main reader.')+'</div>'+
+      '<div class="notice" id="examImportExamPrivacy">'+L('بلاش بيانات طلاب في الورقة: الاسم والفصل ورقم الجلوس بيتشالوا قبل ما النص يتبعت للقارئ، بس الأحسن متكونش موجودة من الأصل.','Keep student details out of the paper: names, classes and seat numbers are removed before the text reaches the reader, but it is better if they were never there.')+'</div>'+
       '<button class="btn primary" id="examImportExamBtn">'+L('اقرا الأسئلة','Read the questions')+'</button>'+
     '</form>');
 }
