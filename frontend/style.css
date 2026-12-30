@@ -5157,3 +5157,7 @@ body.b4-modal-open{overflow:hidden}
 .exam-import-or::before,.exam-import-or::after{content:"";flex:1;height:1px;background:var(--line)}
 .exam-import-text{width:100%;min-height:118px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--s);color:var(--t);font:inherit;font-size:13px;line-height:1.6;resize:vertical;outline:none;transition:border-color .18s,box-shadow .18s}
 .exam-import-text:focus{border-color:var(--p);box-shadow:0 0 0 4px #7c3aed18}
+
+/* Text a screen reader and a crawler read, and the eye does not: the home page's
+   own name, which the wordmark shows as an image. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
