@@ -4362,7 +4362,7 @@ function examImportPanelHTML(){
     '</div>'+
     '<div class="exam-import-or"><span>'+L('أو اكتب الامتحان هنا','or type the exam here')+'</span></div>'+
     '<textarea id="examText" class="exam-import-text" rows="6" placeholder="'+L('1) السؤال الأول\nA) اختيار\nB) اختيار\n2) صح أم خطأ: ...','1) First question\nA) choice\nB) choice\n2) True or false: ...')+'"></textarea>'+
-    '<div class="exam-import-note muted" id="examImportNote">'+L('ملف PDF العادي بيقراه أي قارئ. الصورة أو السكانر بيتقرا بالقارئ الأساسي بس.','A normal PDF is read by either reader. A photo or scan only by the main one.')+'</div>'+
+    '<div class="exam-import-note muted" id="examImportNote" hidden></div>'+
     '<div class="exam-import-note muted" id="examImportPrivacy">'+L('بلاش أسماء طلبة أو فصل أو رقم جلوس: بيتشالوا قبل ما النص يتبعت للقارئ.','No student names, classes or seat numbers: they are removed before the text reaches the reader.')+'</div>'+
   '</div>';
 }
@@ -4410,6 +4410,7 @@ async function examImportRun(){
   const text=String($('#examText')?.value||'').trim();
   if(!file&&!text)return toast(L('اختار ملف PDF أو اكتب الامتحان','Choose a PDF or type the exam'));
   const btn=$('#examImportBtn'),note=$('#examImportNote');
+  if(note)note.hidden=false;
   // The builder can be re-rendered by a live sync while the AI is reading, so the
   // header is captured now and the draft is written from these values afterwards.
   const header={title:$('#et')?.value||'',description:$('#ed')?.value||'',endsAt:$('#een')?.value||'',duration:$('#dur')?.value||''};
@@ -4440,7 +4441,7 @@ function examImportExamOpen(){
       '<div class="notice" id="examImportExamPrivacy">'+L('بلاش أسماء طلبة أو فصل أو رقم جلوس: بيتشالوا قبل ما النص يتبعت للقارئ.','No student names, classes or seat numbers: they are removed before the text reaches the reader.')+'</div>'+
       '<div class="exam-import-or"><span>'+L('أو الصق الامتحان هنا','or paste the exam here')+'</span></div>'+
       '<label>'+L('نص الامتحان','Exam text')+'<textarea id="examImportText" rows="7" placeholder="'+L('1) السؤال الأول\nA) اختيار\nB) اختيار\n2) صح أم خطأ: ...','1) First question\nA) choice\nB) choice\n2) True or false: ...')+'"></textarea></label>'+
-      '<div class="notice" id="examImportExamNote">'+L('ملف PDF العادي بيقراه أي قارئ. الصورة أو السكانر بيتقرا بالقارئ الأساسي بس.','A normal PDF is read by either reader. A photo or scan only by the main one.')+'</div>'+
+      '<div class="notice" id="examImportExamNote" hidden></div>'+
       '<button class="btn primary" id="examImportExamBtn">'+L('اقرا الأسئلة','Read the questions')+'</button>'+
     '</form>');
 }
@@ -4450,6 +4451,7 @@ async function examImportExamRun(event){
   const file=$('#examImportFile')?.files?.[0];
   const text=String($('#examImportText')?.value||'').trim();
   const note=$('#examImportExamNote'),btn=$('#examImportExamBtn');
+  if(note)note.hidden=false;
   if(!file&&!text){if(note)note.textContent=L('ارفع PDF أو الصق نص الامتحان الأول.','Upload a PDF or paste the exam first.');return}
   if(btn){btn.disabled=true;btn.textContent=L('بيقرا…','Reading…')}
   if(note)note.textContent=L('ده بياخد من ١٠ لـ ٣٠ ثانية.','This takes 10 to 30 seconds.');
