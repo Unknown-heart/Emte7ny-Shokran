@@ -69,6 +69,59 @@ const RESPONSE_SCHEMA = {
   required: ['questions']
 };
 
+// What a paper says about the people on it. An exam header usually carries the
+// student's name, class, seat number, school and teacher, and none of that helps
+// read the questions. It is taken out here, on the server, before the text is sent
+// to any reader, so a class list never leaves for a model provider.
+const PERSONAL_LABELS = [
+  // A label and its value. "Group 1:" is a group heading, not a group of students,
+  // so a Group label followed by a number is left alone.
+  /^(?:student'?s?\s+name|pupil'?s?\s+name|name\s+of\s+(?:the\s+)?student|student|name)\s*[:\-–]/i,
+  /^(?:class|grade|section|form|division|stream)\s*[:\-–]/i,
+  /^(?:group)\s*[:\-–]\s*(?!\d)/i,
+  /^(?:student\s*(?:id|number|no\.?|code)|seat\s*(?:number|no\.?|code)|id\s*(?:number|no\.?)|registration\s*(?:number|no\.?)|roll\s*(?:number|no\.?))\s*[:\-–]/i,
+  /^(?:school|teacher|instructor|supervisor|examiner)\s*[:\-–]/i,
+  /^(?:date|academic\s+year|term|semester|period)\s*[:\-–]/i,
+  /^(?:اسم\s+الطالب|اسم\s+الطالبة|اسم\s+الطالبه|الاسم|اسم)\s*[:：\-–]/,
+  /^(?:الصف|الفصل|الشعبة|المجموعة|المستوى)\s*[:：\-–]/,
+  /^(?:رقم\s+الجلوس|رقم\s+الطالب|رقم\s+الطالبة|كود\s+الطالب|كود\s+الطالبه)\s*[:：\-–]?/,
+  /^(?:المدرسة|اسم\s+المدرسة|المعلم|المعلمة|المعلمه|المدرّس)\s*[:：\-–]/,
+  /^(?:التاريخ|العام\s+الدراسي|الفصل\s+الدراسي|الزمن|الوقت)\s*[:：\-–]/
+];
+
+// A line that is only a name, near the top of the paper. Anything that names the
+// paper itself, a group or an instruction is kept, and so is anything with a digit.
+const NOT_A_NAME = /(?:complete|answer|choose|true|false|match|mention|define|explain|group|unit|lesson|exam|test|quiz|worksheet|question|paper|sheet|revision|summary|اكمل|أكمل|اجب|أجب|اختر|صح|خطأ|صل|عرف|اشرح|اذكر|الوحدة|الدرس|امتحان|ورقة|اسئلة|أسئلة|السؤال|الفرقة|المراجعة|ملخص)/i;
+const NAME_SHAPE = /^[\p{L}][\p{L}\s.'\-]{1,40}$/u;
+
+export function stripPersonalInfo(input) {
+  const text = String(input ?? '').replace(/\r/g, '');
+  const lines = text.split('\n');
+  let headerLeft = 8;
+  const kept = [];
+  for (const line of lines) {
+    const value = line.trim();
+    if (!value) { kept.push(line); continue; }
+    if (headerLeft > 0) {
+      headerLeft -= 1;
+      if (PERSONAL_LABELS.some(pattern => pattern.test(value))) continue;
+      const words = value.split(/\s+/);
+      if (words.length <= 4 && NAME_SHAPE.test(value) && !NOT_A_NAME.test(value) && !/[?؟:=/()]/.test(value)) continue;
+    } else if (PERSONAL_LABELS.some(pattern => pattern.test(value))) {
+      continue;
+    }
+    kept.push(line);
+  }
+  return kept
+    .join('\n')
+    // An address or a long number identifies a person too, wherever it sits.
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[removed]')
+    .replace(/(?<![\d.])(?:\+?\d[\d\s-]{8,}\d)(?![\d.])/g, match =>
+      (match.replace(/\D/g, '').length >= 10 ? '[removed]' : match))
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export async function readPdfText(buffer) {
   let pdf;
   try {
@@ -368,7 +421,10 @@ function applyAnswers(questions, parsed) {
 
 export async function extractExamFromSource({ buffer = null, text: typedText = '' } = {}) {
   const typed = String(typedText || '').trim();
-  const { pages, text } = typed ? { pages: 0, text: typed } : await readPdfText(buffer);
+  const read = typed ? { pages: 0, text: typed } : await readPdfText(buffer);
+  const pages = read.pages;
+  // Whatever the paper says about the student is gone before any reader sees it.
+  const text = stripPersonalInfo(read.text);
   const scanned = !typed && text.length < SCANNED_IF_SHORTER_THAN;
   const trimmed = text.slice(0, MAX_TEXT_CHARS);
   const attempts = [];

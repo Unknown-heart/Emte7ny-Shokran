@@ -4362,6 +4362,7 @@ function examImportPanelHTML(){
     '<div class="exam-import-or"><span>'+L('أو اكتب الامتحان هنا','or type the exam here')+'</span></div>'+
     '<textarea id="examText" class="exam-import-text" rows="6" placeholder="'+L('1) السؤال الأول\nA) اختيار\nB) اختيار\n2) صح أم خطأ: ...','1) First question\nA) choice\nB) choice\n2) True or false: ...')+'"></textarea>'+
     '<div class="exam-import-note muted" id="examImportNote">'+L('ورقة نصية بتتقرأ من القارئين. لو الملف صورة أو سكان، القارئ الأساسي بس هو اللي بيقدر يقراه.','A text PDF is read by both readers. A scan or a photo can only be read by the main reader.')+'</div>'+
+    '<div class="exam-import-note muted" id="examImportPrivacy">'+L('بلاش بيانات طلاب في الورقة: الاسم والفصل ورقم الجلوس بيتشالوا قبل ما النص يتبعت للقارئ، بس الأحسن متكونش موجودة من الأصل.','Keep student details out of the paper: names, classes and seat numbers are removed before the text reaches the reader, but it is better if they were never there.')+'</div>'+
   '</div>';
 }
 function examImportToggle(){
