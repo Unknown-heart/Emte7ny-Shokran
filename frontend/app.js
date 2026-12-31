@@ -3930,7 +3930,7 @@ async function adminWhatsappMessages(){
     '</span></div>'+
     '<form class="form" id="waForm" onsubmit="waSendMessage(event)">'+
       '<label>'+L('الرسالة','Message')+
-        '<textarea id="waMsgText" rows="5" maxlength="900" placeholder="'+L('اكتب الرسالة هنا…','Write the message here…')+'"></textarea>'+
+        '<textarea id="waMsgText" rows="5" maxlength="900" dir="auto" placeholder="'+L('اكتب الرسالة هنا…','Write the message here…')+'"></textarea>'+
         '<small class="muted" id="waMsgCount" dir="ltr" style="text-align:end">0 / 900</small>'+
       '</label>'+
       '<div class="grid c2">'+
@@ -3954,7 +3954,7 @@ async function adminWhatsappMessages(){
         '</label>'+
       '</div>'+
       '<label id="waButtonReplyRow" style="display:none">'+L('الرد التلقائي لما حد يدوس الزرار','The reply that goes out when someone taps the button')+
-        '<textarea id="waMsgAutoReply" rows="3" maxlength="600" placeholder="'+L('اللي هيتبعتله أول ما يدوس، مثال: اكتب اقتراحك هنا','What they get the moment they tap, for example: اكتب اقتراحك هنا')+'"></textarea>'+
+        '<textarea id="waMsgAutoReply" rows="3" maxlength="600" dir="auto" placeholder="'+L('اللي هيتبعتله أول ما يدوس، مثال: اكتب اقتراحك هنا','What they get the moment they tap, for example: اكتب اقتراحك هنا')+'"></textarea>'+
         '<small class="muted">'+L('اختياري. لو سيبته فاضي الزرار مش هيبعت حاجة.','Optional. Leave it empty and a tap sends nothing back.')+'</small>'+
       '</label>'+
       '<div class="notice" id="waMsgNote" hidden></div>'+
