@@ -3359,6 +3359,7 @@ function adminPage(p){
   const ar=S.lang==='ar';
   const meta=p==='visitors'?[ar?'الزوار':'Visitors',ar?'كل اللي فتحوا الموقع، الأحدث الأول.':'Everyone who opened the site, newest first.']
     :p==='devvisits'?[ar?'زيارات المطورين':'Developers visits',ar?'كل اللي فتحوا صفحة المطورين، الأحدث الأول.':'Everyone who opened the Developers page, newest first.']
+    :p==='wamsgs'?[ar?'رسايل واتساب':'WhatsApp messages',ar?'ابعت رسالة لرقم واحد أو لكل المسجلين، ومعاها زرار لو حبيت.':'Send a message to one number or to everyone, with an optional button.']
     :(pages[p]||['Admin center','']);
   return title(meta[0],meta[1])+adminTabs('admin:'+p)+'<div id="adminRoot"><div class="card empty">Loading…</div></div>';
 }
@@ -3919,7 +3920,7 @@ async function adminWhatsappMessages(){
   if(!root.isConnected)return;
   const lim=d.limits||{},aud=d.audience||{};
   const status=d.connected
-    ? '<span class="badge good">'+L('متصل ','Connected ')+esc(d.phone||'')+'</span>'
+    ? '<span class="badge good">'+L('متصل ','Connected ')+'<span dir="ltr">'+esc(d.phone||'')+'</span></span>'
     : '<span class="badge warn">'+L('الواتساب مش متوصل','WhatsApp is not connected')+'</span>';
   root.innerHTML=
     '<div class="logs-toolbar"><div>'+status+'</div><span class="muted">'+
@@ -3930,7 +3931,7 @@ async function adminWhatsappMessages(){
     '<form class="form" id="waForm" onsubmit="waSendMessage(event)">'+
       '<label>'+L('الرسالة','Message')+
         '<textarea id="waMsgText" rows="5" maxlength="900" placeholder="'+L('اكتب الرسالة هنا…','Write the message here…')+'"></textarea>'+
-        '<small class="muted" id="waMsgCount">0 / 900</small>'+
+        '<small class="muted" id="waMsgCount" dir="ltr" style="text-align:end">0 / 900</small>'+
       '</label>'+
       '<div class="grid c2">'+
         '<label>'+L('تبعت لمين','Who gets it')+
