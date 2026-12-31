@@ -54,10 +54,12 @@
     box-shadow:
       0 18px 44px rgba(0, 0, 0, 0.22),
       inset 0 1px 0 rgba(255, 255, 255, 0.26);
-    /* no blur at all: the bar is plain translucent glass, so the page behind it
-       stays crisp instead of being smeared */
+    /* a lens, not a frost: the bar bends and slightly magnifies the page behind
+       it. --dock-lens-panel is an SVG displacement map built to the bar's own
+       size in mobile-dock-glass.js; where that is unavailable the bar is plain
+       translucent glass. Never a blur: nothing here softens the page. */
     -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    backdrop-filter: var(--dock-lens-panel, none);
   }
 
   /* the pill is now only a layout box for the items and the lens: it paints
@@ -94,6 +96,8 @@
       linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03)),
       linear-gradient(rgba(150, 122, 236, 0.06), rgba(150, 122, 236, 0.06)),
       rgba(9, 8, 15, 0.05);
+    /* the indicator rides inside the bar's lens, so it does not bend the page a
+       second time: it is clear glass with a rim only */
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow:
