@@ -3953,6 +3953,10 @@ async function adminWhatsappMessages(){
           '<input id="waMsgButtonLabel" maxlength="20" dir="auto" placeholder="'+L('مثال: ضيف اقتراحك','For example: ضيف اقتراحك')+'">'+
         '</label>'+
       '</div>'+
+      '<label id="waButtonReplyRow" style="display:none">'+L('الرد التلقائي لما حد يدوس الزرار','The reply that goes out when someone taps the button')+
+        '<textarea id="waMsgAutoReply" rows="3" maxlength="600" placeholder="'+L('اللي هيتبعتله أول ما يدوس، مثال: اكتب اقتراحك هنا','What they get the moment they tap, for example: اكتب اقتراحك هنا')+'"></textarea>'+
+        '<small class="muted">'+L('اختياري. لو سيبته فاضي الزرار مش هيبعت حاجة.','Optional. Leave it empty and a tap sends nothing back.')+'</small>'+
+      '</label>'+
       '<div class="notice" id="waMsgNote" hidden></div>'+
       '<div class="actions"><button class="btn primary" type="submit">'+L('ابعت','Send')+'</button></div>'+
     '</form>'+
@@ -3971,6 +3975,7 @@ function waButtonToggle(){
   const sel=$('#waButtonKind');
   const on=!!sel&&!!sel.value;
   const row=$('#waButtonLabelRow');if(row)row.style.display=on?'':'none';
+  const reply=$('#waButtonReplyRow');if(reply)reply.style.display=on?'':'none';
   if(on){const i=$('#waMsgButtonLabel');if(i&&!i.value)i.focus()}
 }
 function renderWaJobs(jobs,ar){
@@ -4002,6 +4007,7 @@ async function waSendMessage(ev){
   const phone=phoneFromRow('waMsg');
   const withButton=!!$('#waButtonKind')?.value;
   const buttonLabel=withButton?String($('#waMsgButtonLabel')?.value||'').trim():'';
+  const autoReply=withButton?String($('#waMsgAutoReply')?.value||'').trim():'';
   const note=$('#waMsgNote');
   const show=msg=>{if(note){note.hidden=false;note.textContent=msg}};
   if(note)note.hidden=true;
@@ -4013,7 +4019,7 @@ async function waSendMessage(ev){
     if(!ok)return;
   }
   try{
-    await api('/api/admin/whatsapp/messages',{method:'POST',body:JSON.stringify({text,audience,phone,buttonLabel})});
+    await api('/api/admin/whatsapp/messages',{method:'POST',body:JSON.stringify({text,audience,phone,buttonLabel,autoReply})});
     show(L('بدأ الإرسال. تحت هتشوف مين وصلته ومين لأ.','Sending started. Below you can watch who takes it and who does not.'));
     const cur=await api('/api/admin/whatsapp/messages',{cache:'no-store'});
     renderWaJobs(cur.jobs||[],ar);

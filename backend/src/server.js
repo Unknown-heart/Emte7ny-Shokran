@@ -2772,6 +2772,14 @@ const WA_SEND_DELAY_MS=Math.max(1200,Number(process.env.WHATSAPP_SEND_DELAY_MS||
 const WA_MAX_RECIPIENTS=Math.max(1,Number(process.env.WHATSAPP_BULK_MAX||100));
 const WA_DAILY_CAP=Math.max(1,Number(process.env.WHATSAPP_BULK_DAILY||200));
 const waJobs=new Map();
+// Button id -> the reply the sender wrote for it. A tap can arrive hours later, so
+// this outlives the job that sent the message; it is trimmed to the newest 500.
+const waAutoReplies=new Map();
+function waRememberAutoReply(buttonId,entry){
+  waAutoReplies.set(buttonId,entry);
+  if(waAutoReplies.size>500){const oldest=waAutoReplies.keys().next().value;if(oldest)waAutoReplies.delete(oldest)}
+}
+whatsappBaileys.onMessageButton(({id})=>{const entry=waAutoReplies.get(String(id));return entry?entry.text:null});
 const waSleep=ms=>new Promise(r=>setTimeout(r,ms));
 const waDigits=v=>String(v||'').replace(/[^0-9]/g,'');
 function waJobView(job){
@@ -2838,6 +2846,7 @@ app.post('/api/admin/whatsapp/messages',requireSuperAdmin,async(req,res)=>{
         recipients:recipients.slice(0,20),
         limits:{delayMs:WA_SEND_DELAY_MS,maxPerRun:WA_MAX_RECIPIENTS,dailyCap:WA_DAILY_CAP,sentToday,leftToday:room}});
     }
+    const autoReply=String(req.body?.autoReply||'').trim().slice(0,600);
     const actor={session:{userId:req.session.userId}};
     const id='wa-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
     const job={id,status:'running',total:recipients.length,sent:0,failed:0,results:[],text,buttonLabel:buttonLabel||'',startedAt:new Date().toISOString(),finishedAt:null};
@@ -2846,6 +2855,7 @@ app.post('/api/admin/whatsapp/messages',requireSuperAdmin,async(req,res)=>{
       for(let i=0;i<recipients.length;i++){
         const person=recipients[i];
         const buttonId=buttonLabel?('msg:'+id+':'+i):'';
+        if(buttonId&&autoReply)waRememberAutoReply(buttonId,{text:autoReply,at:Date.now(),jobId:id});
         let out={ok:false,error:'not sent'};
         try{
           out=buttonLabel

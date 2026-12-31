@@ -27,6 +27,7 @@ let reconnectTimer = null;
 let attempts = 0;
 let lib = null;
 let onNotRequestedHandler = null;
+let onMessageButtonHandler = null;
 
 // The wording the person gets when they press the button, and the button itself.
 export const NOT_REQUESTED_BUTTON = 'لم أطلب الكود';
@@ -36,6 +37,13 @@ export const NOT_REQUESTED_REPLY = 'تم تفعيل الحماية على حسا
 // support ticket, close any session already open on that account, keep a record.
 export function onNotRequested(handler) {
   onNotRequestedHandler = handler;
+}
+
+// A message sent from the admin center carries its own button id ("msg:<job>:<n>").
+// server.js hands in what to say when someone presses it; returning nothing means
+// this button has no reply and the press is ignored.
+export function onMessageButton(handler) {
+  onMessageButtonHandler = handler;
 }
 
 const PHONE = () => String(process.env.WHATSAPP_PHONE || '').replace(/[^0-9]/g, '');
@@ -185,7 +193,20 @@ async function connect() {
         for (const m of update.messages || []) {
           if (!m || !m.message || m.key?.fromMe) continue;
           const id = pressedButtonId(m.message);
-          if (!id || !id.startsWith('notrequested:')) continue;
+          if (!id) continue;
+          // A button from a message sent in the admin center: answer with the text
+          // the sender wrote for it, if they wrote one.
+          if (id.startsWith('msg:')) {
+            const pressPhone = digits(String(m.key?.remoteJid || '').split('@')[0]);
+            try {
+              const reply = onMessageButtonHandler ? await onMessageButtonHandler({ id, phone: pressPhone }) : null;
+              if (reply) await sock.sendMessage(m.key.remoteJid, { text: String(reply) }, { quoted: m });
+            } catch (e) {
+              console.log('[whatsapp] could not answer a message button:', e.message);
+            }
+            continue;
+          }
+          if (!id.startsWith('notrequested:')) continue;
           const parts = id.split(':');
           const phone = digits(parts[1]) || digits(String(m.key?.remoteJid || '').split('@')[0]);
           const purpose = String(parts[2] || 'SIGNUP').toUpperCase() === 'RESET' ? 'RESET' : 'SIGNUP';
