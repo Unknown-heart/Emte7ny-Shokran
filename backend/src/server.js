@@ -2902,6 +2902,13 @@ app.post('/api/developers/visit',async(req,res)=>{
   }catch(e){console.error('Developer visit tracking failed:',e.message);res.status(500).json({error:'Could not record the visit'});}
 });
 
+app.delete('/api/admin/developer-visits/:id',requireSuperAdmin,async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id))return res.status(400).json({error:'Invalid record'});
+  try{await q('DELETE FROM developer_visits WHERE id=?',[id]);res.json({ok:true})}
+  catch(e){console.error('Developer visit delete failed:',e.message);res.status(500).json({error:'Could not delete the record'});}
+});
+
 app.get('/api/admin/developer-visits',requireSuperAdmin,async(req,res)=>{
   try{
     const [visits]=await q(`SELECT v.id,v.created_at,v.ip_address,v.browser,v.operating_system,v.device_type,v.device_info,v.language,v.referrer,

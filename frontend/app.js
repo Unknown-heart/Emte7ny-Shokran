@@ -3913,14 +3913,19 @@ async function loadDeveloperVisits(){
         '<th>'+L('مين','Who')+'</th><th>'+L('إمتى','When')+'</th><th class="hide-sm">'+L('الجهاز','Device')+'</th><th class="hide-sm">'+L('المتصفح','Browser')+'</th><th class="hide-sm">'+L('عنوان IP','IP')+'</th>'+
       '</tr></thead><tbody>'+
       (rows.length?rows.map(v=>'<tr>'+
-        '<td data-label="'+esc(L('مين','Who'))+'"><b>'+esc(who(v))+'</b>'+(v.account_phone?'<small class="muted" dir="ltr"> +'+esc(v.account_phone)+'</small>':'')+(v.account_email?'<small class="muted" dir="ltr"> '+esc(v.account_email)+'</small>':'')+'</td>'+
+        '<td data-label="'+esc(L('مين','Who'))+'"><b>'+esc(who(v))+'</b>'+(v.account_phone?'<small class="muted" dir="ltr"> '+esc(String(v.account_phone).replace(/^\+/,'').replace(/^/,'+'))+'</small>':'')+(v.account_email?'<small class="muted" dir="ltr"> '+esc(v.account_email)+'</small>':'')+'</td>'+
         '<td class="muted" data-label="'+esc(L('إمتى','When'))+'">'+esc(when(v.created_at))+'</td>'+
         '<td class="hide-sm" data-label="'+esc(L('الجهاز','Device'))+'">'+esc(v.device_type||'—')+'<small class="muted"> '+esc(v.device_info||'')+'</small></td>'+
         '<td class="hide-sm" data-label="'+esc(L('المتصفح','Browser'))+'">'+esc(v.browser||'—')+'<small class="muted"> '+esc(v.operating_system||'')+'</small></td>'+
         '<td class="hide-sm" dir="ltr" data-label="IP">'+esc(v.ip_address||'—')+'</td>'+
+        '<td><button class="btn ghost" onclick="deleteDeveloperVisit('+Number(v.id)+')">'+L('حذف','Delete')+'</button></td>'+
       '</tr>').join(''):'<tr><td colspan="5">'+L('لسه محدش فتح صفحة المطورين.','Nobody has opened the Developers page yet.')+'</td></tr>')+
       '</tbody></table></div>';
   }catch(err){root.innerHTML='<div class="card notice">'+esc(err.message||L('مش قادر أجيب الزيارات','Could not load the visits'))+'</div>'}
+}
+async function deleteDeveloperVisit(id){
+  if(!await confirmAction('Delete this visit record?'))return;
+  try{await api('/api/admin/developer-visits/'+id,{method:'DELETE'});loadDeveloperVisits();toast('Deleted ✓')}catch(e){toast(e.message)}
 }
 
 async function adminReports(){
