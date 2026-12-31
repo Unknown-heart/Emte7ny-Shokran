@@ -2756,7 +2756,7 @@ app.get('/api/admin/whatsapp/qr',requireSuperAdmin,async(req,res)=>{
 });
 app.post('/api/admin/whatsapp/pair',requireSuperAdmin,async(req,res)=>{
   try{
-    const out=await whatsappBaileys.pairNow();
+    const out=await whatsappBaileys.pairNow({force:Boolean(req.body&&req.body.force)});
     res.json({ok:Boolean(out.ok),pairingCode:out.pairingCode||null,error:out.error||null,whatsapp:whatsappStatus()});
   }catch(e){res.status(500).json({error:'Could not start pairing'});}
 });

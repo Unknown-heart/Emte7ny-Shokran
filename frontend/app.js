@@ -4002,35 +4002,43 @@ async function adminPairQr(){
   poll();
   window.b4QrPoll=setInterval(poll,1500);
 }
-async function adminPairWhatsapp(){
+async function adminPairWhatsapp(force){
+  const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
   try{
-    const d=await api('/api/admin/whatsapp/pair',{method:'POST'});
+    const d=await api('/api/admin/whatsapp/pair',{method:'POST',body:JSON.stringify({force:!!force})});
     const st=d.whatsapp||{};
     const raw=String(d.pairingCode||'').trim();
     const pretty=raw.length===8?raw.slice(0,4)+'-'+raw.slice(4):raw;
     let body='';
     if(d.ok&&raw){
-      body='<h3 class="pair-code-title">Pairing code</h3>'+
+      const left=Math.max(0,Math.round(Number(st.pairingCodeExpiresInMs||60000)/1000));
+      body='<h3 class="pair-code-title">'+L('كود الربط','Pairing code')+'</h3>'+
         '<div class="pair-code" dir="ltr">'+esc(pretty)+'</div>'+
-        '<div class="actions-row"><button class="btn ghost" onclick="navigator.clipboard?.writeText(\''+esc(raw)+'\').then(()=>toast(\'Copied ✓\'))">Copy code</button><button class="btn ghost" onclick="adminPairQr()">Use a QR code instead</button></div>'+
-        '<ol class="muted pair-steps"><li>Open WhatsApp on <b dir="ltr">'+esc(st.phone||'the number')+'</b>.</li><li>Settings → Linked devices → Link with phone number.</li><li>Type the code above. It expires after a few minutes.</li></ol>';
+        '<p class="muted" id="pairCodeLeft">'+L('الكود شغال لمدة '+left+' ثانية.','The code works for '+left+' seconds.')+'</p>'+
+        '<div class="actions-row"><button class="btn ghost" onclick="navigator.clipboard?.writeText(\''+esc(raw)+'\').then(()=>toast(\'Copied ✓\'))">'+L('انسخ الكود','Copy code')+'</button><button class="btn ghost" onclick="adminPairWhatsapp(true)">'+L('كود جديد','New code')+'</button><button class="btn ghost" onclick="adminPairQr()">'+L('استخدم QR بدلًا منه','Use a QR code instead')+'</button></div>'+
+        '<ol class="muted pair-steps">'+
+          '<li>'+L('افتح واتساب على الرقم <b dir="ltr">'+esc(st.phone||'')+'</b> — الكود بيتكتب على الموبايل اللي شايل الرقم ده، مش على أي موبايل تاني.','Open WhatsApp on <b dir="ltr">'+esc(st.phone||'the number')+'</b> — the code goes on the phone that holds that number, not on any other phone.')+'</li>'+
+          '<li>'+L('الإعدادات ← الأجهزة المرتبطة ← ربط جهاز ← الربط برقم الهاتف.','Settings → Linked devices → Link a device → Link with phone number.')+'</li>'+
+          '<li>'+L('اكتب الكود. صلّح الشاشة دي الأول وبعدين دوس على الزرار، لأن الكود بيبدأ العد من أول ما يظهر.','Type the code. Open that screen first, then press the button: the countdown starts the moment the code appears.')+'</li>'+
+        '</ol>';
+      if(!window.b4PairTimer){
+        window.b4PairTimer=setInterval(()=>{
+          const el=document.getElementById('pairCodeLeft');
+          if(!el){clearInterval(window.b4PairTimer);window.b4PairTimer=null;return}
+          const m=String(el.textContent).match(/(\d+)/);
+          const n=m?Number(m[1])-1:0;
+          if(n<=0){el.textContent=L('الكود ده انتهى. دوس "كود جديد".','This code has expired. Press "New code".');clearInterval(window.b4PairTimer);window.b4PairTimer=null;return}
+          el.textContent=L('الكود شغال لمدة '+n+' ثانية.','The code works for '+n+' seconds.');
+        },1000);
+      }
     }else if(d.ok){
-      body='<p class="muted">'+esc(st.note||'This number is already paired. There is nothing to type.')+'</p>';
+      body='<p class="muted">'+esc(st.note||L('الرقم ده متوصل بالفعل.','This number is already paired.'))+'</p>';
     }else{
-      body='<div class="card notice">'+esc(d.error||st.lastError||'Could not start pairing')+'</div>'+
-        '<p class="muted">Check that WHATSAPP_PROVIDER=baileys and WHATSAPP_PHONE are set in .env, then read the server log for the reason.</p>';
+      body='<div class="card notice">'+esc(d.error||st.lastError||L('مش قادر أبدأ الربط','Could not start pairing'))+'</div>';
     }
-    modal('<div class="modalhead"><h2>Pair WhatsApp</h2><button class="close" onclick="b4Close()">×</button></div>'+body+'<div class="actions-row"><button class="btn primary" onclick="b4Close();adminWhatsapp()">Done</button></div>');
-  }catch(e){toast(e.message||'Could not start pairing')}
+    modal('<div class="modalhead"><h2>'+L('ربط واتساب','Pair WhatsApp')+'</h2><button class="close" onclick="b4Close()">×</button></div>'+body+'<div class="actions-row"><button class="btn primary" onclick="b4Close();adminWhatsapp()">'+L('تم','Done')+'</button></div>');
+  }catch(e){toast(e.message||L('مش قادر أبدأ الربط','Could not start pairing'))}
 }
-
-
-
-
-
-
-
-
 async function loadRoles(){
   const r=$('#adminRoot');
   try{

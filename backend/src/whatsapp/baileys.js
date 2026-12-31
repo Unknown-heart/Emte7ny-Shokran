@@ -13,6 +13,12 @@ let sock = null;
 let connected = false;
 let paired = false;
 let pairingCode = null;
+// When the code was asked for. WhatsApp keeps a code alive for about a minute and
+// a second request makes the first one worthless, so the age is tracked and the
+// same code is handed back while it is still good.
+let pairingIssuedAt = 0;
+const PAIRING_CODE_TTL_MS = 60000;
+let socketStartedAt = 0;
 let lastQr = null;
 let lastError = null;
 let lastConnectedAt = null;
@@ -104,6 +110,9 @@ export function status() {
     hasQr: Boolean(lastQr),
     phone: PHONE() ? '+' + PHONE() : null,
     pairingCode: pairingCode || null,
+    pairingCodeAgeMs: pairingCode ? Date.now() - pairingIssuedAt : null,
+    pairingCodeExpiresInMs: pairingCode ? Math.max(0, PAIRING_CODE_TTL_MS - (Date.now() - pairingIssuedAt)) : null,
+    pairingCodeExpired: Boolean(pairingCode && Date.now() - pairingIssuedAt >= PAIRING_CODE_TTL_MS),
     lastError,
     lastConnectedAt,
     note: connected
@@ -117,6 +126,7 @@ export function status() {
 async function requestPairingCode(socket) {
   const code = await socket.requestPairingCode(PHONE());
   pairingCode = code;
+  pairingIssuedAt = Date.now();
   const pretty = String(code).length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
   console.log('============================================================');
   console.log(' WhatsApp sender pairing code: ' + pretty);
@@ -161,6 +171,7 @@ async function connect() {
     };
     if (lib.Browsers) opts.browser = lib.Browsers.ubuntu('Chrome');
     sock = lib.makeWASocket(opts);
+    socketStartedAt = Date.now();
     // Keep a handle on this socket: a close event from an older socket must never
     // clear the socket that replaced it.
     const socket = sock;
@@ -212,7 +223,9 @@ async function connect() {
       if (connection === 'close') {
         connected = false;
         lastQr = null;
+        // A closed socket takes its code with it.
         pairingCode = null;
+        pairingIssuedAt = 0;
         // A closed socket cannot be reused: requestPairingCode() on it throws
         // "Connection Closed" forever, which is what made the admin button and
         // the QR dialog fail after the session dropped. Drop it here so the next
@@ -267,6 +280,10 @@ function scheduleReconnect() {
   const delay = Math.min(60000, 5000 * attempts);
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
+    // Never replace the socket that is holding a live pairing code: doing that
+    // silently kills the code the owner is typing, which is what "Couldn't link
+    // device" was.
+    if (pairingCode && Date.now() - pairingIssuedAt < PAIRING_CODE_TTL_MS) return;
     if (!connected) connect();
   }, delay);
 }
@@ -298,10 +315,36 @@ async function waitForPairingWindow(socket, timeoutMs = 30000) {
   return Boolean(sock);
 }
 
-export async function pairNow() {
-  if (!sock) await connect();
-  if (!sock) return { ok: false, error: lastError || 'Could not start the WhatsApp connection' };
+export async function pairNow({ force = false } = {}) {
   if (paired && connected) return { ok: true, alreadyPaired: true, status: status() };
+  // One code at a time. Asking again makes WhatsApp throw the previous code away,
+  // so an unexpired one is handed back instead of replaced, unless the owner
+  // pressed "New code" on purpose.
+  if (!force && pairingCode && Date.now() - pairingIssuedAt < PAIRING_CODE_TTL_MS) {
+    return { ok: true, pairingCode, reused: true, status: status() };
+  }
+  // WhatsApp ties the code to the handshake that asked for it. A socket that has
+  // been sitting on a QR for hours no longer yields a code a phone can use, so
+  // every pairing starts from a fresh socket.
+  const socketAge = sock ? Date.now() - socketStartedAt : Infinity;
+  if (!sock || socketAge > 15000) {
+    if (sock) {
+      const old = sock;
+      sock = null;
+      try { old.ev?.removeAllListeners?.('connection.update'); } catch {}
+      try { await old.end?.(undefined); } catch {}
+    }
+    pairingCode = null;
+    pairingIssuedAt = 0;
+    lastQr = null;
+    await connect();
+  }
+  if (!sock) return { ok: false, error: lastError || 'Could not start the WhatsApp connection' };
+  // A fresh connect() may have asked for a code by itself (auto-pair); asking
+  // again here would throw that one away.
+  if (pairingCode && Date.now() - pairingIssuedAt < PAIRING_CODE_TTL_MS) {
+    return { ok: true, pairingCode, status: status() };
+  }
   try {
     await waitForPairingWindow(sock);
     if (!sock) return { ok: false, error: lastError || 'The connection closed before pairing could start' };
