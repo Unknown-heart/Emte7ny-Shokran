@@ -172,9 +172,13 @@ const ARABIC_LETTER = /[\u0621-\u064A]/;
 function looksReversed(line) {
   const t = line.trim();
   if (!t) return false;
+  // In a line stored in visual order the sentence's full stop, or its number
+  // mark, sits at the START of the string, and an opening bracket is left at the
+  // END. A line that merely ends with ")" is not evidence of anything: a normal
+  // Arabic question numbered "(1)" ends that way too.
   if (/^[.\u061F\u060C!]/.test(t)) return true;
-  if (/[)\]]\s*$/.test(t)) return true;
-  if (/\)\s*\d+\s*$/.test(t)) return true;
+  if (/^[)\]]/.test(t)) return true;
+  if (/[\u0028\u005B]\s*$/.test(t)) return true;
   return false;
 }
 
@@ -195,6 +199,17 @@ export function normalizeArabicText(input) {
     if (hasArabic && (pageIsReversed || visual)) out = reverseVisualLine(out);
     return out.normalize('NFKC').replace(/\u0640/g, '').replace(/[\u200C\u200D]/g, '');
   }).join('\n');
+}
+
+// Text that already reads in the right order only needs its presentation forms
+// folded and its joining marks dropped. Running the page reversal on it a second
+// time would flip it back: a question that ends with its "(1)" mark looks exactly
+// like a reversed line to the detector.
+export function cleanArabic(input) {
+  return String(input ?? '')
+    .normalize('NFKC')
+    .replace(/\u0640/g, '')
+    .replace(/[\u200C\u200D]/g, '');
 }
 
 export async function readPdfText(buffer) {
@@ -267,7 +282,7 @@ export function normalizeQuestions(raw) {
   for (const item of list) {
     // A gap the paper leaves as empty space becomes visible dots before anything
     // collapses the spaces, so the reader of the exam can see where the answer goes.
-    let text = normalizeArabicText(String(item?.question ?? item?.questionText ?? ''))
+    let text = cleanArabic(String(item?.question ?? item?.questionText ?? ''))
       .replace(/\[\[\s*gap\s*\]\]/gi, ' ....... ')
       .replace(/[ \t]{3,}/g, ' ....... ')
       .replace(/\s+/g, ' ')
@@ -498,7 +513,7 @@ function applyAnswers(questions, parsed) {
 }
 
 export async function extractExamFromSource({ buffer = null, text: typedText = '', mimeType = 'application/pdf', kind = '' } = {}) {
-  const typed = normalizeArabicText(String(typedText || '')).trim();
+  const typed = cleanArabic(String(typedText || '')).replace(/\r/g,'').trim();
   const isImage = !typed && (kind === 'image' || /^image\//i.test(String(mimeType || '')));
   const isWord = !typed && (kind === 'docx' || /wordprocessingml/i.test(String(mimeType || '')) || /\.docx$/i.test(String(mimeType || '')));
   const read = typed
