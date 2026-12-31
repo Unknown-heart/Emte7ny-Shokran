@@ -44,9 +44,9 @@
        as glass rather than a flat grey block. The tint is the thing that hides
        page text, not the blur alone - same split the reference uses. */
     background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.01)),
-      rgba(17, 17, 21, 0.66);
-    border: 1px solid rgba(255, 255, 255, 0.22);
+      linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02)),
+      rgba(18, 18, 22, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.26);
     box-shadow:
       0 12px 30px rgba(0, 0, 0, 0.34),
       0 2px 6px rgba(0, 0, 0, 0.20),
@@ -54,8 +54,8 @@
       inset 0 -1px 0 rgba(255, 255, 255, 0.05);
     /* a proper frost: the page behind is blurred hard and slightly enriched, so
        nothing shows through that could compete with the icons */
-    -webkit-backdrop-filter: blur(24px) saturate(150%);
-    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(26px) saturate(150%) brightness(0.55);
+    backdrop-filter: blur(26px) saturate(150%) brightness(0.55);
     /* keeps the frost inside the capsule and clips the active blob to it */
     overflow: hidden;
     isolation: isolate;
@@ -269,9 +269,11 @@
    over a white page. The labels stay white - that is what the tint is for. */
 html[data-theme="light"] .mobile-dock .dock-panel {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01)),
-    rgba(17, 17, 21, 0.74);
-  border-color: rgba(255, 255, 255, 0.30);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.01)),
+    rgba(15, 15, 18, 0.52);
+  border-color: rgba(255, 255, 255, 0.24);
+  -webkit-backdrop-filter: blur(26px) saturate(150%) brightness(0.45);
+  backdrop-filter: blur(26px) saturate(150%) brightness(0.45);
   box-shadow:
     0 14px 34px rgba(15, 23, 42, 0.30),
     0 3px 8px rgba(15, 23, 42, 0.18),
