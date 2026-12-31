@@ -5175,7 +5175,18 @@ async function deleteExamSubmission(examId,attemptId){
 async function delAPI(path,msg){if(!await confirmAction('Are you sure?'))return;try{await api(path,{method:'DELETE'});await loadData();render();toast(msg+' ✓')}catch(e){toast(e.message)}}
 
 
-function resolvedTheme(){return S.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):(S.theme==='dark'?'dark':'light')}
+// The colour the device reported when the page loaded. Some phones (Android
+// webviews, Chrome in some in-app browsers) answer "light" first and only then
+// report the real dark setting, which used to repaint the site dark under the
+// owner's hands a second after it opened. The device is read once per load, so
+// an explicit Light or Dark never changes by itself, and System follows the
+// phone at the next load instead of mid-session.
+let deviceThemeAtLoad=null;
+function deviceTheme(){
+  if(!deviceThemeAtLoad)deviceThemeAtLoad=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+  return deviceThemeAtLoad;
+}
+function resolvedTheme(){return S.theme==='system'?deviceTheme():(S.theme==='dark'?'dark':'light')}
 function applyTheme(){
   const t=resolvedTheme();
   document.documentElement.dataset.theme=t;
@@ -5185,14 +5196,15 @@ function applyTheme(){
 function setTheme(mode){
   S.theme=['dark','light','system'].includes(mode)?mode:'light';
   localStorage.b4Theme=S.theme;
+  // Choosing System re-reads the phone now; choosing Light or Dark is final.
+  deviceThemeAtLoad=null;
   if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.startViewTransition(()=>applyTheme())}else applyTheme();
   // The snow colour comes from the theme, so pick it up again after a switch.
   setTimeout(()=>{if(snowCanvas)snowResize()},60);
 }
 function toggleTheme(){setTheme(resolvedTheme()==='dark'?'light':'dark')}
-if(typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').addEventListener){
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(S.theme==='system')applyTheme()});
-}
+// No live listener on the device colour scheme: switching the phone to dark at
+// sunset must not flip a page that is already open. A reload picks it up.
 function setLang(lang){
   S.lang=lang==='ar'?'ar':'en';
   localStorage.b4Lang=S.lang;
