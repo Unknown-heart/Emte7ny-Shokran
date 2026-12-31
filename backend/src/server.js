@@ -447,6 +447,9 @@ async function ensurePermissionSchema() {
     const [exists]=await q("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='b4_visitors' AND COLUMN_NAME=? LIMIT 1",[column]);
     if(!exists.length)await q('ALTER TABLE b4_visitors ADD COLUMN '+column+' '+definition);
   }
+  // One row per visit to the Developers section: who came, when, and on what.
+  // The admin center shows it so the owner can see interest in that page.
+  await q("CREATE TABLE IF NOT EXISTS developer_visits (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NULL,visitor_key CHAR(64) NOT NULL,ip_address VARCHAR(64) NULL,user_agent TEXT NULL,browser VARCHAR(120) NULL,operating_system VARCHAR(120) NULL,device_type VARCHAR(80) NULL,device_info VARCHAR(255) NULL,language VARCHAR(80) NULL,referrer TEXT NULL,created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_devvisits_created(created_at),INDEX idx_devvisits_user(user_id),INDEX idx_devvisits_key(visitor_key,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await relabelVisitorRows();
   await q("CREATE TABLE IF NOT EXISTS profile_images(entity_type VARCHAR(20) NOT NULL,entity_id BIGINT UNSIGNED NOT NULL,mime_type VARCHAR(120) NOT NULL,data MEDIUMBLOB NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(entity_type,entity_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   await q("CREATE TABLE IF NOT EXISTS push_subscriptions(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,endpoint TEXT NOT NULL,endpoint_hash CHAR(64) NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,expiration_time BIGINT NULL,device_name VARCHAR(180) NULL,browser_name VARCHAR(80) NULL,os_name VARCHAR(80) NULL,device_type VARCHAR(40) NULL,platform VARCHAR(120) NULL,language VARCHAR(40) NULL,timezone VARCHAR(100) NULL,screen_resolution VARCHAR(40) NULL,user_agent VARCHAR(500) NULL,permission_status VARCHAR(20) NOT NULL DEFAULT 'granted',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,INDEX idx_push_user(user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
@@ -2872,6 +2875,50 @@ app.get('/api/admin/visitors',requireSuperAdmin,async(req,res)=>{
   }catch(e){console.error('Visitors list failed:',e.message);res.status(500).json({error:'Could not load visitors'});}
 });
 
+// A visit to the Developers page. Public: the page is public, and the point is to
+// know who looked at it, signed in or not. One row per visit, with a two-minute
+// guard so a page refresh or a quick back-and-forth is not counted twice.
+app.post('/api/developers/visit',async(req,res)=>{
+  try{
+    const clip=(v,n)=>String(v==null?'':v).trim().slice(0,n)||null;
+    const body=req.body||{};
+    const visitorKey=crypto.createHash('sha256').update(String(req.sessionID||'anonymous')).digest('hex');
+    const [recent]=await q("SELECT id FROM developer_visits WHERE visitor_key=? AND created_at > DATE_SUB(NOW(), INTERVAL 2 MINUTE) ORDER BY id DESC LIMIT 1",[visitorKey]);
+    if(recent.length){res.json({ok:true,counted:false});return;}
+    await q(`INSERT INTO developer_visits(user_id,visitor_key,ip_address,user_agent,browser,operating_system,device_type,device_info,language,referrer)
+      VALUES(?,?,?,?,?,?,?,?,?,?)`,[
+      req.session.userId||null,
+      visitorKey,
+      clip(req.ip||req.socket?.remoteAddress,64),
+      clip(req.get('user-agent'),2000),
+      clip(body.browser,120),
+      clip(body.operatingSystem,120),
+      clip(body.deviceType,80),
+      clip(body.deviceInfo,255),
+      clip(body.language,80),
+      clip(body.referrer,1000)
+    ]);
+    res.json({ok:true,counted:true});
+  }catch(e){console.error('Developer visit tracking failed:',e.message);res.status(500).json({error:'Could not record the visit'});}
+});
+
+app.get('/api/admin/developer-visits',requireSuperAdmin,async(req,res)=>{
+  try{
+    const [visits]=await q(`SELECT v.id,v.created_at,v.ip_address,v.browser,v.operating_system,v.device_type,v.device_info,v.language,v.referrer,
+        u.display_name account_name,u.phone account_phone,u.email account_email,u.username account_username
+      FROM developer_visits v LEFT JOIN users u ON u.id=v.user_id
+      ORDER BY v.created_at DESC LIMIT 500`);
+    const [summary]=await q(`SELECT COUNT(*) visits,
+        COUNT(DISTINCT visitor_key) people,
+        SUM(CASE WHEN created_at >= CURDATE() THEN 1 ELSE 0 END) today,
+        SUM(CASE WHEN user_id IS NULL THEN 1 ELSE 0 END) guests,
+        COUNT(DISTINCT user_id) accounts
+      FROM developer_visits`);
+    res.setHeader('Cache-Control','private, no-store');
+    res.json({visits,summary:summary[0]||{}});
+  }catch(e){console.error('Developer visits list failed:',e.message);res.status(500).json({error:'Could not load developer visits'});}
+});
+
 app.get('/api/admin/overview',requireSuperAdmin,async(req,res)=>{
   const one=async(sql,args=[])=>{try{const [r]=await q(sql,args);return r[0]||{}}catch(e){return {}}};
   const accounts=await one("SELECT COUNT(*) total, SUM(CASE WHEN role='ADMIN' OR is_super_admin=1 THEN 1 ELSE 0 END) admins FROM users WHERE role IN ('CREATOR','ADMIN')");
@@ -3336,7 +3383,7 @@ app.use(express.static(frontendPath, { extensions: ['html'] }));
 // The pages the client actually routes to. Anything else is a real 404: answering
 // an unknown address with the home page at status 200 made every wrong link, and
 // every probe, look like a live page to a crawler.
-const APP_ROUTES=new Set(['/','/join','/reset-password','/exam','/results','/report-bug','/suggestions','/developers','/admin','/settings','/admin/accounts','/admin/exams','/admin/submissions','/admin/activity','/admin/reports','/admin/suggestions','/admin/developers','/admin/whatsapp','/admin/visitors','/exam-logs','/exam/builder']);
+const APP_ROUTES=new Set(['/','/join','/reset-password','/exam','/results','/report-bug','/suggestions','/developers','/admin','/settings','/admin/accounts','/admin/exams','/admin/submissions','/admin/activity','/admin/reports','/admin/suggestions','/admin/developers','/admin/whatsapp','/admin/visitors','/admin/developer-visits','/exam-logs','/exam/builder']);
 
 // The examiner's own pages need an account. A visitor with no session who opens one
 // of these links gets the site's sign-in page with 401 instead of an empty "my

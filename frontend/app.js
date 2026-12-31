@@ -907,7 +907,7 @@ function confirmAction(message,options={}){
 }
 const can=p=>{if(!S.me)return false;if(Number(S.me.is_super_admin)===1)return true;return (S.me.permissions||[]).includes(p)};
 const nav=[];
-const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam','exam-builder':'/exam/builder',results:'/results',reportBug:'/report-bug',suggestions:'/suggestions',developers:'/developers',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:suggestions':'/admin/suggestions','admin:developers':'/admin/developers','admin:whatsapp':'/admin/whatsapp','admin:visitors':'/admin/visitors','teacher:exam-logs':'/exam-logs'};
+const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam','exam-builder':'/exam/builder',results:'/results',reportBug:'/report-bug',suggestions:'/suggestions',developers:'/developers',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:suggestions':'/admin/suggestions','admin:developers':'/admin/developers','admin:whatsapp':'/admin/whatsapp','admin:visitors':'/admin/visitors','admin:devvisits':'/admin/developer-visits','teacher:exam-logs':'/exam-logs'};
 function b4PathForView(view){
   if(view==='join'&&S.joinCode)return '/e/'+String(S.joinCode).toUpperCase();
   if(['exam-fullscreen','exam-run','exam-locked','exam-unavailable','exam-result','exam-answers','exam-review','exam-preview'].includes(view)){
@@ -1637,7 +1637,7 @@ if(!window.__b4OutboxOnlineBound){
   window.__b4OutboxOnlineBound=true;
   }
 
-const ADMIN_TABS=[['admin','Overview','نظرة عامة'],['admin:accounts','Accounts','الحسابات'],['admin:exams','Exams','الامتحانات'],['admin:submissions','Submissions','التسليمات'],['admin:reports','Reports','البلاغات'],['admin:suggestions','Suggestions','الاقتراحات'],['admin:developers','Developers','المطورون'],['admin:activity','Logs','السجلات'],['admin:visitors','Visitors','الزوار'],['admin:whatsapp','WhatsApp','WhatsApp']];
+const ADMIN_TABS=[['admin','Overview','نظرة عامة'],['admin:accounts','Accounts','الحسابات'],['admin:exams','Exams','الامتحانات'],['admin:submissions','Submissions','التسليمات'],['admin:reports','Reports','البلاغات'],['admin:suggestions','Suggestions','الاقتراحات'],['admin:developers','Developers','المطورون'],['admin:activity','Logs','السجلات'],['admin:visitors','Visitors','الزوار'],['admin:devvisits','Dev visits','زيارات المطورين'],['admin:whatsapp','WhatsApp','WhatsApp']];
 function adminTabs(active){
   const tabs=ADMIN_TABS.filter(([v])=>v!=='admin:visitors'||isSuperAdminAccount());
   return '<div class="admin-tabs">'+tabs.map(([v,l,a])=>'<button class="admin-tab'+(v===active?' active':'')+'" onclick="go(\''+v+'\')">'+(S.lang==='ar'?(a||l):l)+'</button>').join('')+'</div>';
@@ -3280,6 +3280,7 @@ function render(){
     history.pushState({...(history.state||{}),b4View:S.view},'',b4PathForView(S.view));
   }
   const themeNow=resolvedTheme();
+  if(S.view==='developers'){try{trackDeveloperVisit()}catch(e){}}
   document.documentElement.dataset.theme=themeNow;
   document.documentElement.classList.toggle('dark',themeNow==='dark');
   document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
@@ -3345,9 +3346,11 @@ function render(){
 
 function adminPage(p){
   if(!isAdminAccount())return title('Admin center','This page is for admins only.')+adminEmpty('Ask the owner of the site to make your account an admin.');
-  const pages={accounts:['Accounts','Every user and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],suggestions:['Suggestions','Ideas people sent from the Suggestions page.'],developers:['Developers','The people behind the site, shown on the Developers page.'],activity:['Logs','Every action recorded on the site, newest first.'],visitors:['Visitors','Everyone who opened the site, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
+  const pages={accounts:['Accounts','Every user and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],suggestions:['Suggestions','Ideas people sent from the Suggestions page.'],developers:['Developers','The people behind the site, shown on the Developers page.'],activity:['Logs','Every action recorded on the site, newest first.'],visitors:['Visitors','Everyone who opened the site, newest first.'],devvisits:['Developers visits','Everyone who opened the Developers page, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
   const ar=S.lang==='ar';
-  const meta=p==='visitors'?[ar?'الزوار':'Visitors',ar?'كل اللي فتحوا الموقع، الأحدث الأول.':'Everyone who opened the site, newest first.']:(pages[p]||['Admin center','']);
+  const meta=p==='visitors'?[ar?'الزوار':'Visitors',ar?'كل اللي فتحوا الموقع، الأحدث الأول.':'Everyone who opened the site, newest first.']
+    :p==='devvisits'?[ar?'زيارات المطورين':'Developers visits',ar?'كل اللي فتحوا صفحة المطورين، الأحدث الأول.':'Everyone who opened the Developers page, newest first.']
+    :(pages[p]||['Admin center','']);
   return title(meta[0],meta[1])+adminTabs('admin:'+p)+'<div id="adminRoot"><div class="card empty">Loading…</div></div>';
 }
 
@@ -3680,6 +3683,7 @@ function adminLoad(p){
   if(p==='developers')return adminDevelopers();
   if(p==='activity')return adminActivity();
   if(p==='visitors')return loadVisitors();
+  if(p==='devvisits')return loadDeveloperVisits();
   if(p==='whatsapp')return adminWhatsapp();
   return adminOverview();
 }
@@ -3783,9 +3787,10 @@ function filterLogs(){
 }
 // A visitor session is recorded once per page load: what browser, what device,
 // where from. It is what the Visitors panel in the Admin center reads back.
-async function trackVisitor(){
-  if(!window.fetch||!navigator)return;
-  try{
+// What the browser will say about itself. Shared by the visitor record and the
+// Developers-page record, so both describe a device the same way.
+async function visitorPayload(){
+  {
     const ua=String(navigator.userAgent||'');
     const pick=(re)=>{const m=ua.match(re);return m?m[1]+' '+(m[2]||''):''};
     const browser=(pick(/(EdgA?|EdgiOS)\/([\d.]+)/)||pick(/(OPR)\/([\d.]+)/)||pick(/(Chrome)\/([\d.]+)/)||pick(/(Firefox)\/([\d.]+)/)||pick(/(Version)\/([\d.]+).*Safari/)||pick(/(Safari)\/([\d.]+)/)||'Unknown').replace(/^Version /,'Safari ');
@@ -3826,7 +3831,25 @@ async function trackVisitor(){
       hardwareConcurrency:navigator.hardwareConcurrency||0,
       deviceMemory:navigator.deviceMemory||0,
       touchPoints:navigator.maxTouchPoints||0};
+    return payload;
+  }
+}
+async function trackVisitor(){
+  if(!window.fetch||!navigator)return;
+  try{
+    const payload=await visitorPayload();
     await fetch(API+'/api/visitors/track',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true});
+  }catch(e){}
+}
+// One record per page load: opening the Developers page is the event, not every
+// repaint of it. The server also drops a second record inside two minutes.
+let devVisitSent=false;
+async function trackDeveloperVisit(){
+  if(devVisitSent||!window.fetch||!navigator)return;
+  devVisitSent=true;
+  try{
+    const payload=await visitorPayload();
+    await fetch(API+'/api/developers/visit',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true});
   }catch(e){}
 }
 
@@ -3871,6 +3894,33 @@ async function loadVisitors(){
         '</div></article>';
       }).join('')||'<div class="card empty">'+L('لسه مفيش زيارات متسجلة.','No visitor sessions recorded yet.')+'</div>')+'</div>';
   }catch(err){root.innerHTML='<div class="card notice">'+esc(err.message||'Could not load visitors')+'</div>'}
+}
+
+async function loadDeveloperVisits(){
+  const root=$('#adminRoot');if(!root)return;
+  const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
+  root.innerHTML='<div class="card notice">'+L('بجيب زيارات المطورين…','Loading Developers visits…')+'</div>';
+  try{
+    const d=await api('/api/admin/developer-visits',{cache:'no-store'});
+    const rows=d.visits||[],sum=d.summary||{};
+    if(!root.isConnected)return;
+    const when=v=>v?new Date(v).toLocaleString(ar?'ar-EG':'en-US'):'—';
+    const who=v=>v.account_name||v.account_username||(v.account_phone?'+'+String(v.account_phone):'')||L('زائر من غير حساب','Guest visitor');
+    root.innerHTML=
+      '<div class="logs-toolbar"><div><b>'+Number(sum.visits||rows.length)+'</b> '+L('زيارة','visits')+'</div>'+
+      '<span class="muted">'+L('النهارده ','today ')+Number(sum.today||0)+' · '+L('أشخاص ','people ')+Number(sum.people||0)+' · '+L('من غير حساب ','guests ')+Number(sum.guests||0)+'</span></div>'+
+      '<div class="card tablewrap"><table class="table admin-table"><thead><tr>'+
+        '<th>'+L('مين','Who')+'</th><th>'+L('إمتى','When')+'</th><th class="hide-sm">'+L('الجهاز','Device')+'</th><th class="hide-sm">'+L('المتصفح','Browser')+'</th><th class="hide-sm">'+L('عنوان IP','IP')+'</th>'+
+      '</tr></thead><tbody>'+
+      (rows.length?rows.map(v=>'<tr>'+
+        '<td data-label="'+esc(L('مين','Who'))+'"><b>'+esc(who(v))+'</b>'+(v.account_phone?'<small class="muted" dir="ltr"> +'+esc(v.account_phone)+'</small>':'')+(v.account_email?'<small class="muted" dir="ltr"> '+esc(v.account_email)+'</small>':'')+'</td>'+
+        '<td class="muted" data-label="'+esc(L('إمتى','When'))+'">'+esc(when(v.created_at))+'</td>'+
+        '<td class="hide-sm" data-label="'+esc(L('الجهاز','Device'))+'">'+esc(v.device_type||'—')+'<small class="muted"> '+esc(v.device_info||'')+'</small></td>'+
+        '<td class="hide-sm" data-label="'+esc(L('المتصفح','Browser'))+'">'+esc(v.browser||'—')+'<small class="muted"> '+esc(v.operating_system||'')+'</small></td>'+
+        '<td class="hide-sm" dir="ltr" data-label="IP">'+esc(v.ip_address||'—')+'</td>'+
+      '</tr>').join(''):'<tr><td colspan="5">'+L('لسه محدش فتح صفحة المطورين.','Nobody has opened the Developers page yet.')+'</td></tr>')+
+      '</tbody></table></div>';
+  }catch(err){root.innerHTML='<div class="card notice">'+esc(err.message||L('مش قادر أجيب الزيارات','Could not load the visits'))+'</div>'}
 }
 
 async function adminReports(){
@@ -5250,7 +5300,7 @@ function setupMobileDockAutoHide(){
 
 window.addEventListener('beforeunload',()=>clearInterval(window.examTimer));
 document.addEventListener('DOMContentLoaded',async()=>{
-handleGoogleResult();handleResetLink();const params=new URLSearchParams(location.search);const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:suggestions','admin:developers','admin:whatsapp','admin:visitors','teacher:exam-logs','exam-builder'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
+handleGoogleResult();handleResetLink();const params=new URLSearchParams(location.search);const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:suggestions','admin:developers','admin:whatsapp','admin:visitors','admin:devvisits','teacher:exam-logs','exam-builder'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
 // Establish the current page as the starting point, then restore prior in-app views on browser Back.
 history.replaceState({...(history.state||{}),b4View:S.view},'',location.href);
 window.addEventListener('popstate',event=>{
@@ -5749,7 +5799,7 @@ setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme()
 (function(){
   const viewKey='b4:current-view';
   const scrollKey='b4:scroll:'+location.pathname+location.search;
-  const valid=new Set(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:suggestions','admin:developers','admin:whatsapp','admin:visitors','teacher:exam-logs']);
+  const valid=new Set(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:suggestions','admin:developers','admin:whatsapp','admin:visitors','admin:devvisits','teacher:exam-logs']);
   window.b4RestoreView=()=>{try{const saved=sessionStorage.getItem(viewKey);if(saved&&valid.has(saved))return saved}catch(_){}return null};
   window.b4SaveView=view=>{try{if(valid.has(view))sessionStorage.setItem(viewKey,view)}catch(_){}};
   let savedY=null;try{const y=sessionStorage.getItem(scrollKey);if(y!==null)savedY=Number(y)}catch(_){}
