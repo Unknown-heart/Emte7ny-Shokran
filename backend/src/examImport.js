@@ -611,6 +611,9 @@ export async function extractExamFromSource({ buffer = null, text: typedText = '
     questions,
     provider,
     model,
+    // What the reader actually received, so a wrong reading order can be traced to
+    // the extraction or to the model without another round of guessing.
+    sample: text.slice(0, 300).replace(/\s+/g, ' ').trim(),
     pages,
     chars: text.length,
     scanned,
