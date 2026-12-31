@@ -3927,31 +3927,50 @@ async function adminWhatsappMessages(){
       L('أقصى ','max ')+Number(lim.maxPerRun||0)+L(' في المرة',' per send')+' · '+
       L('بين كل رسالة ','gap ')+(Number(lim.delayMs||0)/1000)+L(' ثانية','s')+
     '</span></div>'+
-    '<div class="card" style="display:grid;gap:12px">'+
-      '<label>'+L('الرسالة','Message')+'<textarea id="waMsgText" rows="4" maxlength="900" placeholder="'+L('اكتب الرسالة هنا…','Write the message here…')+'"></textarea></label>'+
-      '<div class="actions-row">'+
-        '<label style="display:flex;align-items:center;gap:8px"><input type="radio" name="waAud" value="one" checked onchange="waAudienceToggle()"> '+L('رقم واحد','One number')+'</label>'+
-        '<label style="display:flex;align-items:center;gap:8px"><input type="radio" name="waAud" value="all" onchange="waAudienceToggle()"> '+L('كل المسجلين','Everyone registered')+' <span class="muted">('+Number(aud.count||0)+')</span></label>'+
+    '<form class="form" id="waForm" onsubmit="waSendMessage(event)">'+
+      '<label>'+L('الرسالة','Message')+
+        '<textarea id="waMsgText" rows="5" maxlength="900" placeholder="'+L('اكتب الرسالة هنا…','Write the message here…')+'"></textarea>'+
+        '<small class="muted" id="waMsgCount">0 / 900</small>'+
+      '</label>'+
+      '<div class="grid c2">'+
+        '<label>'+L('تبعت لمين','Who gets it')+
+          '<select id="waAudience" onchange="waAudienceToggle()">'+
+            '<option value="one">'+L('رقم واحد','One number')+'</option>'+
+            '<option value="all">'+L('كل المسجلين','Everyone registered')+' ('+Number(aud.count||0)+')</option>'+
+          '</select>'+
+        '</label>'+
+        '<label id="waPhoneRow">'+L('رقم الواتساب','WhatsApp number')+phoneRow('waMsg','EG')+'</label>'+
       '</div>'+
-      '<label id="waPhoneRow">'+L('رقم الموبايل بكود الدولة','Phone number with country code')+'<input id="waMsgPhone" dir="ltr" placeholder="+2010…"></label>'+
-      '<div class="actions-row">'+
-        '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="waMsgButton" onchange="waButtonToggle()"> '+L('مع زرار','With a button')+'</label>'+
-        '<input id="waMsgButtonLabel" dir="auto" maxlength="20" placeholder="'+L('اسم الزرار، 20 حرف بالكتير','Button label, 20 characters max')+'" style="display:none;flex:1;min-width:180px">'+
+      '<div class="grid c2">'+
+        '<label>'+L('زرار','Button')+
+          '<select id="waButtonKind" onchange="waButtonToggle()">'+
+            '<option value="">'+L('من غير زرار','No button')+'</option>'+
+            '<option value="reply">'+L('زرار رد سريع','Quick reply button')+'</option>'+
+          '</select>'+
+        '</label>'+
+        '<label id="waButtonLabelRow" style="display:none">'+L('اسم الزرار','Button label')+
+          '<input id="waMsgButtonLabel" maxlength="20" dir="auto" placeholder="'+L('مثال: ضيف اقتراحك','For example: ضيف اقتراحك')+'">'+
+        '</label>'+
       '</div>'+
       '<div class="notice" id="waMsgNote" hidden></div>'+
-      '<div class="actions-row"><button class="btn primary" onclick="waSendMessage()">'+L('ابعت','Send')+'</button></div>'+
-    '</div>'+
+      '<div class="actions"><button class="btn primary" type="submit">'+L('ابعت','Send')+'</button></div>'+
+    '</form>'+
     '<div id="waJobs"></div>';
+  const box=$('#waMsgText');
+  if(box){const upd=()=>{const c=$('#waMsgCount');if(c)c.textContent=box.value.length+' / 900'};box.addEventListener('input',upd);upd()}
   renderWaJobs(d.jobs||[],ar);
   if((d.jobs||[]).some(j=>j.status==='running'))startWaPoll();
 }
 function waAudienceToggle(){
-  const one=document.querySelector('input[name="waAud"][value="one"]')?.checked;
-  const row=$('#waPhoneRow');if(row)row.style.display=one?'grid':'none';
+  const sel=$('#waAudience');
+  const one=!sel||sel.value!=='all';
+  const row=$('#waPhoneRow');if(row)row.style.display=one?'':'none';
 }
 function waButtonToggle(){
-  const on=$('#waMsgButton')?.checked;
-  const input=$('#waMsgButtonLabel');if(input)input.style.display=on?'block':'none';
+  const sel=$('#waButtonKind');
+  const on=!!sel&&!!sel.value;
+  const row=$('#waButtonLabelRow');if(row)row.style.display=on?'':'none';
+  if(on){const i=$('#waMsgButtonLabel');if(i&&!i.value)i.focus()}
 }
 function renderWaJobs(jobs,ar){
   const L=(a,b)=>ar?a:b;
@@ -3974,24 +3993,26 @@ function startWaPoll(){
     }catch(e){}
   },3000);
 }
-async function waSendMessage(){
+async function waSendMessage(ev){
+  if(ev&&ev.preventDefault)ev.preventDefault();
   const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
   const text=String($('#waMsgText')?.value||'').trim();
-  const audience=document.querySelector('input[name="waAud"]:checked')?.value||'one';
-  const phone=String($('#waMsgPhone')?.value||'').trim();
-  const withButton=!!$('#waMsgButton')?.checked;
+  const audience=$('#waAudience')?.value==='all'?'all':'one';
+  const phone=phoneFromRow('waMsg');
+  const withButton=!!$('#waButtonKind')?.value;
   const buttonLabel=withButton?String($('#waMsgButtonLabel')?.value||'').trim():'';
   const note=$('#waMsgNote');
   const show=msg=>{if(note){note.hidden=false;note.textContent=msg}};
+  if(note)note.hidden=true;
   if(text.length<2)return show(L('اكتب الرسالة الأول.','Write the message first.'));
-  if(audience==='one'&&phone.replace(/[^0-9]/g,'').length<8)return show(L('اكتب رقم صحيح بكود الدولة.','Type a valid number with its country code.'));
-  if(withButton&&!buttonLabel)return show(L('اكتب اسم الزرار أو شيل العلامة.','Name the button, or untick it.'));
+  if(audience==='one'&&!phone)return show(L('اكتب رقم الموبايل جنب كود الدولة.','Type the number next to its country code.'));
+  if(withButton&&!buttonLabel)return show(L('اكتب اسم الزرار، أو اختار "من غير زرار".','Name the button, or choose "No button".'));
   if(audience==='all'){
-    const ok=await confirmAction(L('هتبعت لكل المسجلين، رسالة كل '+2.5+' ثانية. متأكد؟','This sends to everyone, one message every few seconds. Are you sure?'));
+    const ok=await confirmAction(L('هتبعت لكل المسجلين، رسالة كل شوية. متأكد؟','This sends to everyone, spaced a few seconds apart. Are you sure?'));
     if(!ok)return;
   }
   try{
-    const d=await api('/api/admin/whatsapp/messages',{method:'POST',body:JSON.stringify({text,audience,phone,buttonLabel})});
+    await api('/api/admin/whatsapp/messages',{method:'POST',body:JSON.stringify({text,audience,phone,buttonLabel})});
     show(L('بدأ الإرسال. تحت هتشوف مين وصلته ومين لأ.','Sending started. Below you can watch who takes it and who does not.'));
     const cur=await api('/api/admin/whatsapp/messages',{cache:'no-store'});
     renderWaJobs(cur.jobs||[],ar);
