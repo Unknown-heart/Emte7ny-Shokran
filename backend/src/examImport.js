@@ -24,6 +24,7 @@ const SCANNED_IF_SHORTER_THAN = 120;
 const RULES = `You read exam papers and turn them into structured questions.
 Rules:
 - Copy every question exactly as it is written, in the language it is written in. Never translate, shorten or paraphrase.
+- Arabic is written right to left, and the text you are given is already in the right order. Copy its words in exactly that order. Never reverse a line, never reorder its words, and never "fix" the direction of Arabic text: what you are given is correct.
 - type: "MCQ" when the question has choices, "TRUE_FALSE" when it is a true/false statement, "SHORT" for a one-line written answer, "LONG" for an essay or a long written answer.
 - Papers are usually split into headed groups ("Group 1: Complete the following", "Mention the scientific term", "Match column (A) with column (B)", "Answer the following questions", "Choose the correct answer", "True or False"). The heading decides the type of every question under it, so put the heading exactly as printed in "group".
   - Complete the following / fill in the blank -> SHORT
@@ -160,8 +161,10 @@ function reverseVisualLine(line) {
   const expanded = Array.from(line).map(ch => LIGATURES[ch] || ch).join('');
   const flipped = Array.from(expanded).reverse().join('')
     .replace(/[A-Za-z0-9]+(?:[.'\u2019][A-Za-z0-9]+)*/g, run => Array.from(run).reverse().join(''));
-  // A visual line draws its brackets the other way round.
-  return Array.from(flipped).map(ch => MIRROR[ch] || ch).join('');
+  // The brackets are not mirrored here: turning a visual line around already puts
+  // them the right way round, and mirroring them a second time left a question
+  // numbered "(1)" reading "1(", which then looked reversed to the reader model.
+  return flipped;
 }
 
 const ARABIC_LETTER = /[\u0621-\u064A]/;
