@@ -19,7 +19,7 @@ const GROQ_MODELS = (process.env.GROQ_MODEL || 'openai/gpt-oss-120b,openai/gpt-o
 const GEMINI_MODEL = GEMINI_MODELS[0];
 const GROQ_MODEL = GROQ_MODELS[0];
 const MAX_TEXT_CHARS = 60000;
-const SCANNED_IF_SHORTER_THAN = 120;
+const SCANNED_IF_SHORTER_THAN = 20;
 
 const RULES = `You read exam papers and turn them into structured questions.
 Rules:
@@ -212,6 +212,15 @@ export function normalizeArabicText(input) {
 // folded and its joining marks dropped. Running the page reversal on it a second
 // time would flip it back: a question that ends with its "(1)" mark looks exactly
 // like a reversed line to the detector.
+// A string the reader model hands back can still be in the order the glyphs sit on
+// the page, which is what happens when the model reads the rendered PDF itself. A
+// line that begins with the sentence's full stop or question mark is that shape;
+// a line that begins with its own words is already correct and is left alone.
+export function unReverseIfVisual(input) {
+  const text = cleanArabic(input);
+  return /^[.\u061F\u060C!]/.test(text.trim()) ? reverseVisualLine(text) : text;
+}
+
 export function cleanArabic(input) {
   return String(input ?? '')
     .normalize('NFKC')
@@ -289,7 +298,7 @@ export function normalizeQuestions(raw) {
   for (const item of list) {
     // A gap the paper leaves as empty space becomes visible dots before anything
     // collapses the spaces, so the reader of the exam can see where the answer goes.
-    let text = cleanArabic(String(item?.question ?? item?.questionText ?? ''))
+    let text = unReverseIfVisual(String(item?.question ?? item?.questionText ?? ''))
       .replace(/\[\[\s*gap\s*\]\]/gi, ' ....... ')
       .replace(/[ \t]{3,}/g, ' ....... ')
       .replace(/\s+/g, ' ')
