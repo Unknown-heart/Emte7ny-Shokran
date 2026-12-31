@@ -916,7 +916,7 @@ function confirmAction(message,options={}){
 }
 const can=p=>{if(!S.me)return false;if(Number(S.me.is_super_admin)===1)return true;return (S.me.permissions||[]).includes(p)};
 const nav=[];
-const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam','exam-builder':'/exam/builder',results:'/results',reportBug:'/report-bug',suggestions:'/suggestions',developers:'/developers',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:suggestions':'/admin/suggestions','admin:developers':'/admin/developers','admin:whatsapp':'/admin/whatsapp','admin:visitors':'/admin/visitors','admin:devvisits':'/admin/developer-visits','teacher:exam-logs':'/exam-logs'};
+const B4_ROUTE_PATHS={home:'/',join:'/join',reset:'/reset-password',exams:'/exam','exam-builder':'/exam/builder',results:'/results',reportBug:'/report-bug',suggestions:'/suggestions',developers:'/developers',admin:'/admin',settings:'/settings','admin:accounts':'/admin/accounts','admin:exams':'/admin/exams','admin:submissions':'/admin/submissions','admin:activity':'/admin/activity','admin:reports':'/admin/reports','admin:suggestions':'/admin/suggestions','admin:developers':'/admin/developers','admin:whatsapp':'/admin/whatsapp','admin:visitors':'/admin/visitors','admin:devvisits':'/admin/developer-visits','admin:wamsgs':'/admin/whatsapp-messages','teacher:exam-logs':'/exam-logs'};
 function b4PathForView(view){
   if(view==='join'&&S.joinCode)return '/e/'+String(S.joinCode).toUpperCase();
   if(['exam-fullscreen','exam-run','exam-locked','exam-unavailable','exam-result','exam-answers','exam-review','exam-preview'].includes(view)){
@@ -1646,7 +1646,7 @@ if(!window.__b4OutboxOnlineBound){
   window.__b4OutboxOnlineBound=true;
   }
 
-const ADMIN_TABS=[['admin','Overview','نظرة عامة'],['admin:accounts','Accounts','الحسابات'],['admin:exams','Exams','الامتحانات'],['admin:submissions','Submissions','التسليمات'],['admin:reports','Reports','البلاغات'],['admin:suggestions','Suggestions','الاقتراحات'],['admin:developers','Developers','المطورون'],['admin:activity','Logs','السجلات'],['admin:visitors','Visitors','الزوار'],['admin:devvisits','Dev visits','زيارات المطورين'],['admin:whatsapp','WhatsApp','WhatsApp']];
+const ADMIN_TABS=[['admin','Overview','نظرة عامة'],['admin:accounts','Accounts','الحسابات'],['admin:exams','Exams','الامتحانات'],['admin:submissions','Submissions','التسليمات'],['admin:reports','Reports','البلاغات'],['admin:suggestions','Suggestions','الاقتراحات'],['admin:developers','Developers','المطورون'],['admin:activity','Logs','السجلات'],['admin:visitors','Visitors','الزوار'],['admin:devvisits','Dev visits','زيارات المطورين'],['admin:whatsapp','WhatsApp','WhatsApp'],['admin:wamsgs','WhatsApp messages','رسايل واتساب']];
 function adminTabs(active){
   const tabs=ADMIN_TABS.filter(([v])=>v!=='admin:visitors'||isSuperAdminAccount());
   return '<div class="admin-tabs">'+tabs.map(([v,l,a])=>'<button class="admin-tab'+(v===active?' active':'')+'" onclick="go(\''+v+'\')">'+(S.lang==='ar'?(a||l):l)+'</button>').join('')+'</div>';
@@ -3355,7 +3355,7 @@ function render(){
 
 function adminPage(p){
   if(!isAdminAccount())return title('Admin center','This page is for admins only.')+adminEmpty('Ask the owner of the site to make your account an admin.');
-  const pages={accounts:['Accounts','Every user and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],suggestions:['Suggestions','Ideas people sent from the Suggestions page.'],developers:['Developers','The people behind the site, shown on the Developers page.'],activity:['Logs','Every action recorded on the site, newest first.'],visitors:['Visitors','Everyone who opened the site, newest first.'],devvisits:['Developers visits','Everyone who opened the Developers page, newest first.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
+  const pages={accounts:['Accounts','Every user and admin account.'],exams:['Exams','Every exam on the site, whoever made it.'],submissions:['Submissions','Every attempt, newest first.'],reports:['Reports','User reports sent from the site.'],suggestions:['Suggestions','Ideas people sent from the Suggestions page.'],developers:['Developers','The people behind the site, shown on the Developers page.'],activity:['Logs','Every action recorded on the site, newest first.'],visitors:['Visitors','Everyone who opened the site, newest first.'],devvisits:['Developers visits','Everyone who opened the Developers page, newest first.'],wamsgs:['WhatsApp messages','Send a message to one number or to everyone, with an optional button.'],whatsapp:['WhatsApp sender','The number that sends the codes.']};
   const ar=S.lang==='ar';
   const meta=p==='visitors'?[ar?'الزوار':'Visitors',ar?'كل اللي فتحوا الموقع، الأحدث الأول.':'Everyone who opened the site, newest first.']
     :p==='devvisits'?[ar?'زيارات المطورين':'Developers visits',ar?'كل اللي فتحوا صفحة المطورين، الأحدث الأول.':'Everyone who opened the Developers page, newest first.']
@@ -3693,6 +3693,7 @@ function adminLoad(p){
   if(p==='activity')return adminActivity();
   if(p==='visitors')return loadVisitors();
   if(p==='devvisits')return loadDeveloperVisits();
+  if(p==='wamsgs')return adminWhatsappMessages();
   if(p==='whatsapp')return adminWhatsapp();
   return adminOverview();
 }
@@ -3903,6 +3904,99 @@ async function loadVisitors(){
         '</div></article>';
       }).join('')||'<div class="card empty">'+L('لسه مفيش زيارات متسجلة.','No visitor sessions recorded yet.')+'</div>')+'</div>';
   }catch(err){root.innerHTML='<div class="card notice">'+esc(err.message||'Could not load visitors')+'</div>'}
+}
+
+// WhatsApp messages: one number or everyone, with an optional quick-reply
+// button. The send runs in the background on the server, spaced out, and this
+// page follows it and shows who took the message and who did not.
+let waMsgTimer=null;
+async function adminWhatsappMessages(){
+  const root=$('#adminRoot');if(!root)return;
+  const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
+  root.innerHTML='<div class="card notice">'+L('بجيب إعدادات الواتساب…','Loading the WhatsApp panel…')+'</div>';
+  let d=null;
+  try{d=await api('/api/admin/whatsapp/messages',{cache:'no-store'})}catch(e){root.innerHTML='<div class="card notice">'+esc(e.message)+'</div>';return}
+  if(!root.isConnected)return;
+  const lim=d.limits||{},aud=d.audience||{};
+  const status=d.connected
+    ? '<span class="badge good">'+L('متصل ','Connected ')+esc(d.phone||'')+'</span>'
+    : '<span class="badge warn">'+L('الواتساب مش متوصل','WhatsApp is not connected')+'</span>';
+  root.innerHTML=
+    '<div class="logs-toolbar"><div>'+status+'</div><span class="muted">'+
+      L('مسموح ','Allowed ')+Number(lim.leftToday||0)+L(' رسالة النهاردة',' messages left today')+' · '+
+      L('أقصى ','max ')+Number(lim.maxPerRun||0)+L(' في المرة',' per send')+' · '+
+      L('بين كل رسالة ','gap ')+(Number(lim.delayMs||0)/1000)+L(' ثانية','s')+
+    '</span></div>'+
+    '<div class="card" style="display:grid;gap:12px">'+
+      '<label>'+L('الرسالة','Message')+'<textarea id="waMsgText" rows="4" maxlength="900" placeholder="'+L('اكتب الرسالة هنا…','Write the message here…')+'"></textarea></label>'+
+      '<div class="actions-row">'+
+        '<label style="display:flex;align-items:center;gap:8px"><input type="radio" name="waAud" value="one" checked onchange="waAudienceToggle()"> '+L('رقم واحد','One number')+'</label>'+
+        '<label style="display:flex;align-items:center;gap:8px"><input type="radio" name="waAud" value="all" onchange="waAudienceToggle()"> '+L('كل المسجلين','Everyone registered')+' <span class="muted">('+Number(aud.count||0)+')</span></label>'+
+      '</div>'+
+      '<label id="waPhoneRow">'+L('رقم الموبايل بكود الدولة','Phone number with country code')+'<input id="waMsgPhone" dir="ltr" placeholder="+2010…"></label>'+
+      '<div class="actions-row">'+
+        '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="waMsgButton" onchange="waButtonToggle()"> '+L('مع زرار','With a button')+'</label>'+
+        '<input id="waMsgButtonLabel" dir="auto" maxlength="20" placeholder="'+L('اسم الزرار، 20 حرف بالكتير','Button label, 20 characters max')+'" style="display:none;flex:1;min-width:180px">'+
+      '</div>'+
+      '<div class="notice" id="waMsgNote" hidden></div>'+
+      '<div class="actions-row"><button class="btn primary" onclick="waSendMessage()">'+L('ابعت','Send')+'</button></div>'+
+    '</div>'+
+    '<div id="waJobs"></div>';
+  renderWaJobs(d.jobs||[],ar);
+  if((d.jobs||[]).some(j=>j.status==='running'))startWaPoll();
+}
+function waAudienceToggle(){
+  const one=document.querySelector('input[name="waAud"][value="one"]')?.checked;
+  const row=$('#waPhoneRow');if(row)row.style.display=one?'grid':'none';
+}
+function waButtonToggle(){
+  const on=$('#waMsgButton')?.checked;
+  const input=$('#waMsgButtonLabel');if(input)input.style.display=on?'block':'none';
+}
+function renderWaJobs(jobs,ar){
+  const L=(a,b)=>ar?a:b;
+  const box=$('#waJobs');if(!box)return;
+  box.innerHTML=jobs.length?('<h3 style="margin:18px 0 8px">'+L('آخر الرسايل','Recent sends')+'</h3>'+jobs.map(j=>{
+    const rows=(j.results||[]).map(r=>'<tr><td dir="ltr">'+esc(r.phone)+'</td><td>'+esc(r.name||'—')+'</td><td>'+(r.ok?'<span class="badge good">'+L('وصلت','sent')+'</span>':'<span class="badge warn">'+esc(r.error||L('فشلت','failed'))+'</span>')+'</td></tr>').join('');
+    return '<div class="card" style="margin-bottom:12px"><div class="logs-toolbar"><div><b>'+Number(j.sent)+'</b> '+L('وصلت','sent')+' · <b>'+Number(j.failed)+'</b> '+L('فشلت','failed')+' · '+Number(j.total)+' '+L('إجمالي','total')+'</div><span class="badge">'+esc(j.status==='running'?L('شغال','sending'):L('خلص','done'))+'</span></div>'+
+      '<div class="muted" style="margin-bottom:8px">'+esc(String(j.text||'').slice(0,120))+(j.buttonLabel?' · ['+esc(j.buttonLabel)+']':'')+'</div>'+
+      '<div class="tablewrap"><table class="table"><thead><tr><th>'+L('الرقم','Number')+'</th><th>'+L('الاسم','Name')+'</th><th>'+L('الحالة','Status')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+  }).join('')):'';
+}
+function startWaPoll(){
+  if(waMsgTimer)return;
+  waMsgTimer=setInterval(async()=>{
+    if(!document.getElementById('waJobs')){clearInterval(waMsgTimer);waMsgTimer=null;return}
+    try{
+      const d=await api('/api/admin/whatsapp/messages',{cache:'no-store'});
+      renderWaJobs(d.jobs||[],S.lang==='ar');
+      if(!(d.jobs||[]).some(j=>j.status==='running')){clearInterval(waMsgTimer);waMsgTimer=null}
+    }catch(e){}
+  },3000);
+}
+async function waSendMessage(){
+  const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
+  const text=String($('#waMsgText')?.value||'').trim();
+  const audience=document.querySelector('input[name="waAud"]:checked')?.value||'one';
+  const phone=String($('#waMsgPhone')?.value||'').trim();
+  const withButton=!!$('#waMsgButton')?.checked;
+  const buttonLabel=withButton?String($('#waMsgButtonLabel')?.value||'').trim():'';
+  const note=$('#waMsgNote');
+  const show=msg=>{if(note){note.hidden=false;note.textContent=msg}};
+  if(text.length<2)return show(L('اكتب الرسالة الأول.','Write the message first.'));
+  if(audience==='one'&&phone.replace(/[^0-9]/g,'').length<8)return show(L('اكتب رقم صحيح بكود الدولة.','Type a valid number with its country code.'));
+  if(withButton&&!buttonLabel)return show(L('اكتب اسم الزرار أو شيل العلامة.','Name the button, or untick it.'));
+  if(audience==='all'){
+    const ok=await confirmAction(L('هتبعت لكل المسجلين، رسالة كل '+2.5+' ثانية. متأكد؟','This sends to everyone, one message every few seconds. Are you sure?'));
+    if(!ok)return;
+  }
+  try{
+    const d=await api('/api/admin/whatsapp/messages',{method:'POST',body:JSON.stringify({text,audience,phone,buttonLabel})});
+    show(L('بدأ الإرسال. تحت هتشوف مين وصلته ومين لأ.','Sending started. Below you can watch who takes it and who does not.'));
+    const cur=await api('/api/admin/whatsapp/messages',{cache:'no-store'});
+    renderWaJobs(cur.jobs||[],ar);
+    startWaPoll();
+  }catch(e){show(e.message||L('مش قادر أبعت','Could not send'))}
 }
 
 async function loadDeveloperVisits(){
@@ -5334,7 +5428,7 @@ function setupMobileDockAutoHide(){
 
 window.addEventListener('beforeunload',()=>clearInterval(window.examTimer));
 document.addEventListener('DOMContentLoaded',async()=>{
-handleGoogleResult();handleResetLink();const params=new URLSearchParams(location.search);const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:suggestions','admin:developers','admin:whatsapp','admin:visitors','admin:devvisits','teacher:exam-logs','exam-builder'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
+handleGoogleResult();handleResetLink();const params=new URLSearchParams(location.search);const route=b4ReadRoute(location.pathname);const requestedView=params.get('view')||route.view;const requestedId=Number(params.get('id')||route.id||0);const requestedExamId=Number(params.get('exam')||route.examId||((requestedView==='exams')?requestedId:0)||0);if(requestedExamId){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('exam');cleanUrl.searchParams.delete('view');cleanUrl.searchParams.delete('id');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash)}const restoredView=window.b4RestoreView?.();if(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:suggestions','admin:developers','admin:whatsapp','admin:visitors','admin:devvisits','admin:wamsgs','teacher:exam-logs','exam-builder'].includes(requestedView))S.view=requestedView;else if(restoredView)S.view=restoredView;if(S.view==='subject'&&requestedId)S.subjectId=requestedId;
 // Establish the current page as the starting point, then restore prior in-app views on browser Back.
 history.replaceState({...(history.state||{}),b4View:S.view},'',location.href);
 window.addEventListener('popstate',event=>{
@@ -5833,7 +5927,7 @@ setupMobileDockAutoHide();document.documentElement.dataset.theme=resolvedTheme()
 (function(){
   const viewKey='b4:current-view';
   const scrollKey='b4:scroll:'+location.pathname+location.search;
-  const valid=new Set(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:suggestions','admin:developers','admin:whatsapp','admin:visitors','admin:devvisits','teacher:exam-logs']);
+  const valid=new Set(['home','join','exams','results','reportBug','suggestions','developers','admin','settings','admin:accounts','admin:exams','admin:submissions','admin:activity','admin:reports','admin:suggestions','admin:developers','admin:whatsapp','admin:visitors','admin:devvisits','admin:wamsgs','teacher:exam-logs']);
   window.b4RestoreView=()=>{try{const saved=sessionStorage.getItem(viewKey);if(saved&&valid.has(saved))return saved}catch(_){}return null};
   window.b4SaveView=view=>{try{if(valid.has(view))sessionStorage.setItem(viewKey,view)}catch(_){}};
   let savedY=null;try{const y=sessionStorage.getItem(scrollKey);if(y!==null)savedY=Number(y)}catch(_){}

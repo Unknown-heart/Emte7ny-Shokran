@@ -2764,6 +2764,104 @@ app.post('/api/admin/whatsapp/pair',requireSuperAdmin,async(req,res)=>{
   }catch(e){res.status(500).json({error:'Could not start pairing'});}
 });
 
+// ---- WhatsApp messages from the admin center --------------------------------
+// The sender is an ordinary WhatsApp number, not an official business account.
+// A burst of messages is what gets such a number banned, so sends are spaced out,
+// capped per run and capped per day, and a bulk send has to be confirmed first.
+const WA_SEND_DELAY_MS=Math.max(1200,Number(process.env.WHATSAPP_SEND_DELAY_MS||2500));
+const WA_MAX_RECIPIENTS=Math.max(1,Number(process.env.WHATSAPP_BULK_MAX||100));
+const WA_DAILY_CAP=Math.max(1,Number(process.env.WHATSAPP_BULK_DAILY||200));
+const waJobs=new Map();
+const waSleep=ms=>new Promise(r=>setTimeout(r,ms));
+const waDigits=v=>String(v||'').replace(/[^0-9]/g,'');
+function waJobView(job){
+  return {id:job.id,status:job.status,total:job.total,sent:job.sent,failed:job.failed,startedAt:job.startedAt,finishedAt:job.finishedAt,
+    text:job.text,buttonLabel:job.buttonLabel||null,results:job.results.slice(0,400)};
+}
+async function waAudience(){
+  const [rows]=await q("SELECT id,display_name,username,phone,role FROM users WHERE phone IS NOT NULL AND phone<>'' AND status<>'SUSPENDED' ORDER BY id");
+  return rows;
+}
+async function waSentToday(){
+  const [rows]=await q("SELECT COUNT(*) n FROM activity_logs WHERE action='WHATSAPP_MESSAGE' AND created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)");
+  return Number(rows[0]?.n||0);
+}
+
+app.get('/api/admin/whatsapp/messages',requireSuperAdmin,async(req,res)=>{
+  try{
+    const audience=await waAudience();
+    const sentToday=await waSentToday();
+    res.setHeader('Cache-Control','private, no-store');
+    res.json({
+      connected:Boolean(whatsappStatus()?.connected),
+      phone:whatsappStatus()?.phone||null,
+      audience:{count:audience.length,sample:audience.slice(0,8).map(u=>({name:u.display_name||u.username||'',phone:u.phone}))},
+      limits:{delayMs:WA_SEND_DELAY_MS,maxPerRun:WA_MAX_RECIPIENTS,dailyCap:WA_DAILY_CAP,sentToday,leftToday:Math.max(0,WA_DAILY_CAP-sentToday)},
+      jobs:[...waJobs.values()].slice(-5).map(waJobView)
+    });
+  }catch(e){console.error('WhatsApp messages panel failed:',e.message);res.status(500).json({error:'Could not load the WhatsApp panel'});}
+});
+
+app.post('/api/admin/whatsapp/messages',requireSuperAdmin,async(req,res)=>{
+  try{
+    const text=String(req.body?.text||'').trim();
+    const buttonLabel=String(req.body?.buttonLabel||'').trim();
+    const audience=String(req.body?.audience||'one')==='all'?'all':'one';
+    const onePhone=waDigits(req.body?.phone);
+    if(text.length<2)return res.status(400).json({error:'Write the message first'});
+    if(text.length>900)return res.status(400).json({error:'Keep the message under 900 characters'});
+    if(buttonLabel&&buttonLabel.length>20)return res.status(400).json({error:'A button label has to be 20 characters or fewer'});
+    if(!whatsappStatus()?.connected)return res.status(409).json({error:'The WhatsApp sender is not connected right now'});
+    let recipients=[];
+    if(audience==='all'){
+      const people=await waAudience();
+      recipients=people.map(u=>({phone:waDigits(u.phone),name:u.display_name||u.username||''}));
+    }else{
+      if(onePhone.length<8)return res.status(400).json({error:'Type a phone number with its country code'});
+      recipients=[{phone:onePhone,name:req.body?.name?String(req.body.name).slice(0,80):''}];
+    }
+    recipients=recipients.filter(r=>r.phone.length>=8);
+    const seen=new Set();
+    recipients=recipients.filter(r=>{if(seen.has(r.phone))return false;seen.add(r.phone);return true});
+    if(!recipients.length)return res.status(400).json({error:'There is nobody to send to'});
+    const sentToday=await waSentToday();
+    const room=Math.max(0,WA_DAILY_CAP-sentToday);
+    if(!room)return res.status(429).json({error:'The daily WhatsApp limit is used up ('+WA_DAILY_CAP+' messages in 24 hours). Try again later.'});
+    if(recipients.length>WA_MAX_RECIPIENTS)recipients=recipients.slice(0,WA_MAX_RECIPIENTS);
+    if(recipients.length>room)recipients=recipients.slice(0,room);
+    const actor={session:{userId:req.session.userId}};
+    const id='wa-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
+    const job={id,status:'running',total:recipients.length,sent:0,failed:0,results:[],text,buttonLabel:buttonLabel||'',startedAt:new Date().toISOString(),finishedAt:null};
+    waJobs.set(id,job);
+    (async()=>{
+      for(let i=0;i<recipients.length;i++){
+        const person=recipients[i];
+        const buttonId=buttonLabel?('msg:'+id+':'+i):'';
+        let out={ok:false,error:'not sent'};
+        try{
+          out=buttonLabel
+            ? await whatsappBaileys.sendVerification(person.phone,text,buttonLabel,buttonId)
+            : await whatsappBaileys.sendText(person.phone,text);
+        }catch(e){out={ok:false,error:e.message}}
+        if(out?.ok){job.sent+=1;await audit(actor,'WHATSAPP_MESSAGE','whatsapp',null,{jobId:id,to:person.phone,button:Boolean(buttonLabel)})}
+        else job.failed+=1;
+        job.results.push({phone:person.phone,name:person.name||'',ok:Boolean(out?.ok),error:out?.ok?null:(out?.error||'failed'),at:new Date().toISOString()});
+        if(i<recipients.length-1)await waSleep(WA_SEND_DELAY_MS);
+      }
+      job.status='done';
+      job.finishedAt=new Date().toISOString();
+    })().catch(e=>{job.status='done';job.finishedAt=new Date().toISOString();console.error('WhatsApp job failed:',e.message)});
+    res.json({ok:true,job:waJobView(job),limits:{delayMs:WA_SEND_DELAY_MS,maxPerRun:WA_MAX_RECIPIENTS,dailyCap:WA_DAILY_CAP,sentToday,leftToday:room},trimmed:recipients.length<job.total?0:0});
+  }catch(e){console.error('WhatsApp send failed:',e.message);res.status(500).json({error:'Could not start the send'});}
+});
+
+app.get('/api/admin/whatsapp/messages/:id',requireSuperAdmin,async(req,res)=>{
+  const job=waJobs.get(String(req.params.id));
+  if(!job)return res.status(404).json({error:'That send is no longer in memory'});
+  res.setHeader('Cache-Control','private, no-store');
+  res.json({job:waJobView(job)});
+});
+
 app.get('/api/admin/accounts',requireSuperAdmin,async(req,res)=>{
   const [rows]=await q(`SELECT u.id,u.email,u.email_verified,u.phone,u.phone_verified,u.username,u.display_name,u.role,u.is_super_admin,u.status,u.created_at,
     u.google_email,u.google_verified,
