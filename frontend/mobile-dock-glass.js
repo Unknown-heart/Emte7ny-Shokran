@@ -65,10 +65,9 @@
      and keep the plain translucent glass. */
 
   var LENS_SCALE = 40;          // feDisplacementMap scale, in px
-  var LENS_ZOOM = 0.055;        // uniform magnification (5.5%)
-  var LENS_EDGE_X = 9;          // rim bend across the bar, px
-  var LENS_EDGE_Y = 7;          // rim bend top and bottom, px
-  var LENS_FLAT = 0.45;         // centre of the bar stays clear of the bend
+  var LENS_ZOOM = 0.14;         // uniform magnification (14%)
+  var LENS_EDGE_X = 5;          // extra bend at the left/right rim, px
+  var LENS_EDGE_Y = 4;          // extra bend at the top/bottom rim, px
   var lensSvg = null;
   var lensSize = '';
 
@@ -91,12 +90,12 @@
       for (var x = 0; x < c.width; x++) {
         var nx = (x - cx) / hx;
         var ny = (y - cy) / hy;
-        var r = Math.sqrt(nx * nx * 0.55 + ny * ny);
-        var t = (r - LENS_FLAT) / (1 - LENS_FLAT);
-        t = t < 0 ? 0 : t > 1 ? 1 : t;
-        t = t * t * (3 - 2 * t);
-        var dx = -(x - cx) * LENS_ZOOM - nx * t * LENS_EDGE_X;
-        var dy = -(y - cy) * LENS_ZOOM - ny * t * LENS_EDGE_Y;
+        /* pull each pixel toward the centre: that is the magnification. The
+           cubic term adds a little more bend at the rim only, and because it
+           grows from zero in the middle it never crushes the page into a
+           smear band the way a hard rim ramp does. */
+        var dx = -(x - cx) * LENS_ZOOM - nx * nx * nx * LENS_EDGE_X;
+        var dy = -(y - cy) * LENS_ZOOM - ny * ny * ny * LENS_EDGE_Y;
         var i = (y * c.width + x) * 4;
         img.data[i] = Math.round(255 * (0.5 + dx / LENS_SCALE));
         img.data[i + 1] = Math.round(255 * (0.5 + dy / LENS_SCALE));
