@@ -44,8 +44,8 @@
        as glass rather than a flat grey block. The tint is the thing that hides
        page text, not the blur alone - same split the reference uses. */
     background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02)),
-      rgba(20, 20, 25, 0.58);
+      linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.01)),
+      rgba(17, 17, 21, 0.66);
     border: 1px solid rgba(255, 255, 255, 0.22);
     box-shadow:
       0 12px 30px rgba(0, 0, 0, 0.34),
@@ -269,8 +269,8 @@
    over a white page. The labels stay white - that is what the tint is for. */
 html[data-theme="light"] .mobile-dock .dock-panel {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03)),
-    rgba(22, 22, 27, 0.62);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01)),
+    rgba(17, 17, 21, 0.74);
   border-color: rgba(255, 255, 255, 0.30);
   box-shadow:
     0 14px 34px rgba(15, 23, 42, 0.30),
