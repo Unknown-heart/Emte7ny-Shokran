@@ -144,6 +144,58 @@ export async function readDocxText(buffer) {
   return clean;
 }
 
+// Arabic papers are the main use, and some PDFs hand their text back in visual
+// order with presentation forms: every letter is the shaped glyph (U+FB50-FDFF,
+// U+FE70-FEFF) and the line reads backwards. NFKC turns the glyphs back into
+// letters, and a line that came out that way is reversed into reading order, with
+// the Latin and number runs and the brackets put back the right way round.
+const ARABIC_PRESENTATION = /[\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const MIRROR = { '(': ')', ')': '(', '[': ']', ']': '[', '{': '}', '}': '{', '<': '>', '>': '<', '\u00AB': '\u00BB', '\u00BB': '\u00AB' };
+
+// A lam-alef is one glyph but two letters. Expanding it before the line is
+// reversed keeps them in reading order; expanding it afterwards would swap them.
+const LIGATURES = { '\uFEF5': '\u0644\u0622', '\uFEF6': '\u0644\u0622', '\uFEF7': '\u0644\u0623', '\uFEF8': '\u0644\u0623', '\uFEF9': '\u0644\u0625', '\uFEFA': '\u0644\u0625', '\uFEFB': '\u0644\u0627', '\uFEFC': '\u0644\u0627' };
+
+function reverseVisualLine(line) {
+  const expanded = Array.from(line).map(ch => LIGATURES[ch] || ch).join('');
+  const flipped = Array.from(expanded).reverse().join('')
+    .replace(/[A-Za-z0-9]+(?:[.'\u2019][A-Za-z0-9]+)*/g, run => Array.from(run).reverse().join(''));
+  return flipped;
+}
+
+const ARABIC_LETTER = /[\u0621-\u064A]/;
+
+// A line that opens with a full stop or a question mark, or closes with a bracket
+// or a numbered marker, was written right to left and then turned around: real
+// Arabic ends its sentences with punctuation and starts them with the number.
+function looksReversed(line) {
+  const t = line.trim();
+  if (!t) return false;
+  if (/^[.\u061F\u060C!]/.test(t)) return true;
+  if (/[)\]]\s*$/.test(t)) return true;
+  if (/\)\s*\d+\s*$/.test(t)) return true;
+  return false;
+}
+
+export function normalizeArabicText(input) {
+  const text = String(input ?? '');
+  if (!text) return '';
+  const lines = text.split('\n');
+  const arabicLines = lines.filter(line => ARABIC_LETTER.test(line));
+  // Whether the page is in visual order is decided for the page, not per line: a
+  // heading with no punctuation at either end still belongs to a reversed page.
+  const reversedLines = arabicLines.filter(looksReversed).length;
+  const pageIsReversed = arabicLines.length > 0 && reversedLines / arabicLines.length >= 0.5;
+  return lines.map(line => {
+    const hasArabic = ARABIC_LETTER.test(line);
+    const visual = ARABIC_PRESENTATION.test(line);
+    let out = line;
+    if (visual) out = out.normalize('NFKC');
+    if (hasArabic && (pageIsReversed || visual)) out = reverseVisualLine(out);
+    return out.normalize('NFKC').replace(/\u0640/g, '').replace(/[\u200C\u200D]/g, '');
+  }).join('\n');
+}
+
 export async function readPdfText(buffer) {
   let pdf;
   try {
@@ -164,7 +216,7 @@ export async function readPdfText(buffer) {
     wrapped.statusCode = 422;
     throw wrapped;
   }
-  const clean = String(text || '').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').trim();
+  const clean = normalizeArabicText(String(text || '')).replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').trim();
   return { pages: Number(totalPages) || 0, text: clean };
 }
 
@@ -214,7 +266,7 @@ export function normalizeQuestions(raw) {
   for (const item of list) {
     // A gap the paper leaves as empty space becomes visible dots before anything
     // collapses the spaces, so the reader of the exam can see where the answer goes.
-    let text = String(item?.question ?? item?.questionText ?? '')
+    let text = normalizeArabicText(String(item?.question ?? item?.questionText ?? ''))
       .replace(/\[\[\s*gap\s*\]\]/gi, ' ....... ')
       .replace(/[ \t]{3,}/g, ' ....... ')
       .replace(/\s+/g, ' ')
@@ -445,7 +497,7 @@ function applyAnswers(questions, parsed) {
 }
 
 export async function extractExamFromSource({ buffer = null, text: typedText = '', mimeType = 'application/pdf', kind = '' } = {}) {
-  const typed = String(typedText || '').trim();
+  const typed = normalizeArabicText(String(typedText || '')).trim();
   const isImage = !typed && (kind === 'image' || /^image\//i.test(String(mimeType || '')));
   const isWord = !typed && (kind === 'docx' || /wordprocessingml/i.test(String(mimeType || '')) || /\.docx$/i.test(String(mimeType || '')));
   const read = typed
