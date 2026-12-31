@@ -5161,3 +5161,13 @@ body.b4-modal-open{overflow:hidden}
 /* Text a screen reader and a crawler read, and the eye does not: the home page's
    own name, which the wordmark shows as an image. */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* A file input with its own label: the browser writes "Choose File" inside the
+   input in its own language, so the input is hidden and the site draws the button. */
+.file-pick{position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--s2);cursor:pointer}
+.file-pick input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.file-pick-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:13px;pointer-events:none}
+.file-pick-name{font-size:12px;color:var(--m);word-break:break-word;pointer-events:none}
+.file-pick-name.has-file{color:var(--t);font-weight:700}
+.file-pick-hint{font-size:11px;color:var(--m);pointer-events:none}
+.file-pick-label{font-weight:700;font-size:13px;margin:6px 0 0}
