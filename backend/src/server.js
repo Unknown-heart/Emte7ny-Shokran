@@ -2830,6 +2830,14 @@ app.post('/api/admin/whatsapp/messages',requireSuperAdmin,async(req,res)=>{
     if(!room)return res.status(429).json({error:'The daily WhatsApp limit is used up ('+WA_DAILY_CAP+' messages in 24 hours). Try again later.'});
     if(recipients.length>WA_MAX_RECIPIENTS)recipients=recipients.slice(0,WA_MAX_RECIPIENTS);
     if(recipients.length>room)recipients=recipients.slice(0,room);
+    // Dry run: everything up to the send is checked, nothing leaves the server.
+    // This is the only way to try a send from a test, so a test can never reach
+    // a real phone by accident.
+    if(req.body?.dryRun){
+      return res.json({ok:true,dryRun:true,wouldSend:recipients.length,trimmed:Math.max(0,wanted-recipients.length),
+        recipients:recipients.slice(0,20),
+        limits:{delayMs:WA_SEND_DELAY_MS,maxPerRun:WA_MAX_RECIPIENTS,dailyCap:WA_DAILY_CAP,sentToday,leftToday:room}});
+    }
     const actor={session:{userId:req.session.userId}};
     const id='wa-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
     const job={id,status:'running',total:recipients.length,sent:0,failed:0,results:[],text,buttonLabel:buttonLabel||'',startedAt:new Date().toISOString(),finishedAt:null};
