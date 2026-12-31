@@ -160,7 +160,8 @@ function reverseVisualLine(line) {
   const expanded = Array.from(line).map(ch => LIGATURES[ch] || ch).join('');
   const flipped = Array.from(expanded).reverse().join('')
     .replace(/[A-Za-z0-9]+(?:[.'\u2019][A-Za-z0-9]+)*/g, run => Array.from(run).reverse().join(''));
-  return flipped;
+  // A visual line draws its brackets the other way round.
+  return Array.from(flipped).map(ch => MIRROR[ch] || ch).join('');
 }
 
 const ARABIC_LETTER = /[\u0621-\u064A]/;

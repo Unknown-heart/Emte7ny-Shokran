@@ -4423,13 +4423,31 @@ function addExamQuestion(){collectExamQuestions();examDraft.push({questionText:'
 // opens inside the builder, the PDF goes to the server, and the questions it
 // reads come back as ordinary rows: checked, corrected and removed like any
 // other question. Nothing is saved to an exam until Save exam is pressed.
+// The browser writes "Choose File / No file chosen" on a file input in its own
+// language, which cannot be translated. The input is hidden behind a label the
+// site controls, so an Arabic page reads Arabic.
+function filePickHTML(id,accept,acceptLabel,ar){
+  const nameId=id+'Name';
+  return '<label class="file-pick"><input id="'+id+'" type="file" accept="'+accept+'" onchange="filePickName(this)">'+
+    '<span class="file-pick-btn">'+(ar?'اختار ملف':'Choose file')+'</span>'+
+    '<span class="file-pick-name" id="'+nameId+'">'+(ar?'مفيش ملف':'No file chosen')+'</span>'+
+    '<span class="file-pick-hint">'+acceptLabel+'</span></label>';
+}
+function filePickName(input){
+  if(!input)return;
+  const el=document.getElementById(input.id+'Name');
+  if(!el)return;
+  const f=input.files&&input.files[0];
+  el.textContent=f?f.name:(S.lang==='ar'?'مفيش ملف':'No file chosen');
+  el.classList.toggle('has-file',!!f);
+}
 function examImportPanelHTML(){
   const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
   return '<div class="exam-import-panel" id="examImportPanel" hidden>'+
     '<div class="exam-import-head"><b>'+L('اقرا الامتحان من PDF أو اكتبه','Read the exam from a PDF, or type it')+'</b><span class="muted">'+L('الأسئلة هتتحط تحت تراجعها وتظبطها قبل الحفظ.','Its questions land below, for you to check and fix before saving.')+'</span></div>'+
     '<div class="exam-import-row">'+
-      '<input id="examPdf" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">'+
-      '<input id="examPhoto" type="file" accept="image/*" capture="environment">'+
+      filePickHTML('examPdf','.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document',ar?'PDF أو Word':'PDF or Word',ar)+
+      filePickHTML('examPhoto','image/*','',ar)+
       '<button type="button" class="btn primary" id="examImportBtn" onclick="examImportRun()">'+L('اقرا الأسئلة','Read the questions')+'</button>'+
       '<button type="button" class="btn ghost" onclick="examImportToggle()">'+L('إلغاء','Cancel')+'</button>'+
     '</div>'+
@@ -4510,8 +4528,10 @@ function examImportExamOpen(){
   const ar=S.lang==='ar',L=(a,b)=>ar?a:b;
   modal('<div class="modalhead"><div><span class="eyebrow">'+L('استيراد امتحان','IMPORT EXAM')+'</span><h2>'+L('امتحان من ورقة جاهزة','An exam from a paper you already have')+'</h2><p class="muted">'+L('ارفع PDF أو ملف Word، أو صوّر الورقة بالموبايل، وبعدها تختار نوع الامتحان وتلاقي الأسئلة جوه الباني.','Upload a PDF or a Word file, or take a photo of the paper, then pick how the exam should run and the questions are waiting in the builder.')+'</p></div><button class="close" onclick="b4Close()">×</button></div>'+
     '<form class="form" onsubmit="examImportExamRun(event)">'+
-      '<label>'+L('ملف PDF أو Word (حتى 15 ميجا)','PDF or Word (up to 15 MB)')+'<input id="examImportFile" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>'+
-      '<label>'+L('أو صوّر الورقة بالموبايل','Or take a photo of the paper')+'<input id="examImportPhoto" type="file" accept="image/*" capture="environment"></label>'+
+      '<div class="file-pick-label">'+L('ملف PDF أو Word (حتى 15 ميجا)','PDF or Word (up to 15 MB)')+'</div>'+
+      filePickHTML('examImportFile','.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document',ar?'PDF أو Word':'PDF or Word',ar)+
+      '<div class="file-pick-label">'+L('أو صوّر الورقة بالموبايل','Or take a photo of the paper')+'</div>'+
+      filePickHTML('examImportPhoto','image/*',ar?'من كاميرا الموبايل':'From the phone camera',ar)+
       '<div class="notice" id="examImportExamPrivacy">'+L('بلاش أسماء طلبة أو فصل أو رقم جلوس: بيتشالوا قبل ما النص يتبعت للقارئ.','No student names, classes or seat numbers: they are removed before the text reaches the reader.')+'</div>'+
       '<div class="exam-import-or"><span>'+L('أو الصق الامتحان هنا','or paste the exam here')+'</span></div>'+
       '<label>'+L('نص الامتحان','Exam text')+'<textarea id="examImportText" rows="7" placeholder="'+L('1) السؤال الأول\nA) اختيار\nB) اختيار\n2) صح أم خطأ: ...','1) First question\nA) choice\nB) choice\n2) True or false: ...')+'"></textarea></label>'+
