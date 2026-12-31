@@ -1646,7 +1646,7 @@ if(!window.__b4OutboxOnlineBound){
   window.__b4OutboxOnlineBound=true;
   }
 
-const ADMIN_TABS=[['admin','Overview','نظرة عامة'],['admin:accounts','Accounts','الحسابات'],['admin:exams','Exams','الامتحانات'],['admin:submissions','Submissions','التسليمات'],['admin:reports','Reports','البلاغات'],['admin:suggestions','Suggestions','الاقتراحات'],['admin:developers','Developers','المطورون'],['admin:activity','Logs','السجلات'],['admin:visitors','Visitors','الزوار'],['admin:devvisits','Dev visits','زيارات المطورين'],['admin:whatsapp','WhatsApp','WhatsApp'],['admin:wamsgs','WhatsApp messages','رسايل واتساب']];
+const ADMIN_TABS=[['admin','Overview','نظرة عامة'],['admin:accounts','Accounts','الحسابات'],['admin:exams','Exams','الامتحانات'],['admin:submissions','Submissions','التسليمات'],['admin:reports','Reports','البلاغات'],['admin:suggestions','Suggestions','الاقتراحات'],['admin:developers','Developers','المطورون'],['admin:activity','Logs','السجلات'],['admin:visitors','Visitors','الزوار'],['admin:devvisits','Dev visits','زيارات المطورين'],['admin:whatsapp','WhatsApp','WhatsApp'],['admin:wamsgs','Send message','ابعت رسالة']];
 function adminTabs(active){
   const tabs=ADMIN_TABS.filter(([v])=>v!=='admin:visitors'||isSuperAdminAccount());
   return '<div class="admin-tabs">'+tabs.map(([v,l,a])=>'<button class="admin-tab'+(v===active?' active':'')+'" onclick="go(\''+v+'\')">'+(S.lang==='ar'?(a||l):l)+'</button>').join('')+'</div>';
@@ -3957,7 +3957,7 @@ function renderWaJobs(jobs,ar){
   const L=(a,b)=>ar?a:b;
   const box=$('#waJobs');if(!box)return;
   box.innerHTML=jobs.length?('<h3 style="margin:18px 0 8px">'+L('آخر الرسايل','Recent sends')+'</h3>'+jobs.map(j=>{
-    const rows=(j.results||[]).map(r=>'<tr><td dir="ltr">'+esc(r.phone)+'</td><td>'+esc(r.name||'—')+'</td><td>'+(r.ok?'<span class="badge good">'+L('وصلت','sent')+'</span>':'<span class="badge warn">'+esc(r.error||L('فشلت','failed'))+'</span>')+'</td></tr>').join('');
+    const rows=(j.results||[]).map(r=>'<tr><td dir="ltr">'+esc(String(r.phone).startsWith('+')?r.phone:'+'+r.phone)+'</td><td>'+esc(r.name||'—')+'</td><td>'+(r.ok?'<span class="badge good">'+L('وصلت','sent')+'</span>':'<span class="badge warn">'+esc(r.error||L('فشلت','failed'))+'</span>')+'</td></tr>').join('');
     return '<div class="card" style="margin-bottom:12px"><div class="logs-toolbar"><div><b>'+Number(j.sent)+'</b> '+L('وصلت','sent')+' · <b>'+Number(j.failed)+'</b> '+L('فشلت','failed')+' · '+Number(j.total)+' '+L('إجمالي','total')+'</div><span class="badge">'+esc(j.status==='running'?L('شغال','sending'):L('خلص','done'))+'</span></div>'+
       '<div class="muted" style="margin-bottom:8px">'+esc(String(j.text||'').slice(0,120))+(j.buttonLabel?' · ['+esc(j.buttonLabel)+']':'')+'</div>'+
       '<div class="tablewrap"><table class="table"><thead><tr><th>'+L('الرقم','Number')+'</th><th>'+L('الاسم','Name')+'</th><th>'+L('الحالة','Status')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';

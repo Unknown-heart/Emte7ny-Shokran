@@ -2824,6 +2824,7 @@ app.post('/api/admin/whatsapp/messages',requireSuperAdmin,async(req,res)=>{
     const seen=new Set();
     recipients=recipients.filter(r=>{if(seen.has(r.phone))return false;seen.add(r.phone);return true});
     if(!recipients.length)return res.status(400).json({error:'There is nobody to send to'});
+    const wanted=recipients.length;
     const sentToday=await waSentToday();
     const room=Math.max(0,WA_DAILY_CAP-sentToday);
     if(!room)return res.status(429).json({error:'The daily WhatsApp limit is used up ('+WA_DAILY_CAP+' messages in 24 hours). Try again later.'});
@@ -2851,7 +2852,7 @@ app.post('/api/admin/whatsapp/messages',requireSuperAdmin,async(req,res)=>{
       job.status='done';
       job.finishedAt=new Date().toISOString();
     })().catch(e=>{job.status='done';job.finishedAt=new Date().toISOString();console.error('WhatsApp job failed:',e.message)});
-    res.json({ok:true,job:waJobView(job),limits:{delayMs:WA_SEND_DELAY_MS,maxPerRun:WA_MAX_RECIPIENTS,dailyCap:WA_DAILY_CAP,sentToday,leftToday:room},trimmed:recipients.length<job.total?0:0});
+    res.json({ok:true,job:waJobView(job),limits:{delayMs:WA_SEND_DELAY_MS,maxPerRun:WA_MAX_RECIPIENTS,dailyCap:WA_DAILY_CAP,sentToday,leftToday:room},trimmed:Math.max(0,wanted-recipients.length)});
   }catch(e){console.error('WhatsApp send failed:',e.message);res.status(500).json({error:'Could not start the send'});}
 });
 
