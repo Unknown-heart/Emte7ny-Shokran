@@ -181,6 +181,7 @@ function looksReversed(line) {
   // Arabic question numbered "(1)" ends that way too.
   if (/^[.\u061F\u060C!]/.test(t)) return true;
   if (/^[)\]]/.test(t)) return true;
+  if (/[)\]]\s*$/.test(t)) return true;
   if (/[\u0028\u005B]\s*$/.test(t)) return true;
   return false;
 }
