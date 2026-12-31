@@ -169,8 +169,11 @@ const ARABIC_LETTER = /[\u0621-\u064A]/;
 // A line that opens with a full stop or a question mark, or closes with a bracket
 // or a numbered marker, was written right to left and then turned around: real
 // Arabic ends its sentences with punctuation and starts them with the number.
+const BIDI_MARKS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 function looksReversed(line) {
-  const t = line.trim();
+  // Extraction can leave the direction marks the PDF used around a line. They sit
+  // in front of the full stop, so the test has to look past them.
+  const t = line.replace(BIDI_MARKS, '').trim();
   if (!t) return false;
   // In a line stored in visual order the sentence's full stop, or its number
   // mark, sits at the START of the string, and an opening bracket is left at the
@@ -197,7 +200,7 @@ export function normalizeArabicText(input) {
     let out = line;
     if (visual) out = out.normalize('NFKC');
     if (hasArabic && (pageIsReversed || visual)) out = reverseVisualLine(out);
-    return out.normalize('NFKC').replace(/\u0640/g, '').replace(/[\u200C\u200D]/g, '');
+    return out.normalize('NFKC').replace(BIDI_MARKS, '').replace(/\u0640/g, '').replace(/[\u200C\u200D]/g, '');
   }).join('\n');
 }
 
