@@ -1,14 +1,10 @@
-/* Mobile dock behaviour — written alongside the smoked-glass bar.
+/* Mobile dock behaviour — written alongside the liquid-glass bar.
 
-   The bar is static markup in index.html: one pill, a single .dock-blob that
-   marks the active item, and four buttons (Home, Exams, Settings, More). This
-   script does three things: snap the item columns to whole pixels (a
-   fractional edge shows as a 1px seam inside the translucent fill), put the
-   blob on the active item, and let a finger drag along the bar.
-
-   The frost itself is pure CSS (mobile-dock-glass.css) — a backdrop blur plus a
-   dark tint, the way the WhatsApp bar the user sent does it. No filter node, no
-   canvas, nothing to rebuild on resize.
+   The bar is static markup in index.html: one pill, a single .dock-lens that
+   marks the active item, and four buttons (Home, Exams, Settings, More). This script does three things:
+   snap the item columns to whole pixels (a fractional edge shows as a 1px
+   seam inside the translucent fill), put the lens on the active item, and let
+   a finger drag along the bar.
 */
 (function () {
   'use strict';
@@ -47,7 +43,7 @@
   }
 
   /* No item is active on views that are not in the bar (results, admin, a bug
-     report and so on), and then the blob stays hidden rather than sitting on a
+     report and so on), and then the lens stays hidden rather than sitting on a
      tab the page is not on. */
   function place(item) {
     if (!item) {
