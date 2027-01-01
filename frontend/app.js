@@ -473,10 +473,20 @@ Object.assign(UI_AR,{
 "Unlink your Google account?": "تفك ربط حساب جوجل؟",
 "You can change this once every 24 hours": "تقدر تغيّره مرة كل 24 ساعة"
 });
+// Exam-taking and result screens: the description line under the exam title and
+// the submitted line under the score were still English in Arabic mode.
+Object.assign(UI_AR,{
+"Answer each question carefully. MCQ and True/False are auto-graded. Short and Long answers are reviewed by the teacher.": "اقرأ كل سؤال كويس. أسئلة الاختيار من متعدد وصح/غلط بتتصحح لوحدها، والأسئلة القصيرة والطويلة بيراجعها المدرس.",
+"Your exam has been submitted.": "امتحانك اتسلّم.",
+"Auto-submitted because the time limit ended.": "اتسلّم لوحده لأن الوقت خلص.",
+"Overall correct answers": "الإجابات الصح",
+"Not graded yet": "لسه ما اتصححش"
+});
 const UI_AR_KEYS=Object.keys(UI_AR).sort((a,b)=>b.length-a.length);
 // Strings that carry a number or a name can't be listed one by one. Each pattern
 // rewrites the whole node, never a fragment, for the same reason as above.
 const UI_AR_PATTERNS=[
+  [/^(\d+) \/ (\d+) correct$/,m=>m[1]+' / '+m[2]+' صح'],
   [/^(\d+) (?:report|reports)$/,m=>m[1]+' بلاغ'],
   [/^(\d+) (?:exam|exams)$/,m=>m[1]+' امتحان'],
   [/^(\d+) (?:account|accounts)$/,m=>m[1]+' حساب'],
